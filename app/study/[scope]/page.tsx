@@ -17,7 +17,7 @@ export default async function ScopePage({ params }: { params: Promise<{ scope: s
   const data = getCurriculum(scope);
   const hasReadings = data.definition.lessonIds.some(lesson => lesson >= 4);
   const modules: { href: string; icon: MingIconName; title: string; description: string; detail: string }[] = [
-    { href: 'vocabulary', icon: 'book', title: 'Conoce las palabras', description: 'Escucha y descubre las palabras que vas a usar.', detail: getVocabularySet(scope).length + ' palabras' },
+    { href: 'vocabulary', icon: 'cards', title: 'Conoce las palabras', description: 'Escucha y descubre las palabras que vas a usar.', detail: getVocabularySet(scope).length + ' palabras' },
     { href: 'dialogues', icon: 'chat', title: ['l6', 'l7'].includes(scope) ? 'Lee los diálogos' : 'Escucha los diálogos', description: 'Encuentra las palabras en una conversación.', detail: 'Conversaciones del libro' },
     { href: 'grammar', icon: 'practice', title: 'Entiende cómo funciona', description: 'Conecta las ideas con ejemplos y estructuras.', detail: data.grammar.length + ' puntos de gramática' },
     { href: 'hanzi', icon: 'write', title: 'Escribe los caracteres', description: 'Sigue los trazos y después inténtalo sin ayuda.', detail: data.characters.length + ' hanzi' },

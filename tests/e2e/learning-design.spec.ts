@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('inicio y lecciones ofrecen acceso directo a Hanzi en laptop y móvil', async ({ page }, info) => {
+test('inicio y lecciones ofrecen vocabulario antes de Hanzi en laptop y móvil', async ({ page }, info) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -19,13 +19,19 @@ test('inicio y lecciones ofrecen acceso directo a Hanzi en laptop y móvil', asy
       }
       const nav = page.getByRole('navigation', { name: width <= 800 ? 'Navegación móvil' : 'Navegación principal' });
       await expect(nav).toBeVisible();
-      await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Lecciones', 'Hanzi', 'Juegos', 'Progreso']);
+      await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Lecciones', 'Vocabulario', 'Hanzi', 'Juegos']);
+      await expect(nav.getByRole('link', { name: 'Vocabulario', exact: true })).toHaveAttribute('href', '/study/l1-l2-l3-l4-l5-l6-l7/vocabulary');
       await expect(nav.getByRole('link', { name: 'Hanzi', exact: true })).toHaveAttribute('href', '/study/l1-l2-l3-l4-l5-l6-l7/hanzi');
       await expect(nav.locator('[aria-current="page"]')).toHaveText(route === '/' ? 'Inicio' : 'Lecciones');
       await expect(page.locator('a[href="/practice"]')).toHaveCount(0);
       if (width <= 800) {
         expect(await nav.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(5);
         expect(await nav.getByRole('link').evaluateAll(links => links.every(link => link.getBoundingClientRect().height >= 44))).toBe(true);
+        expect(await nav.getByRole('link').evaluateAll(links => links.every(link => {
+          const label = link.querySelector('span')!.getBoundingClientRect();
+          const bounds = link.getBoundingClientRect();
+          return label.left >= bounds.left && label.right <= bounds.right;
+        }))).toBe(true);
       }
     }
   }
@@ -84,13 +90,24 @@ test('en celular se puede cambiar de lección manteniendo la actividad', async (
   await expect(selector).toHaveValue('l2');
 });
 
-test('los enlaces antiguos de práctica abren lecciones con acceso directo al motor Hanzi', async ({ page }) => {
+test('desde lecciones se puede repasar vocabulario y pasar al motor Hanzi', async ({ page }) => {
   await page.goto('/practice');
   await expect(page).toHaveURL(/\/course$/);
   await expect(page.locator('.lesson-tile')).toHaveCount(7);
   await expect(page.locator('.review-links a')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Repaso general', exact: true })).toHaveAttribute('href', '/study/l1-l2-l3-l4-l5-l6-l7');
   const nav = page.locator('.mobile-nav:visible, .desktop-nav:visible');
+  await nav.getByRole('link', { name: 'Vocabulario', exact: true }).click();
+  await expect(page).toHaveURL(/\/study\/l1-l2-l3-l4-l5-l6-l7\/vocabulary$/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Vocabulario');
+  await expect(page.locator('.active-vocabulary')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('.vocabulary-card').first()).toBeVisible();
+  const vocabularyLesson = page.getByRole('combobox', { name: 'Lección', exact: true });
+  await expect(vocabularyLesson.locator('option')).toHaveCount(8);
+  await vocabularyLesson.selectOption('l4');
+  await expect(page).toHaveURL(/\/study\/l4\/vocabulary\??$/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Vocabulario');
+  await expect(vocabularyLesson).toHaveValue('l4');
   await nav.getByRole('link', { name: 'Hanzi', exact: true }).click();
   await expect(page).toHaveURL(/\/study\/l1-l2-l3-l4-l5-l6-l7\/hanzi$/);
   await expect(nav.locator('[aria-current="page"]')).toHaveText('Hanzi');
