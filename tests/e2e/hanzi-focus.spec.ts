@@ -172,7 +172,8 @@ test('historial Hanzi: Atrás recupera la frase de origen y Adelante reabre su c
 });
 
 test('historial Hanzi: un enlace del libro abre la ficha a la vista', async ({ page }) => {
-  await page.goto('/study/l4/hanzi');
+  await page.goto('/study/l4');
+  await page.getByText('Referencia de escritura', { exact: true }).click();
   const origin = page.url();
   const link = page.getByRole('region', { name: 'Escritura del libro y del cuaderno' })
     .getByRole('link', { name: 'Abrir ficha de 半', exact: true }).first();

@@ -3,6 +3,8 @@ import lesson6 from '@/data/lesson6-public.json';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Hanzi } from '@/components/Hanzi';
+import { BookCharacterDetails } from '@/components/BookReference';
+import studyReference from '@/data/lesson4-study-reference.json';
 import { CurriculumNav } from '@/components/CurriculumNav';
 import { SiteShell } from '@/components/SiteShell';
 import { MingIcon, type MingIconName } from '@/components/MingIcon';
@@ -33,5 +35,9 @@ export default async function ScopePage({ params }: { params: Promise<{ scope: s
     <div className="study-body shell"><section aria-labelledby="study-steps-title"><div className="home-section-heading"><div><p className="eyebrow">APRENDE A TU RITMO</p><h2 id="study-steps-title">Tu camino en esta lección</h2></div></div><div className="study-steps">{modules.map((module, index) => <Link prefetch={false} className="study-step" href={'/study/' + scope + '/' + module.href} key={module.href}><span className="study-step-number">0{index + 1}</span><span className="skill-icon sage"><MingIcon name={module.icon}/></span><div><h3>{module.title}</h3><p>{module.description}</p><small>{module.detail}</small></div><MingIcon name="arrow"/></Link>)}</div></section>
       <aside className="study-sidebar"><p className="eyebrow">HAZLO TUYO</p><h2>De aprender<br/>a recordar.</h2><p>Después de explorar, pon a prueba lo aprendido.</p><Link prefetch={false} className="study-extra" href={'/study/' + scope + '/games'}><MingIcon name="games"/><span><b>Juega y practica</b><small>Aprende con cada intento</small></span><MingIcon name="arrow" width="17" height="17"/></Link><Link prefetch={false} className="study-extra" href={'/study/' + scope + '/daily'}><MingIcon name="progress"/><span><b>Repaso personal</b><small>Guarda tu progreso con un nombre</small></span><MingIcon name="arrow" width="17" height="17"/></Link><Link prefetch={false} className="study-extra" href={'/study/' + scope + '/exam'}><MingIcon name="check"/><span><b>Comprueba lo aprendido</b><small>Examen · 20 preguntas</small></span><MingIcon name="arrow" width="17" height="17"/></Link></aside>
     </div>
+    {scope === 'l4' && <div className="shell"><details className="book-writing-reference">
+      <summary>Referencia de escritura</summary>
+      <BookCharacterDetails characters={studyReference.bookReference.characterDetails}/>
+    </details></div>}
   </main></SiteShell>;
 }

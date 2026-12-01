@@ -96,7 +96,8 @@ export function BookCharacterDetails({ characters }: { characters: BookCharacter
   if (!characters.length) return null;
   return <section className="book-reference" aria-labelledby="book-characters-heading">
     <header><p className="eyebrow">Lección 4</p><h2 id="book-characters-heading">Escritura del libro y del cuaderno</h2>
-      <p>Repasa los caracteres básicos y observa cómo se combinan sus componentes.</p></header>
+      <p>Repasa los caracteres básicos y observa cómo se combinan sus componentes.</p>
+      <p className="book-reference-note">Las etiquetas Libro, Cuaderno y Hoja de escritura indican de dónde procede cada lectura o descomposición.</p></header>
     <div className="book-character-grid">{characters.map(character => <article className="book-character-card" key={character.id}>
       <header><h3><LinkedChineseText text={character.hanzi} /></h3>{character.strokeCount !== null && <span>{character.strokeCount} trazos</span>}</header>
       <CharacterReadings readings={character.primaryReadings} />

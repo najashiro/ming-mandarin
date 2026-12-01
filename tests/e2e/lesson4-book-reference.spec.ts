@@ -63,7 +63,9 @@ test('L4: radicales y escritura distinguen las lecturas primarias y la alternati
   await expect(page.locator('.book-radical-card').first()).toContainText('2 trazos');
   await expect(page.locator('.book-radical-card').last()).toContainText('日字旁');
   await expect(page.getByText('Lectura cultural del libro.', { exact: true })).toBeVisible();
-  await page.goto('/study/l4/hanzi');
+  await page.goto('/study/l4');
+  await expect(page.locator('.book-writing-reference')).not.toHaveAttribute('open');
+  await page.getByText('Referencia de escritura', { exact: true }).click();
   await expect(page.locator('.book-character-card')).toHaveCount(25);
   const only = page.locator('.book-character-card').filter({ has: page.locator('h3').filter({ hasText: /^只$/ }) });
   await expect(only).toBeVisible();
@@ -82,12 +84,23 @@ test('L4: radicales y escritura distinguen las lecturas primarias y la alternati
 test('L4: referencias del libro caben a 320 px y no aparecen en L3', async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 320, height: 844 });
-  for (const route of ['grammar', 'hanzi', 'radicals']) {
-    await page.goto(`/study/l4/${route}`);
+  for (const route of ['', '/grammar', '/hanzi', '/radicals']) {
+    await page.goto(`/study/l4${route}`);
+    if (!route) await page.getByText('Referencia de escritura', { exact: true }).click();
     await expect(page.locator('main')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), route).toBe(true);
     await expect(page.locator('main')).not.toContainText(/source_id|authority_tier|pinyin_ming|Application error/);
   }
   await page.goto('/study/l3/grammar');
   await expect(page.locator('.book-reference')).toHaveCount(0);
+  for (const scope of ['l4', 'l1-l2-l3-l4-l5-l6-l7']) {
+    await page.goto(`/study/${scope}/hanzi`);
+    await expect(page.locator('.book-character-card')).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Lección', exact: true }).selectOption('l6');
+    await expect(page.locator('#book-characters-heading')).toHaveCount(0);
+  }
+  for (const scope of ['l3', 'l1-l2-l3-l4-l5-l6-l7']) {
+    await page.goto(`/study/${scope}`);
+    await expect(page.locator('.book-writing-reference')).toHaveCount(0);
+  }
 });
