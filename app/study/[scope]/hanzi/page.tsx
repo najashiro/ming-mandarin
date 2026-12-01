@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getCurrentUser } from '@/app/auth';
 import { HanziLab } from '@/components/hanzi/HanziLab';
-import { SiteShell, LessonHeader } from '@/components/SiteShell';
+import { SiteShell } from '@/components/SiteShell';
+import { Hanzi } from '@/components/Hanzi';
 import { getHanziProgressMap } from '@/lib/server/persistence';
 import type { HanziManifestEntry } from '@/lib/hanzi/types';
 import manifest from '@/public/hanzi-data/manifest.json';
@@ -23,7 +24,6 @@ export default async function ScopeHanziPage({
 
   const data = getCurriculum(rawScope);
   const selected = query.character ? hanziCatalogByGlyph.get(query.character) : undefined;
-  const supplemental = selected && !selected.writingRequired;
   const explicitlyUnavailable = Boolean(query.character && !selected);
   const progress = user ? await getHanziProgressMap(user) : {};
   // Preserve direct character links while allowing explicit tabs to control the view.
@@ -33,11 +33,15 @@ export default async function ScopeHanziPage({
   return (
     <SiteShell>
       <main>
-        <LessonHeader
-          eyebrow={supplemental?'Consulta directa · 汉字':`${data.definition.shortLabel} · 汉字`}
-          title="Hanzi: forma, sonido y trazos"
-          description="Reconocimiento, pronunciación estática, orden de trazos y escritura táctil."
-        />
+        <header className="hanzi-page-header">
+          <h1>
+            <Hanzi>汉字</Hanzi>
+            <span aria-hidden="true" className="hanzi-title-separator">·</span>
+            <span>Hanzi</span>
+            <span aria-hidden="true" className="hanzi-title-separator">·</span>
+            <span className="hanzi-title-translation">Caracteres chinos</span>
+          </h1>
+        </header>
         {explicitlyUnavailable?<section className="panel hanzi-unavailable" role="status"><h2>Carácter aún no disponible</h2><p>El carácter solicitado es <strong className="font-hanzi">{query.character}</strong>.</p><p>No se seleccionó otro carácter como sustitución.</p></section>:<HanziLab
           key={`${rawScope}:${query.character??''}:${query.focus??''}:${query.tab??''}:${query.mode??''}`}
           characters={hanziCatalog}
