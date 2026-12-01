@@ -1,6 +1,6 @@
-const CACHE = 'ming-public-v7';
+const CACHE = 'ming-public-v8';
 const PUBLIC_ROUTES = new Set([
-  '/', '/course', '/practice', '/lesson/1', '/lesson/1/vocabulary', '/lesson/1/pinyin', '/lesson/1/listening',
+  '/', '/course', '/lesson/1', '/lesson/1/vocabulary', '/lesson/1/pinyin', '/lesson/1/listening',
   '/lesson/1/grammar', '/lesson/1/hanzi', '/lesson/1/dialogues', '/lesson/1/reading',
   '/lesson/1/games', '/leaderboard',
 ]);

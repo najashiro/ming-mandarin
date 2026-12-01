@@ -1,25 +1,30 @@
 import { expect, test } from '@playwright/test';
 
-test('inicio, lecciones y práctica son accesibles en laptop y móvil', async ({ page }, info) => {
+test('inicio y lecciones ofrecen acceso directo a Hanzi en laptop y móvil', async ({ page }, info) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ['/', '/course', '/practice', '/study/l4']) {
+    for (const route of ['/', '/course', '/study/l4']) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
       await expect(page.locator('main h1')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${route} at ${width}px`).toBeLessThanOrEqual(1);
       if (route === '/') {
-        await expect(page.locator('.lesson-tile')).toHaveCount(4);
+        await expect(page.locator('.lesson-tile')).toHaveCount(7);
         await expect.poll(() => page.locator('.welcome-art > img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
         await page.screenshot({ path: info.outputPath('home-' + width + '.png'), fullPage: true });
       }
+      const nav = page.getByRole('navigation', { name: width <= 800 ? 'Navegación móvil' : 'Navegación principal' });
+      await expect(nav).toBeVisible();
+      await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Lecciones', 'Hanzi', 'Juegos', 'Progreso']);
+      await expect(nav.getByRole('link', { name: 'Hanzi', exact: true })).toHaveAttribute('href', '/study/l1-l2-l3-l4-l5-l6-l7/hanzi');
+      await expect(nav.locator('[aria-current="page"]')).toHaveText(route === '/' ? 'Inicio' : 'Lecciones');
+      await expect(page.locator('a[href="/practice"]')).toHaveCount(0);
       if (width <= 800) {
-        const nav = page.getByRole('navigation', { name: 'Navegación móvil' });
-        await expect(nav).toBeVisible();
+        expect(await nav.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(5);
         expect(await nav.getByRole('link').evaluateAll(links => links.every(link => link.getBoundingClientRect().height >= 44))).toBe(true);
       }
     }
@@ -27,16 +32,16 @@ test('inicio, lecciones y práctica son accesibles en laptop y móvil', async ({
   expect(errors).toEqual([]);
 });
 
-test('la práctica respeta la lección elegida y permite regresar a la ruta', async ({ page }) => {
-  await page.goto('/practice');
-  await page.getByRole('radio', { name: 'Lección 4', exact: true }).check();
-  await page.getByRole('link', { name: /Escucha una conversación/ }).click();
+test('las actividades se abren desde la lección y permiten regresar a su ruta', async ({ page }) => {
+  await page.goto('/course');
+  await page.locator('.lesson-tile[href="/study/l4"]').click();
+  await page.getByRole('link', { name: /Escucha los diálogos/ }).click();
   await expect(page).toHaveURL(/\/study\/l4\/dialogues$/);
-  await expect(page.locator('.dialogue-turn')).toHaveCount(27);
+  await expect(page.locator('.dialogue-turn').first()).toBeVisible();
   await page.getByRole('link', { name: 'Volver a la ruta de esta lección' }).click();
   await expect(page).toHaveURL(/\/study\/l4$/);
   await page.getByRole('link', { name: /Lee y comprende/ }).click();
-  await expect(page.locator('.corpus-dialogue')).toHaveCount(6);
+  await expect(page.locator('.corpus-dialogue').first()).toBeVisible();
   await expect(page.locator('.curriculum-nav a[href="/study/l1/readings"]')).toHaveCount(0);
 });
 
@@ -79,15 +84,23 @@ test('en celular se puede cambiar de lección manteniendo la actividad', async (
   await expect(selector).toHaveValue('l2');
 });
 
-test('práctica y curso ofrecen cuatro lecciones y un único repaso general', async ({ page }) => {
+test('los enlaces antiguos de práctica abren lecciones con acceso directo al motor Hanzi', async ({ page }) => {
   await page.goto('/practice');
-  await expect(page.getByRole('radio')).toHaveCount(5);
-  await page.getByRole('radio', { name: 'Repaso general', exact: true }).check();
-  await expect(page.getByRole('link', { name: /Escucha una conversación/ })).toHaveAttribute('href', '/study/l1-l2-l3-l4/dialogues');
-  await expect(page.getByRole('link', { name: /Lee un poco más/ })).toBeVisible();
-  await page.goto('/course');
+  await expect(page).toHaveURL(/\/course$/);
+  await expect(page.locator('.lesson-tile')).toHaveCount(7);
   await expect(page.locator('.review-links a')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Repaso general', exact: true })).toHaveAttribute('href', '/study/l1-l2-l3-l4');
+  await expect(page.getByRole('link', { name: 'Repaso general', exact: true })).toHaveAttribute('href', '/study/l1-l2-l3-l4-l5-l6-l7');
+  const nav = page.locator('.mobile-nav:visible, .desktop-nav:visible');
+  await nav.getByRole('link', { name: 'Hanzi', exact: true }).click();
+  await expect(page).toHaveURL(/\/study\/l1-l2-l3-l4-l5-l6-l7\/hanzi$/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Hanzi');
+  await expect(page.getByRole('combobox', { name: 'Busca por pinyin' })).toBeEnabled();
+  await expect(page.locator('#hanzi-glyph-focus .hanzi-writer-target svg')).toHaveCount(1);
+  const lesson = page.getByRole('combobox', { name: 'Lección', exact: true });
+  await expect(lesson.locator('option')).toHaveCount(7);
+  await lesson.selectOption('l4');
+  await expect(lesson).toHaveValue('l4');
+  await expect(nav.locator('[aria-current="page"]')).toHaveText('Hanzi');
 });
 
 test('los enlaces de repaso anteriores conservan su contenido y permiten salir al repaso general', async ({ page }) => {

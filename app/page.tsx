@@ -34,7 +34,7 @@ export default function Home() {
       <LessonCards/>
     </section>
     <section className="practice-strip shell" aria-labelledby="practice-title">
-      <div className="home-section-heading"><div><p className="eyebrow">APRENDER ES HACER</p><h2 id="practice-title">Encuentra tu forma de practicar.</h2></div><Link prefetch={false} href="/practice" className="text-link">Toda la práctica <MingIcon name="arrow" width="18" height="18"/></Link></div>
+      <div className="home-section-heading"><div><p className="eyebrow">APRENDER ES HACER</p><h2 id="practice-title">Encuentra tu forma de practicar.</h2></div></div>
       <div className="skill-cards">{skills.map((skill) => <Link prefetch={false} href={skill.href} className="skill-card" key={skill.title}><span className={'skill-icon ' + skill.tone}><MingIcon name={skill.icon}/></span><div><h3>{skill.title}</h3><p>{skill.text}</p></div><MingIcon name="arrow" width="18" height="18"/></Link>)}</div>
     </section>
     <section className="daily-moment shell" aria-labelledby="moment-title">

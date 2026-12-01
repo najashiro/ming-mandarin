@@ -9,7 +9,7 @@ import { rememberStudy } from '@/lib/study-resume';
 const items: { href: string; label: string; icon: MingIconName; key: string }[] = [
   { href: '/', label: 'Inicio', icon: 'home', key: 'home' },
   { href: '/course', label: 'Lecciones', icon: 'book', key: 'course' },
-  { href: '/practice', label: 'Práctica', icon: 'practice', key: 'practice' },
+  { href: '/study/l1-l2-l3-l4-l5-l6-l7/hanzi', label: 'Hanzi', icon: 'write', key: 'hanzi' },
   { href: '/study/l1-l2-l3-l4-l5-l6-l7/games', label: 'Juegos', icon: 'games', key: 'games' },
   { href: '/progress', label: 'Progreso', icon: 'progress', key: 'progress' },
 ];
@@ -17,7 +17,7 @@ export function SiteNav({ mobile = false }: { mobile?: boolean }) {
   const path = usePathname();
   useEffect(() => { if (!mobile) rememberStudy(path); }, [path, mobile]);
   const active = path === '/' ? 'home' : path.includes('/games') ? 'games'
-    : path === '/practice' || path.endsWith('/daily') ? 'practice'
+    : path.endsWith('/hanzi') ? 'hanzi'
     : ['/progress', '/errors', '/leaderboard'].includes(path) ? 'progress'
     : path === '/course' || path.startsWith('/study/') || path.startsWith('/lesson/') ? 'course' : '';
   return <nav className={mobile ? 'mobile-nav' : 'desktop-nav'} aria-label={mobile ? 'Navegación móvil' : 'Navegación principal'}>

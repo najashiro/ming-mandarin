@@ -2,7 +2,7 @@
 
 Plataforma educativa para las Lecciones 1–4 del curso básico, con el corpus aprobado 2.2.0. Incluye lecciones individuales y repasos acumulativos, MP3 estáticos, diálogos, Hanzi, radicales, juegos, repaso personal y exámenes de 100 puntos. La lección 4 añade horarios, clases, actividades y cantidades, con sus lecturas y ejercicios.
 
-La portada permite empezar o retomar la última sección visitada. `/course` organiza la ruta y `/practice` permite elegir la lección y la habilidad. La navegación se adapta a laptop y celular. Las decisiones de diseño y la ilustración se documentan en `docs/design/learning-redesign.md`.
+La portada permite empezar o retomar la última sección visitada. `/course` organiza las lecciones y cada lección reúne sus actividades. La navegación ofrece Inicio, Lecciones, Hanzi, Juegos y Progreso en laptop y celular. Hanzi abre directamente el motor de escritura con el repaso general y su selector de lecciones; los enlaces antiguos a `/practice` redirigen a `/course`. Las decisiones de diseño y la ilustración se documentan en `docs/design/learning-redesign.md`.
 
 ## Arquitectura
 

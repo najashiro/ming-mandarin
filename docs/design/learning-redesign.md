@@ -5,7 +5,8 @@ las relaciones, los IDs, el audio y las fichas de vocabulario existentes.
 
 La portada concentra el acceso a las cuatro lecciones, la práctica por habilidad
 y los juegos. `/course` organiza las cuatro lecciones y un repaso general;
-`/practice` permite elegir alcance antes de entrar a una actividad. Cada ruta
+Desde noviembre de 2026, `/practice` redirige a `/course` y deja de ser una sección
+independiente porque duplicaba los accesos de las lecciones. Cada ruta
 de lección propone un orden de estudio y mantiene acceso a todos sus recursos,
 incluidos radicales, lecturas y ejercicios de L4. Las cantidades de vocabulario
 proceden del mismo adaptador que las fichas del alumno.
@@ -25,7 +26,9 @@ salvia, durazno, arena y gris verdoso. Tipografía editorial en títulos, interf
 con fuentes del sistema y fuente Hanzi existente. CSS específico en
 `app/learning.css`, sin modificar la geometría aprobada de vocabulario.
 
-Navegación inferior de cinco destinos en móvil, selector compacto de lección
+Navegación inferior de cinco destinos en móvil (Inicio, Lecciones, Hanzi, Juegos y Progreso).
+Hanzi sustituye a Práctica y abre directamente el motor de escritura del repaso general.
+Selector compacto de lección
 que conserva la actividad, estado activo, áreas táctiles
 de al menos 44 px, zona segura de iPhone, enlace para saltar al contenido,
 foco visible y compatibilidad con movimiento reducido.
