@@ -4,11 +4,11 @@ async function openGame(page: import('@playwright/test').Page, id: string) {
   await page.locator(`[data-game="${id}"]`).getByRole('button',{name:/Jugar/}).click();
   await expect(page.locator('.new-game-shell')).toBeVisible();
 }
-for (const width of [320,375,390,430,1366]) test(`cinco experiencias sin desbordes a ${width}px`, async ({ page }, info) => {
+for (const width of [320,375,390,430,1366]) test(`seis experiencias sin desbordes a ${width}px`, async ({ page }, info) => {
   await page.setViewportSize({width,height:844});
   await page.goto('/study/l3/games');
-  await expect(page.locator('.game-grid article')).toHaveCount(5);
-  await expect(page.locator('.game-grid article').first()).toContainText('Reto Mixto');
+  await expect(page.locator('.game-grid article')).toHaveCount(6);
+  await expect(page.locator('.game-grid article').first()).toContainText('Reto triple');
   for (const id of ['conversacion','hanzi-lab','hora']) {
     await openGame(page,id);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);

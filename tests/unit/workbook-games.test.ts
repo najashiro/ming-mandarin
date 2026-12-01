@@ -1,3 +1,4 @@
+import publicLesson5 from '@/data/lesson5-public.json';
 import lesson7 from '@/data/lesson7-public.json';
 import { describe, expect, it } from 'vitest';
 import lesson6 from '@/data/lesson6-public.json';
@@ -5,15 +6,16 @@ import lesson4 from '@/data/lesson4-public.json';
 import lesson5 from '@/MING_KNOWLEDGE/v2/lesson5/content.json';
 import type { CurriculumScope } from '@/data/types';
 import { getWorkbookQuestions, workbookModes, workbookQuestionEvidence } from '@/lib/workbook-games';
+import { checkWorkbookAnswer } from '@/lib/workbook-session';
 import { normalizeAnswer } from '@/lib/pinyin';
 
 const all = getWorkbookQuestions('l1-l2-l3-l4-l5-l6-l7');
 
 describe('juegos adaptados de los cuadernos L1–L7', () => {
   it('ofrece las tres habilidades en cada lección sin mezclar alcances', () => {
-    expect(all).toHaveLength(114);
+    expect(all).toHaveLength(159);
     expect(new Set(all.map((question) => question.id)).size).toBe(all.length);
-    for (const lesson of [1, 2, 3, 4, 5]) {
+    for (const lesson of [1, 2, 3, 4]) {
       const scope = `l${lesson}` as CurriculumScope;
       const questions = getWorkbookQuestions(scope);
       expect(questions).toHaveLength(16);
@@ -33,7 +35,7 @@ describe('juegos adaptados de los cuadernos L1–L7', () => {
   it('permite reconstruir todas las soluciones y conserva los bloques repetidos', () => {
     for (const question of all.filter((item) => item.mode === 'order')) {
       expect(question.tokens!.length, question.id).toBeGreaterThanOrEqual(3);
-      expect(normalizeAnswer(question.tokens!.join('')), question.id).toBe(normalizeAnswer(question.answer));
+      expect(checkWorkbookAnswer(question, question.tokens!.join('')), question.id).toBe(true);
       const characters = (value: string) => [...normalizeAnswer(value)].sort().join('');
       for (const alternative of question.acceptedAnswers ?? []) {
         expect(characters(alternative), question.id).toBe(characters(question.answer));
@@ -103,10 +105,10 @@ describe('juegos adaptados de los cuadernos L1–L7', () => {
     expect(Object.keys(workbookQuestionEvidence)).toHaveLength(all.length);
     for (const question of all) {
       const evidence = workbookQuestionEvidence[question.id];
-      expect(evidence.source.type).toBe('workbook');
+      expect(['workbook', 'textbook']).toContain(evidence.source.type);
       expect(evidence.source.file).toMatch(/\.pdf$/);
       expect(evidence.source.pdfPage).toBeGreaterThan(0);
-      expect(evidence.sourceExerciseId).toBeTruthy();
+      expect(evidence.sourceExerciseId ?? evidence.sourceRecordIds?.length).toBeTruthy();
       expect(evidence.answerOrigin).toBe('ming_adaptation');
       expect(question).not.toHaveProperty('source');
       expect(question).not.toHaveProperty('sourceExerciseId');
@@ -117,7 +119,7 @@ describe('juegos adaptados de los cuadernos L1–L7', () => {
   });
 
   it('enlaza las adaptaciones L4/L5/L6 con actividades existentes sin usar las que requieren audio ausente', () => {
-    for (const question of all.filter((item) => item.lesson >= 4)) {
+    for (const question of all.filter((item) => item.lesson >= 4 && workbookQuestionEvidence[item.id].sourceExerciseId)) {
       const evidence = workbookQuestionEvidence[question.id];
       const corpus = question.lesson === 7 ? lesson7.documentaryExercises : question.lesson === 4 ? lesson4.documentaryExercises : question.lesson === 6 ? lesson6.documentaryExercises : lesson5.documentaryExercises;
       const exercise = corpus.find((item) => item.id === evidence.sourceExerciseId);
@@ -131,6 +133,29 @@ describe('juegos adaptados de los cuadernos L1–L7', () => {
     const birthdayAge = all.find((question) => question.id === 'wb-l5-dialogue-1')!;
     expect(birthdayAge.answer).toBe('我一九八五年出生，今年三十五岁。');
     expect(birthdayAge.explanation).toContain('2020');
+  });
+
+  it('amplía L5 con frases y turnos documentados, sin duplicar preguntas ni filtrar la evidencia', () => {
+    expect(getWorkbookQuestions('l5', 'order')).toHaveLength(21);
+    expect(getWorkbookQuestions('l5', 'complete')).toHaveLength(20);
+    expect(getWorkbookQuestions('l5', 'dialogue')).toHaveLength(20);
+    const records = new Map([
+      ...publicLesson5.sentences.map(row => [row.id, row.hanzi] as const),
+      ...publicLesson5.dialogues.flatMap(dialogue => dialogue.turns.map(row => [row.phraseId, row.hanzi] as const)),
+    ]);
+    for (const mode of workbookModes) {
+      const questions = getWorkbookQuestions('l5', mode.id);
+      expect(new Set(questions.map(q => normalizeAnswer(q.context ?? q.answer))).size).toBe(questions.length);
+    }
+    for (const q of all.filter(q => q.id.startsWith('wb-l5-extra-'))) {
+      const evidence = workbookQuestionEvidence[q.id];
+      expect(evidence.sourceRecordIds!.every(id => records.has(id)), q.id).toBe(true);
+      expect(evidence.sourceText, q.id).toBe(evidence.sourceRecordIds!.map(id => records.get(id)).join('\n'));
+      expect(evidence.sourceText, q.id).toContain(q.mode === 'complete' ? q.context!.replace('___', q.answer) : q.answer);
+      if (q.mode === 'dialogue') expect(evidence.sourceText).toContain(q.context!);
+      expect(q).not.toHaveProperty('sourceRecordIds');
+      expect(q).not.toHaveProperty('sourceText');
+    }
   });
 
   it('devuelve copias independientes para barajar sesiones sin modificar el banco', () => {

@@ -1,3 +1,4 @@
+import { lesson5WorkbookExtension } from '@/data/lesson5-workbook-extension';
 import lesson7 from '@/data/lesson7-public.json' with { type: 'json' };
 import languageSupport from '@/data/workbook-language-support.json' with { type: 'json' };
 import type { CurriculumScope, LessonNumber, SourceRef } from '@/data/types';
@@ -38,9 +39,11 @@ export const workbookModes: WorkbookModeDefinition[] = [
   { id: 'dialogue', title: 'Conecta la conversación', description: 'Relaciona cada pregunta o saludo con la respuesta adecuada.', skill: 'Comprensión y diálogo', glyph: '话' },
 ];
 
-type WorkbookEvidence = {
+export type WorkbookEvidence = {
   source: SourceRef;
-  sourceExerciseId: string;
+  sourceExerciseId?: string;
+  sourceRecordIds?: string[];
+  sourceText?: string;
   answerOrigin: 'ming_adaptation';
 };
 
@@ -266,6 +269,11 @@ addDialogues(6, 5, 'l6-wb-match', [
 for (const row of lesson7.workbookGames) {
   const evidence = lesson7.workbookEvidence[row.id as keyof typeof lesson7.workbookEvidence];
   add(row as WorkbookQuestion, evidence.pdfPage, evidence.sourceExerciseId);
+}
+
+for (const { question, evidence } of lesson5WorkbookExtension) {
+  questions.push(question);
+  workbookQuestionEvidence[question.id] = evidence;
 }
 
 /** Source references are deliberately excluded from data passed to the browser. */

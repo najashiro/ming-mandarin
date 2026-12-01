@@ -42,3 +42,36 @@ describe('sesiones de juegos del cuaderno', () => {
     for (const answer of ['', '。', '好', '我也不好', '很好我也', 'wǒ yě hěn hǎo']) expect(checkWorkbookAnswer(item, answer)).toBe(false);
   });
 });
+
+describe('variedad y tamaño del Reto triple', () => {
+  const pool = Array.from({ length: 20 }, (_, i) => question(5, i));
+  it('agota preguntas nuevas antes de repetir, incluso después de otra visita', () => {
+    const original = structuredClone(pool);
+    let history: import('@/lib/workbook-history').WorkbookHistory = {};
+    const used = new Set<string>();
+    for (let session = 0; session < 4; session++) {
+      const round = createWorkbookRound(pool, 'order', 5, () => 0.37, history, 1000 + session);
+      expect(round).toHaveLength(5);
+      for (const q of round) {
+        expect(used.has(q.id)).toBe(false);
+        used.add(q.id);
+        history[q.id] = { lastSeen: 1000 + session, correct: true };
+      }
+      history = JSON.parse(JSON.stringify(history));
+    }
+    expect(used.size).toBe(20);
+    expect(pool).toEqual(original);
+    const oldest = createWorkbookRound(pool, 'order', 5, () => 0.8, history, 2000);
+    expect(oldest.every(q => history[q.id].lastSeen === 1000)).toBe(true);
+  });
+  it('recupera errores antiguos sin repetir enseguida los recién practicados', () => {
+    const now = 100_000_000;
+    const history = {
+      [pool[0].id]: { lastSeen: now - 90_000_000, correct: false },
+      [pool[1].id]: { lastSeen: now, correct: false },
+    };
+    const round = createWorkbookRound(pool, 'order', 5, () => 0.5, history, now);
+    expect(round[0].id).toBe(pool[0].id);
+    expect(round.map(q => q.id)).not.toContain(pool[1].id);
+  });
+});

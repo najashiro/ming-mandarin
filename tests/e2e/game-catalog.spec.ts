@@ -7,7 +7,7 @@ test('el catálogo explica las habilidades y se adapta sin desbordes', async ({ 
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/study/l1-l2-l3-l4/games', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-    await expect(page.locator('.game-grid article')).toHaveCount(5);
+    await expect(page.locator('.game-grid article')).toHaveCount(6);
     await expect(page.locator('.arcade-catalog')).toBeVisible();
     await expect(page.locator('[data-game="escena-viva"], [data-game="historia-detective"]')).toHaveCount(0);
     await expect(page.locator('#arena')).toBeHidden();

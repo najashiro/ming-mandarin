@@ -15,7 +15,7 @@ function expectAudio(text: string, pinyin?: string) {
 }
 
 describe('immersive game coverage', () => {
-  it('reinforces the whole completed sentence in all 96 workbook challenges', () => {
+  it('reinforces the whole completed sentence in every workbook challenge', () => {
     for (const q of questions) {
       const full = q.mode === 'complete' ? q.context!.replace('___', q.answer) : q.answer;
       expect(normalizeMandarin(q.modelHanzi ?? q.answer), q.id).toBe(normalizeMandarin(full));

@@ -83,31 +83,21 @@ for (const game of games) {
   });
 }
 
-for (const activity of [
-  { mode: 'order', title: 'Constructor de frases' },
-  { mode: 'complete', title: 'El carácter que falta' },
-  { mode: 'dialogue', title: 'Conecta la conversación' },
-]) {
-  test(`compartir ${activity.title} abre el modo del cuaderno`, async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
-        (window as typeof window & { sharedGame?: ShareData }).sharedGame = data;
-      } });
-    });
-    await page.goto('/study/l6/games');
-    await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-    const card = page.locator(`[data-workbook-game="${activity.mode}"]`);
-    await card.getByRole('button', { name: `Compartir ${activity.title}` }).click();
-    const data = await page.evaluate(() => (window as typeof window & { sharedGame?: ShareData }).sharedGame);
-    expect(data).toEqual({ title: `${activity.title} · Míng`, url: new URL(`/study/l6/games/workbook?mode=${activity.mode}`, page.url()).toString() });
-    await expect(page).toHaveURL('/study/l6/games');
-    await page.goto(data!.url!);
-    await expect(page.locator('.workbook-mode[aria-pressed="true"]')).toContainText(activity.title);
-    await expect(page.locator('.workbook-games')).toHaveAttribute('data-workbook-scope', 'l6');
-    await page.getByRole('button', { name: 'Empezar a jugar' }).click();
-    await expect(page.locator('.workbook-round')).toBeVisible();
+test('compartir Reto triple abre el recorrido y conserva la lección', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: ShareData) => {
+      (window as typeof window & { sharedGame?: ShareData }).sharedGame = data;
+    } });
   });
-}
+  await page.goto('/study/l6/games');
+  await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
+  await page.getByRole('button', { name: 'Compartir Reto triple', exact: true }).click();
+  const data = await page.evaluate(() => (window as typeof window & { sharedGame?: ShareData }).sharedGame);
+  expect(data).toEqual({ title: 'Reto triple · Míng', url: new URL('/study/l6/games/workbook', page.url()).toString() });
+  await page.goto(data!.url!);
+  await expect(page.locator('.workbook-mode[aria-pressed="true"]')).toContainText('Los tres retos');
+  await expect(page.locator('.workbook-games')).toHaveAttribute('data-workbook-scope', 'l6');
+});
 
 test('todos los juegos visibles tienen compartir, sin desbordes en móvil', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 900 });

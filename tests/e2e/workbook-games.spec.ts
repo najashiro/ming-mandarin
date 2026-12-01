@@ -58,15 +58,15 @@ for (const [scope, mode] of [['l5', 'complete'], ['l2', 'dialogue']]) {
   });
 }
 
-test('el catálogo da acceso a los tres juegos y conserva la lección', async ({ page }) => {
+test('el catálogo unifica el acceso y conserva la lección', async ({ page }) => {
   await page.goto('/study/l5/games');
-  const links = page.getByRole('region', { name: 'Del cuaderno al juego', exact: true });
-  await expect(links.getByRole('link')).toHaveCount(3);
-  await links.getByRole('link', { name: /El carácter que falta/ }).click();
-  await expect(page).toHaveURL(/\/study\/l5\/games\/workbook\?mode=complete$/);
-  await expect(page.locator('.workbook-mode[aria-pressed="true"]')).toContainText('El carácter que falta');
+  await expect(page.locator('[data-workbook-game]')).toHaveCount(0);
+  await expect(page.locator('[data-game="reto-triple"]')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Jugar a Reto triple', exact: true }).click();
+  await expect(page).toHaveURL(/\/study\/l5\/games\/workbook$/);
+  await expect(page.locator('.workbook-mode[aria-pressed="true"]')).toContainText('Los tres retos');
   await expect(page.locator('.workbook-games')).toHaveAttribute('data-workbook-scope', 'l5');
-  await expect(page.getByRole('button', { name: 'Empezar a jugar' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Cambiar lección de estudio' })).toHaveValue('l5');
 });
 
 test('completar ideas explica los errores, ofrece pistas y los recupera en una segunda vuelta', async ({ page }) => {
@@ -80,7 +80,7 @@ test('completar ideas explica los errores, ofrece pistas y los recupera en una s
   await expect(page.locator('.workbook-explanation')).toContainText(initial.explanation);
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   const lessons = new Set([initial.lesson]);
-  for (let index = 1; index < 6; index++) {
+  for (let index = 1; index < 5; index++) {
     lessons.add((await currentQuestion(page)).lesson);
     await answer(page);
     await page.getByRole('button', { name: 'Continuar', exact: true }).click();
@@ -93,11 +93,11 @@ test('completar ideas explica los errores, ofrece pistas y los recupera en una s
   await answer(page);
   await page.getByRole('button', { name: 'Ver mi resultado' }).click();
   await expect(page.locator('.workbook-summary')).toContainText('Sesión completada');
-  await expect(page.locator('.workbook-stats>div').nth(0)).toContainText('5 / 6');
+  await expect(page.locator('.workbook-stats>div').nth(0)).toContainText('4 / 5');
   await expect(page.locator('.workbook-stats>div').nth(1)).toContainText('1');
   await expect(page.locator('.workbook-stats>div').nth(2)).toContainText('1');
   await expect(page.getByRole('button', { name: 'Repasar pendientes' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Nueva sesión', exact: true }).click();
+  await page.getByRole('button', { name: 'Otra ronda', exact: true }).click();
   await expect(page.locator('.workbook-round')).toBeVisible();
 });
 
@@ -134,13 +134,14 @@ test('diálogos reinicia al cambiar juego y mantiene la ruta al cambiar lección
   await page.goto('/study/l2/games/workbook?mode=dialogue');
   await page.getByRole('button', { name: 'Empezar a jugar' }).click();
   await answer(page);
+  await page.getByRole('button', { name: 'Cambiar reto', exact: true }).click();
   await page.locator('.workbook-mode').filter({ hasText: 'Constructor de frases' }).click();
   await expect(page.locator('.workbook-feedback')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Empezar a jugar' })).toBeVisible();
   const selector = page.getByRole('combobox', { name: 'Cambiar lección de estudio' });
   if (await selector.isVisible()) await selector.selectOption('l3');
   else await page.locator('.curriculum-nav').getByRole('link', { name: 'Lección 3', exact: true }).click();
-  await expect(page).toHaveURL(/\/study\/l3\/games\/workbook$/);
+  await expect(page).toHaveURL(/\/study\/l3\/games\/workbook\?mode=order$/);
   await expect(page.locator('.workbook-games')).toHaveAttribute('data-workbook-scope', 'l3');
 });
 
@@ -179,4 +180,72 @@ test('los errores persistentes terminan la sesión y se pueden practicar de form
   await answer(page);
   await page.getByRole('button', { name: 'Ver mi resultado' }).click();
   await expect(page.locator('.workbook-summary-note')).toContainText('Has respondido correctamente a todos');
+});
+
+test('permite elegir cantidad y completar los tres retos con un resultado conjunto', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/study/l5/games/workbook');
+  await expect(page.locator('.triple-counts button')).toHaveCount(3);
+  await page.locator('.triple-counts button').filter({ hasText: '10' }).click();
+  await expect(page.locator('.triple-launch')).toContainText('30 preguntas en total');
+  await page.locator('.triple-counts button').filter({ hasText: '15' }).click();
+  await expect(page.locator('.triple-launch')).toContainText('45 preguntas en total');
+  await page.locator('.triple-counts button').filter({ hasText: 'Breve' }).click();
+  await page.getByRole('button', { name: 'Empezar a jugar' }).click();
+  await expect(page.locator('.triple-setup')).toHaveCount(0);
+  const seen = new Set<string>();
+  for (const mode of ['order', 'complete', 'dialogue']) {
+    for (let index = 0; index < 5; index++) {
+      const question = await currentQuestion(page);
+      expect(question.mode).toBe(mode);
+      expect(seen.has(question.id)).toBe(false);
+      seen.add(question.id);
+      await answer(page);
+      await page.getByRole('button', { name: index < 4 ? 'Continuar' : mode === 'dialogue' ? 'Ver mi resultado' : 'Completar reto', exact: true }).click();
+    }
+    if (mode !== 'dialogue') {
+      await expect(page.locator('.triple-transition')).toBeVisible();
+      await page.getByRole('button', { name: 'Siguiente reto', exact: true }).click();
+    }
+  }
+  await expect(page.getByRole('heading', { name: '¡Reto triple completado!' })).toBeVisible();
+  await expect(page.locator('.workbook-stats>div').first()).toContainText('15 / 15');
+  await expect(page.locator('.triple-results li')).toHaveCount(3);
+  await expect(page.locator('.triple-results strong')).toHaveText(['5 / 5', '5 / 5', '5 / 5']);
+});
+
+test('otra ronda evita repetir preguntas y conserva la memoria al recargar', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/study/l5/games/workbook?mode=complete');
+  await page.getByRole('button', { name: 'Empezar a jugar' }).click();
+  const seen = new Set<string>();
+  for (let round = 0; round < 2; round++) {
+    for (let index = 0; index < 5; index++) {
+      const question = await currentQuestion(page);
+      expect(seen.has(question.id)).toBe(false);
+      seen.add(question.id);
+      await answer(page);
+      await page.getByRole('button', { name: index === 4 ? 'Ver mi resultado' : 'Continuar', exact: true }).click();
+    }
+    if (round === 0) await page.getByRole('button', { name: 'Otra ronda', exact: true }).click();
+  }
+  await page.reload();
+  await page.getByRole('button', { name: 'Empezar a jugar' }).click();
+  expect(seen.has((await currentQuestion(page)).id)).toBe(false);
+});
+
+test('el modo individual pasa al siguiente reto y el tamaño se adapta al cambiar de lección', async ({ page }) => {
+  await page.goto('/study/l1/games/workbook?mode=complete');
+  await expect(page.locator('.triple-counts button')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Empezar a jugar' }).click();
+  for (let index = 0; index < 5; index++) {
+    await answer(page);
+    await page.getByRole('button', { name: index === 4 ? 'Ver mi resultado' : 'Continuar', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Siguiente reto', exact: true }).click();
+  expect((await currentQuestion(page)).mode).toBe('dialogue');
+  await page.getByRole('button', { name: 'Cambiar reto', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Cambiar lección de estudio' }).selectOption('l5');
+  await expect(page.locator('.workbook-mode[aria-pressed="true"]')).toContainText('Conecta la conversación');
+  await expect(page.locator('.triple-counts button')).toHaveCount(3);
 });

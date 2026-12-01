@@ -58,9 +58,8 @@ export function Arcade({ hanziCharacters, listeningEntries, scope, playerName, c
   }
   return <div className="arcade-root" ref={rootRef}>
     <div className="arcade-catalog" hidden={Boolean(game)}>
-    <WorkbookGameLinks scope={scope}/>
     <div className="game-catalog-heading shell" tabIndex={-1}><div><p className="eyebrow">ELIGE QUÉ QUIERES PRACTICAR</p><h2>Una habilidad, un reto.</h2><p>Responde a tu ritmo, revisa la solución y vuelve a intentarlo.</p></div><span className="game-scope-note"><MingIcon name="book" width="17" height="17"/>{getStudyScopeLabel(scope)}</span></div>
-    <section className="game-grid ming-games-grid shell" aria-label="Juegos disponibles">{games.filter(item => isArcadeGameAvailable(item, scope)).map((item, index) => <article key={item.id} data-game={item.id}>
+    <section className="game-grid ming-games-grid shell" aria-label="Juegos disponibles"><WorkbookGameLinks scope={scope}/>{games.filter(item => isArcadeGameAvailable(item, scope)).map((item, index) => <article key={item.id} data-game={item.id}>
       <span className="game-skill-label">{item.skill}</span>
       <GameShareButton name={item.name} href={getArcadeGamePath(scope, item)}/>
       {item.cover ? <div className="game-thumbnail game-cover" aria-hidden="true"><Image src={item.cover} alt="" fill loading={index === 0 ? 'eager' : 'lazy'} sizes="(max-width: 440px) 100vw, (max-width: 700px) 50vw, 33vw"/></div> : <div className={`game-thumbnail game-symbol thumbnail-${item.kind}`} aria-hidden="true"><MingIcon name={gameIcons[item.kind] ?? 'games'}/><span>{item.skill}</span></div>}
