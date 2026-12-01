@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getWorkbookQuestions, type WorkbookQuestion } from '../../lib/workbook-games';
+import { checkWorkbookAnswer } from '../../lib/workbook-session';
 
 const bank = new Map(getWorkbookQuestions('l1-l2-l3-l4-l5').map(question => [question.id, question]));
 
@@ -17,11 +18,44 @@ async function answer(page: Page, correct = true) {
       await page.locator('.workbook-token-tray').getByRole('button', { name: `Añadir ${token}`, exact: true }).and(page.locator('button:not(:disabled)')).first().click();
     }
   } else {
+    await expect(page.locator('.workbook-options button[data-state]')).toHaveCount(0);
     const value = correct ? question.answer : question.options!.find(option => option !== question.answer)!;
-    await page.locator('.workbook-options button').filter({ has: page.getByText(value, { exact: true }) }).click();
+    const choice = page.locator('.workbook-options button').filter({ has: page.getByText(value, { exact: true }) });
+    await choice.click();
+    await expect(choice).toHaveAttribute('data-state', 'selected');
+    await expect(choice).toHaveCSS('background-color', 'rgb(237, 242, 247)');
+    await expect(choice.locator('.workbook-option-selection')).toHaveText('●');
   }
   await page.getByRole('button', { name: 'Comprobar', exact: true }).click();
   await expect(page.locator(`.workbook-feedback.${correct ? 'correct' : 'incorrect'}`)).toBeVisible();
+  if (question.mode !== 'order') {
+    const selected = page.locator('.workbook-options button[aria-pressed="true"]');
+    await expect(selected).toHaveAttribute('data-state', correct ? 'correct' : 'incorrect');
+    await expect(selected).toHaveAccessibleName(new RegExp(`${correct ? 'Respuesta correcta' : 'Respuesta incorrecta'}, tu elección`));
+    await expect(selected.locator('.workbook-option-selection')).toHaveText(correct ? '✓' : '×');
+    await expect(selected).toHaveCSS('background-color', correct ? 'rgb(234, 241, 226)' : 'rgb(251, 236, 233)');
+    for (const value of question.options!) {
+      const option = page.locator('.workbook-options button').filter({ has: page.getByText(value, { exact: true }) });
+      await expect(option).toBeDisabled();
+      if (checkWorkbookAnswer(question, value)) {
+        await expect(option).toHaveAttribute('data-state', 'correct');
+        await expect(option.locator('.workbook-option-selection')).toHaveText('✓');
+        await expect(option).toHaveCSS('background-color', 'rgb(234, 241, 226)');
+      }
+    }
+  }
+}
+
+for (const [scope, mode] of [['l5', 'complete'], ['l2', 'dialogue']]) {
+  test(`${mode}: distingue una elección incorrecta de la respuesta correcta`, async ({ page }, info) => {
+    await page.goto(`/study/${scope}/games/workbook?mode=${mode}`);
+    await page.getByRole('button', { name: 'Empezar a jugar' }).click();
+    await answer(page, false);
+    await page.locator('.workbook-options').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('incorrect-answer.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await answer(page);
+  });
 }
 
 test('el catálogo da acceso a los tres juegos y conserva la lección', async ({ page }) => {
