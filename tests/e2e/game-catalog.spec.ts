@@ -1,21 +1,26 @@
 import { expect, test } from '@playwright/test';
 
-const labels = ['Lección 1', 'Lección 2', 'Lección 3', 'Lección 4', 'Repaso general'];
+const fullScope = 'l1-l2-l3-l4-l5-l6-l7';
+const labels = ['Lección 1', 'Lección 2', 'Lección 3', 'Lección 4', 'Lección 5', 'Lección 6', 'Lección 7', 'Repaso general'];
 
 test('el catálogo explica las habilidades y se adapta sin desbordes', async ({ page }, info) => {
-  for (const width of [320, 390, 1440]) {
+  for (const width of info.project.name === 'webkit-iphone' ? [320, 390] : [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/study/l1-l2-l3-l4/games', { waitUntil: 'domcontentloaded' });
+    await page.goto(`/study/${fullScope}/games`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-    await expect(page.locator('.game-grid article')).toHaveCount(6);
+    await expect(page.locator('.game-grid article h2')).toHaveText(['Reto triple', 'Reto Mixto', 'Vocabulario Mix', '¿Qué hora es?', '¿Dónde se escondió?', 'Una llamada, mil vueltas', 'Conversación', 'Hanzi Lab', 'Organiza el cumpleaños']);
     await expect(page.locator('.arcade-catalog')).toBeVisible();
     await expect(page.locator('[data-game="escena-viva"], [data-game="historia-detective"]')).toHaveCount(0);
     await expect(page.locator('#arena')).toBeHidden();
-    await expect(page.locator('.game-catalog-heading')).toContainText('Repaso hasta la lección 4');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('游戏·Yóuxì·Juegos');
+    await expect(page.locator('.page-hero, .game-catalog-heading, .curriculum-nav')).toHaveCount(0);
+    await expect(page.getByRole('combobox')).toHaveCount(0);
+    const header = await page.locator('.games-page-header').boundingBox();
+    const firstCard = await page.locator('.game-grid article').first().boundingBox();
+    expect(firstCard!.y - (header!.y + header!.height)).toBeLessThanOrEqual(24);
     await expect(page.locator('[data-game="conversacion"]')).toContainText('completa el diálogo');
     await expect(page.locator('[data-game="conversacion"]')).not.toContainText('Habla con personajes');
-    await expect(page.locator('.curriculum-nav')).not.toContainText(/1\s*\+/);
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: info.outputPath('games-' + width + '.png'), fullPage: true });
     await page.screenshot({ path: info.outputPath('games-' + width + '-viewport.png') });
@@ -35,14 +40,14 @@ test('abrir un juego aparta el catálogo, enfoca la actividad y devuelve el foco
   }
 });
 
-test('los dos juegos configurables usan las cinco opciones de estudio', async ({ page }) => {
-  await page.goto('/study/l1-l2-l3-l4/games?game=reto-mixto');
+test('los dos juegos configurables conservan las opciones de estudio dentro del juego', async ({ page }) => {
+  await page.goto(`/study/${fullScope}/games?game=reto-mixto`);
   const content = page.locator('.mixed-challenge').getByRole('group', { name: 'Contenido', exact: true });
   await expect(content.getByRole('button')).toHaveText(labels);
   await expect(content.getByRole('button', { name: 'Repaso general' })).toHaveAttribute('aria-pressed', 'true');
   await content.getByRole('button', { name: 'Lección 4' }).click();
   await expect(content.locator('.mixed-selected-scope')).toHaveText('Lección 4');
-  await page.goto('/study/l1-l2-l3-l4/games/vocabulary-mix');
+  await page.goto(`/study/${fullScope}/games/vocabulary-mix`);
   await expect(page.getByRole('combobox', { name: 'Contenido' }).locator('option')).toHaveText(labels);
 });
 

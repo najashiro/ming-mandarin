@@ -1,9 +1,9 @@
+.games-page-header { padding-top: 22px; }
+.games-page-header h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: clamp(6px, 1.5vw, 10px); margin: 0; color: var(--jade-dark); font: 500 clamp(20px, 5vw, 28px)/1.3 Georgia, serif; }
+.games-title-separator { color: var(--muted); font-size: .65em; }
+.games-title-translation { color: var(--muted); font: 400 clamp(12px, 3.3vw, 16px)/1.4 var(--pinyin-font); }
 .arcade-catalog[hidden], .arcade-arena[hidden] { display: none; }
-.game-catalog-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-block: 34px 24px; outline: none; }
-.game-catalog-heading h2 { font: 400 30px/1.2 Georgia, serif; letter-spacing: -.025em; margin: 8px 0 10px; }
-.game-catalog-heading p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
-.game-scope-note { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; padding: 11px 14px; border-radius: 8px; background: #e7ecdf; font-size: 12px; }
-.ming-games-grid { gap: 20px; }
+.ming-games-grid { gap: 20px; margin-top: 20px; outline: none; }
 .ming-games-grid article { border: 1px solid var(--line); border-radius: 14px; padding: 22px; gap: 14px; }
 .ming-games-grid article:nth-child(n) { background: #fffdf8; }
 .ming-games-grid article > .game-skill-label { position: static; font-size: 10px; line-height: 1.5; letter-spacing: .075em; font-weight: 650; color: var(--jade); text-transform: uppercase; padding-right: 22px; }
@@ -33,12 +33,6 @@
 .study-tools > p { color: var(--muted); font-size: 13px; line-height: 1.7; }
 @media (max-width: 950px) { .ming-games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
-  main:has(.arcade-root) > .page-hero { padding-block: 24px; }
-  .game-catalog-heading { display: block; margin-block: 18px; }
-  .game-catalog-heading .eyebrow, .game-catalog-heading .game-scope-note { display: none; }
-  .game-catalog-heading h2 { font-size: 27px; }
-  .game-catalog-heading p:not(.eyebrow) { font-size: 13px; }
-  .game-scope-note { margin-top: 16px; }
   .ming-games-grid { grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
   .ming-games-grid article { padding: 20px; gap: 12px; }
   .ming-games-grid .game-thumbnail { height: 160px; }

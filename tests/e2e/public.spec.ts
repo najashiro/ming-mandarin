@@ -15,15 +15,16 @@ test('la portada navega a las secciones públicas', async ({ page }) => {
 
 test('el arcade y el audio estático están disponibles sin cuenta', async ({ page }) => {
   await page.goto('/lesson/1/games');
-  await expect(page.getByRole('heading', { name: 'Juegos Míng' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /游戏.*Yóuxì.*Juegos/ })).toBeVisible();
   await expect(page.locator('.hanzi-unit-nav')).toHaveCount(0);
-  await expect(page.locator('.mobile-nav a[href="/study/l1-l2-l3-l4/games"]')).toContainText('Juegos');
+  await expect(page.locator('.mobile-nav a[href="/study/l1-l2-l3-l4-l5-l6-l7/games"]')).toContainText('Juegos');
   await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-  await expect(page.locator('.game-grid article').nth(0).getByRole('heading')).toHaveText('Reto Mixto');
-  await expect(page.locator('.game-grid article').nth(1).getByRole('heading')).toHaveText('Vocabulario Mix');
-  await expect(page.locator('.game-grid article').nth(2).getByRole('heading')).toHaveText('¿Qué hora es?');
-  await expect(page.locator('.game-grid article').nth(3).getByRole('heading')).toHaveText('Conversación');
-  await page.locator('.game-grid article').filter({ hasText: 'Conversación' }).getByRole('button', { name: /Jugar/ }).click();
+  await expect(page.locator('.game-grid article').nth(0).getByRole('heading')).toHaveText('Reto triple');
+  await expect(page.locator('.game-grid article').nth(1).getByRole('heading')).toHaveText('Reto Mixto');
+  await expect(page.locator('.game-grid article').nth(2).getByRole('heading')).toHaveText('Vocabulario Mix');
+  await expect(page.locator('.game-grid article').nth(3).getByRole('heading')).toHaveText('¿Qué hora es?');
+  await expect(page.locator('.game-grid article').nth(4).getByRole('heading')).toHaveText('Conversación');
+  await page.locator('[data-game="conversacion"]').getByRole('button', { name: /Jugar/ }).click();
   await expect(page.locator('#arena')).toContainText('Conversación');
   await page.goto('/lesson/1/name');
   await expect(page.getByRole('button', { name: /Escuchar/ }).first()).toBeVisible();

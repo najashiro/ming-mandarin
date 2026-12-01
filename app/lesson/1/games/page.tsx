@@ -1,10 +1,11 @@
 import { getCurrentUser } from '@/app/auth';
-import { SiteShell, LessonHeader } from '@/components/SiteShell';
+import { SiteShell } from '@/components/SiteShell';
+import { GamesHeader } from '@/components/games/GamesHeader';
 import { Arcade } from '@/components/Arcade';
 import { recommendHanziCharacters } from '@/lib/hanzi/progress';
 import { getHanziProgressMap } from '@/lib/server/persistence';
 import { hanziUnits, isHanziUnitId, lesson1Characters } from '@/seed/characters';
-import { CommunityButton, CommunityContextProvider } from '@/components/community/CommunityProvider';
+import { CommunityContextProvider } from '@/components/community/CommunityProvider';
 import { getListeningEntriesForLessons } from '@/lib/lesson-content';
 import { exercises } from '@/seed/exercises';
 
@@ -17,8 +18,7 @@ export default async function GamesPage({searchParams}:{searchParams:Promise<{un
   const progress = user ? await getHanziProgressMap(user) : {};
   const hanziCharacters = recommendHanziCharacters(pool,progress,pool.length);
   return <SiteShell><CommunityContextProvider context={{lessonId:1,section:'games',route:'/lesson/1/games'}}><main>
-    <LessonHeader eyebrow="游戏中心 · ARCADE" title="Juegos Míng" description="Practica escuchando, observando, conversando, escribiendo y leyendo."/>
-    <div className="community-page-action shell"><CommunityButton label="Preguntar sobre los juegos"/></div>
+    <GamesHeader/>
     <Arcade scope="l1" playerName={user?.displayName??'Estudiante'} canCompete={Boolean(user)} exercises={exercises} hanziCharacters={hanziCharacters} listeningEntries={getListeningEntriesForLessons([1])}/>
   </main></CommunityContextProvider></SiteShell>;
 }

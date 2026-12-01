@@ -2,8 +2,8 @@ import { getArcadeGame, getArcadeGamePath } from '@/data/arcade-games';
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/auth';
 import { Arcade } from '@/components/Arcade';
-import { CurriculumNav } from '@/components/CurriculumNav';
-import { SiteShell, LessonHeader } from '@/components/SiteShell';
+import { GamesHeader } from '@/components/games/GamesHeader';
+import { SiteShell } from '@/components/SiteShell';
 import { getHanziProgressMap } from '@/lib/server/persistence';
 import { recommendHanziCharacters } from '@/lib/hanzi/progress';
 import { getListeningEntriesForScope } from '@/lib/lesson-content';
@@ -22,8 +22,7 @@ export default async function ScopeGamesPage({params,searchParams}:{params:Promi
   const progress = user ? await getHanziProgressMap(user) : {};
   const characters = recommendHanziCharacters(unitCharacters,progress,unitCharacters.length);
   return <SiteShell><main>
-    <LessonHeader eyebrow={`${data.definition.shortLabel} · 游戏`} title="Juegos Míng" description="Convierte lo aprendido en mandarín activo."/>
-    <CurriculumNav scope={rawScope} section="games"/>
+    <GamesHeader/>
     <Arcade key={`${rawScope}:${initialGame?.id ?? 'catalog'}`} scope={rawScope} playerName={user?.displayName??'Estudiante'} canCompete={Boolean(user)} initialGame={initialGame?.id} exercises={data.exercises} hanziCharacters={characters} listeningEntries={getListeningEntriesForScope(rawScope)}/>
   </main></SiteShell>;
 }

@@ -77,7 +77,7 @@ for (const game of games) {
       await expect(page.locator('.arcade-catalog')).toBeHidden();
       await page.locator('#arena').getByRole('button', { name: 'Cerrar', exact: true }).click();
       await expect(page.locator('.arcade-catalog')).toBeVisible();
-      await expect(page.locator('.game-catalog-heading')).toBeFocused();
+      await expect(page.getByRole('region', { name: 'Juegos disponibles', exact: true })).toBeFocused();
     }
     expect(errors).toEqual([]);
   });

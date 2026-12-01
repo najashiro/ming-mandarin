@@ -1,0 +1,2 @@
+.catalog-artwork { position: relative; isolation: isolate; background: #e7e4da; }
+.catalog-artwork img { object-fit: cover; object-position: center; }
