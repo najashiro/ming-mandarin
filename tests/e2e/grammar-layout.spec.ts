@@ -11,23 +11,23 @@ for (const width of [320, 390]) {
     const topic = page.getByTestId('grammar-topic');
     await expect(topic).toHaveAttribute('id', 'g-l7-numbers');
     await expect(topic.getByRole('heading', { name: 'Números de 100 a 9999', exact: true })).toBeVisible();
-    await expect(topic.locator('.grammar-rule-detail')).toHaveCount(0);
+    await topic.locator('.grammar-rule-detail summary').click();
 
-    const prose = topic.locator('.grammar-topic-explanation > p');
+    const prose = topic.locator('.grammar-rule-prose > p');
     await expect(prose.first()).toBeVisible();
     await expect(prose.locator('.grammar-inline-reading, .grammar-reading-pinyin, .grammar-reading-spanish')).toHaveCount(0);
-    const glossary = topic.locator('.grammar-topic-explanation .grammar-rule-vocabulary');
+    const glossary = topic.locator('.grammar-rule-prose .grammar-rule-vocabulary');
     await expect(glossary).toBeVisible();
     const terms = glossary.locator('.grammar-rule-term');
     const expectedTerms = ['零', '一百零五', '一千零一', '两', '千'];
     await expect(terms).toHaveCount(expectedTerms.length);
-    expect(await terms.locator('.linked-chinese-text').allTextContents()).toEqual(expectedTerms);
+    expect(await terms.locator('dt').allTextContents()).toEqual(expectedTerms);
     for (const term of await terms.all()) {
       await expect(term.locator('.grammar-reading-pinyin')).toBeVisible();
       await expect(term.locator('.grammar-reading-spanish')).toBeVisible();
     }
     await page.evaluate(() => document.fonts.ready);
-    const layout = await topic.locator('.grammar-topic-explanation').evaluate(element => {
+    const layout = await topic.locator('.grammar-rule-prose').evaluate(element => {
       const paragraphs = element.querySelectorAll(':scope > p');
       const paragraph = paragraphs.item(paragraphs.length - 1);
       const vocabulary = element.querySelector('.grammar-rule-vocabulary');
@@ -57,6 +57,8 @@ for (const width of [320, 390]) {
     expect(await prose.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height))).toEqual(paragraphHeights);
     await expectNoPageOverflow(page);
     await page.reload();
+    await expect(topic).toHaveAttribute('id', 'g-l7-numbers');
+    await topic.locator('.grammar-rule-detail summary').click();
     await expect(pinyin).toHaveAttribute('aria-pressed', 'false');
     await expect(spanish).toHaveAttribute('aria-pressed', 'false');
     await expect(topic.locator('.grammar-reading-pinyin, .grammar-reading-spanish')).toHaveCount(0);

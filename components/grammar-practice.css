@@ -82,3 +82,13 @@
 .grammar-practice-model .linked-hanzi { color: inherit; text-decoration: none; border-bottom: 1px dotted #8da084; }
 .grammar-practice-model .linked-hanzi:hover { color: #2f5d3b; border-bottom-style: solid; }
 .grammar-practice-audio-note { margin: .7rem 0 0; color: #5f6f56; font-size: .8rem; line-height: 1.55; }
+.grammar-practice-focus { color: #ac3434; background: transparent; font-weight: 700; }
+.grammar-practice-focus .linked-hanzi { color: inherit; }
+.grammar-practice-topic-reference { display: flex; flex-direction: column; gap: .35rem; padding-top: .8rem; margin-top: .8rem; border-top: 1px solid #dce6d6; line-height: 1.5; }
+.grammar-practice-topic-reference > span { font-size: .8rem; color: #59675f; }
+.grammar-practice-topic-reference > a { color: var(--jade); text-decoration: underline; text-underline-offset: 4px; font-size: .95rem; }
+.grammar-practice-prompt { position: relative; }
+.grammar-practice-prompt:has(.grammar-practice-audio) > h3 { padding-right: 2.8rem; }
+.grammar-practice-audio { position: absolute; right: 1rem; top: 2.7rem; }
+.grammar-practice .audio-button.compact { width: 40px; min-width: 40px; min-height: 40px; height: 40px; padding: 0; border: 0; background: transparent; }
+.grammar-practice .audio-button.compact .audio-icon { display: grid; place-items: center; }

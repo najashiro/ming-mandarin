@@ -21,7 +21,7 @@ const topicIdsByLesson: Record<string, string[]> = {
   l3: ['you', 'de', 'classifiers', 'liang', 'question-words', 'hai', 'age'].map(slug => `g-l3-${slug}`),
   l4: studyReference.grammar.filter(point => !point.continuationOf).map(point => point.id),
   l5: lesson5.grammar.map(point => point.id),
-  l6: lesson6.grammar.map(point => point.id),
+  l6: lesson6.grammar.flatMap(point => point.id === 'g-l6-gen-gei' ? [point.id, 'g-l6-gei'] : [point.id]),
   l7: lesson7.grammar.map(point => point.id),
 };
 const topicIdsFor = (scope: CurriculumScope) => scope.split('-').flatMap(lesson => topicIdsByLesson[lesson]);
@@ -96,10 +96,14 @@ for (const scope of lessons) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`/study/${scope}/grammar`);
     const pointIds = topicIdsFor(scope);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('语法·Yǔfǎ·Gramática');
+    await expect(page.locator('.grammar-practice, .grammar-recall-tip')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Volver a la ruta de esta lección' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Más despacio|Escuchar despacio/ })).toHaveCount(0);
     const navigation = page.getByTestId('grammar-topics');
-    await expect(navigation.getByRole('button')).toHaveCount(pointIds.length);
+    await expect(navigation.locator('option')).toHaveCount(pointIds.length);
     for (const id of pointIds) {
-      await navigation.locator(`[data-topic-id="${id}"]`).click();
+      await navigation.selectOption(id);
       const topic = page.getByTestId('grammar-topic');
       await expect(topic).toHaveAttribute('id', id);
       const prose = topic.locator('.grammar-topic-explanation > p, .grammar-rule-prose > p, .grammar-clarification > p');
@@ -123,18 +127,19 @@ for (const scope of lessons) {
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${scope}/${id}`).toBe(true);
     }
-    await navigation.getByRole('button').first().click();
+    await navigation.selectOption({ index: 0 });
     if (scope === 'l4' || scope === 'l6') {
-      if (scope === 'l4') await navigation.locator('[data-topic-id="GR-L4-BOOK-04-09-05"]').click();
+      if (scope === 'l4') await navigation.selectOption('GR-L4-BOOK-04-09-05');
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.screenshot({ path: info.outputPath(`${scope}-grammar-full.png`), fullPage: true });
       await page.locator(scope === 'l4' ? '.grammar-source-table' : '[data-testid="grammar-topic"]').evaluate(element => {
         window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - 230, behavior: 'instant' });
       });
       await page.screenshot({ path: info.outputPath(`${scope}-grammar-viewport.png`) });
-      await navigation.getByRole('button').first().click();
+      await navigation.selectOption({ index: 0 });
     }
     await checkUniversalControls(page);
+    await page.goto(`/study/${scope}/games/grammar`);
     await checkFirstExercise(page, scope);
     expect(errors).toEqual([]);
   });
@@ -143,16 +148,18 @@ for (const scope of lessons) {
 for (const scope of reviews) {
   test(`${scope}: repaso con controles universales y práctica conservada`, async ({ page }) => {
     await page.goto(`/study/${scope}/grammar`);
-    await expect(page.getByTestId('grammar-topics').getByRole('button')).toHaveCount(topicIdsFor(scope).length);
+    await expect(page.getByTestId('grammar-topics').locator('option')).toHaveCount(topicIdsFor(scope).length);
     await checkUniversalControls(page);
+    await page.goto(`/study/${scope}/games/grammar`);
     await checkFirstExercise(page, scope);
   });
 }
 
 test('ruta histórica de lección 1 mantiene la misma experiencia de estudio', async ({ page }) => {
   await page.goto('/lesson/1/grammar');
-  await expect(page.getByTestId('grammar-topics').getByRole('button')).toHaveCount(topicIdsFor('l1').length);
+  await expect(page.getByTestId('grammar-topics').locator('option')).toHaveCount(topicIdsFor('l1').length);
   await checkUniversalControls(page);
+  await page.goto('/study/l1/games/grammar');
   await checkFirstExercise(page, 'l1');
 });
 
@@ -186,15 +193,15 @@ for (const route of ['/study/l1/grammar', '/study/l5/grammar', '/study/l7/gramma
     await popup.close();
 
     const navigation = page.getByTestId('grammar-topics');
-    const secondTopic = (await navigation.getByRole('button').nth(1).getAttribute('data-topic-id'))!;
+    const secondTopic = (await navigation.locator('option').nth(1).getAttribute('value'))!;
     await page.goto(`${route}#${secondTopic}`);
     await expect(topic).toHaveAttribute('id', secondTopic);
-    await expect(navigation.getByRole('button').nth(1)).toHaveAttribute('aria-current', 'step');
-    const lastTopic = (await navigation.getByRole('button').last().getAttribute('data-topic-id'))!;
-    await navigation.getByRole('button').last().click();
+    await expect(navigation).toHaveValue(secondTopic);
+    const lastTopic = (await navigation.locator('option').last().getAttribute('value'))!;
+    await navigation.selectOption(lastTopic);
     await expect.poll(() => decodeURIComponent(new URL(page.url()).hash.slice(1))).toBe(lastTopic);
     await page.reload();
     await expect(topic).toHaveAttribute('id', lastTopic);
-    await expect(navigation.getByRole('button').last()).toHaveAttribute('aria-current', 'step');
+    await expect(navigation).toHaveValue(lastTopic);
   });
 }

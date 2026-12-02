@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { GrammarPracticeReference } from '@/lib/grammar-game';
 import type { Exercise, SentenceEntry } from '@/data/types';
 import { grammarAudio, grammarReading, grammarTextSegments } from '@/lib/grammar-language';
 import { grammarPracticeModel } from '@/lib/grammar-practice';
@@ -14,7 +15,7 @@ import { PinyinText } from './PinyinText';
 import { SpeakButton, stopMandarinAudio } from './SpeakButton';
 import './grammar-practice.css';
 
-type Props = { exercises: Exercise[]; showPinyin: boolean; showSpanish: boolean; returnTo?: string; sentences?: SentenceEntry[] };
+type Props = { exercises: Exercise[]; showPinyin: boolean; showSpanish: boolean; returnTo?: string; sentences?: SentenceEntry[]; references?: Record<string, GrammarPracticeReference> };
 type SaveState = 'idle' | 'saving' | 'saved' | 'guest' | 'unavailable';
 
 // Reading guidance for the existing sentence models; curriculum stays unchanged.
@@ -47,26 +48,46 @@ function readingDescription(id: string, showPinyin: boolean, showSpanish: boolea
   return [showPinyin && `${id}-pinyin`, showSpanish && `${id}-spanish`].filter(Boolean).join(' ') || undefined;
 }
 
-function PracticeWord({ id, text, showPinyin, showSpanish }: { id: string; text: string; showPinyin: boolean; showSpanish: boolean }) {
-  const reading = grammarReading(text);
+function FocusedText({ text, reference, returnTo }: { text: string; reference?: GrammarPracticeReference; returnTo?: string }) {
+  const terms = [...(reference?.focusTerms ?? [])].filter(Boolean).sort((a, b) => b.length - a.length);
+  const pieces: Array<{ text: string; focus: boolean }> = [];
+  let offset = 0;
+  while (offset < text.length) {
+    const term = terms.find(candidate => text.startsWith(candidate, offset));
+    if (term) { pieces.push({ text: term, focus: true }); offset += term.length; }
+    else {
+      const last = pieces.at(-1);
+      if (last && !last.focus) last.text += text[offset];
+      else pieces.push({ text: text[offset], focus: false });
+      offset++;
+    }
+  }
+  return <>{pieces.map((piece, index) => {
+    const content = returnTo ? <LinkedChineseText text={piece.text} returnTo={returnTo} newTab/> : <Hanzi>{piece.text}</Hanzi>;
+    return piece.focus ? <mark className="grammar-practice-focus" key={index}>{content}</mark> : <span key={index}>{content}</span>;
+  })}</>;
+}
+
+function PracticeWord({ id, text, showPinyin, showSpanish, reference }: { id: string; text: string; showPinyin: boolean; showSpanish: boolean; reference?: GrammarPracticeReference }) {
+  const reading = reference?.readings?.[text] ?? grammarReading(text);
   return <span className="grammar-practice-word">
-    <span className="grammar-practice-hanzi"><Hanzi>{text}</Hanzi></span>
+    <span className="grammar-practice-hanzi"><FocusedText text={text} reference={reference}/></span>
     {showPinyin && reading?.pinyin && <PinyinText id={`${id}-pinyin`}>{reading.pinyin}</PinyinText>}
     {showSpanish && reading?.spanish && <span id={`${id}-spanish`} className="grammar-practice-translation">{reading.spanish}</span>}
   </span>;
 }
 
-function SupportedInstruction({ text, showPinyin, showSpanish, returnTo }: { text: string; showPinyin: boolean; showSpanish: boolean; returnTo: string }) {
-  return <>{grammarTextSegments(text).map((segment, index) => segment.reading
+function SupportedInstruction({ text, showPinyin, showSpanish, returnTo, reference }: { text: string; showPinyin: boolean; showSpanish: boolean; returnTo: string; reference?: GrammarPracticeReference }) {
+  return <>{grammarTextSegments(text).map(segment => ({ ...segment, reading: reference?.readings?.[segment.text] ?? segment.reading })).map((segment, index) => segment.reading
     ? <span className="grammar-practice-inline-reading" key={index}>
-      <LinkedChineseText text={segment.text} returnTo={returnTo} newTab />
+      <FocusedText text={segment.text} reference={reference} returnTo={returnTo}/>
       {showPinyin && <PinyinText>{segment.reading.pinyin}</PinyinText>}
       {showSpanish && <span className="grammar-practice-translation">{segment.reading.spanish}</span>}
     </span>
     : <Hanzi key={index}>{segment.text}</Hanzi>)}</>;
 }
 
-export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, sentences }: Props) {
+export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, sentences, references }: Props) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [result, setResult] = useState<boolean | null>(null);
@@ -90,7 +111,13 @@ export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, 
   }, []);
 
   const exercise = exercises[index];
-  const sentence = useMemo(() => exercise ? grammarPracticeModel(exercise, sentences) : undefined, [exercise, sentences]);
+  const reference = exercise ? references?.[exercise.id] : undefined;
+  const sentence = useMemo(() => {
+    if (!exercise) return undefined;
+    const model = grammarPracticeModel(exercise, sentences);
+    const reading = reference?.readings?.[model.hanzi];
+    return reading ? { ...model, pinyin: reading.pinyin, spanish: reading.spanish } : model;
+  }, [exercise, sentences, reference]);
   const audio = useMemo(() => sentence ? grammarAudio(sentence.hanzi) : undefined, [sentence]);
   const segmentedAudio = Array.isArray(audio);
   const options = sentence?.options ?? [];
@@ -212,15 +239,15 @@ export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, 
   if (!exercises.length) return null;
 
   const model = sentence && <div className="grammar-practice-model">
-    <p className="grammar-practice-model-hanzi"><LinkedChineseText text={sentence.hanzi} returnTo={studyReturnTo} newTab /></p>
+    <p className="grammar-practice-model-hanzi"><FocusedText text={sentence.hanzi} reference={reference} returnTo={studyReturnTo}/></p>
     {showPinyin && sentence.pinyin && <p><PinyinText>{sentence.pinyin}</PinyinText></p>}
     {showSpanish && sentence.spanish && <p className="grammar-practice-model-translation">{sentence.spanish}</p>}
-    {exercise && <p className="grammar-practice-order-hint"><strong>Fíjate en el orden:</strong> <SupportedInstruction text={sentenceOrderHints[exercise.itemId] ?? exercise.rule} showPinyin={showPinyin} showSpanish={showSpanish} returnTo={studyReturnTo} /></p>}
+    {exercise && <p className="grammar-practice-order-hint"><strong>Fíjate en el orden:</strong> <SupportedInstruction text={sentenceOrderHints[exercise.itemId] ?? reference?.explanation ?? exercise.rule} showPinyin={showPinyin} showSpanish={showSpanish} returnTo={studyReturnTo} reference={reference}/></p>}
   </div>;
 
   return <section className="grammar-practice" aria-labelledby="grammar-practice-title">
     <header className="grammar-practice-header">
-      <div><p className="eyebrow">AHORA TÚ</p><h2 id="grammar-practice-title">Práctica gramatical</h2></div>
+      <div><p className="eyebrow">AHORA TÚ</p><h2 id="grammar-practice-title">Construye la frase</h2></div>
       <span className="grammar-practice-count">{finished ? exercises.length : index + 1} / {exercises.length} frases</span>
     </header>
     <p className="grammar-practice-intro">Escucha, ordena las palabras y comprueba. Puedes repetir el audio y consultar el modelo siempre que lo necesites.</p>
@@ -236,13 +263,16 @@ export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, 
     </div> : exercise && <>
       <div className="grammar-practice-prompt">
         <span className="grammar-practice-step">1 · {audio ? 'Escucha' : 'Lee'} y comprende</span>
-        <h3 ref={questionRef} tabIndex={-1}><SupportedInstruction text={exercise.type === 'order' && sentence?.spanish ? sentence.spanish : exercise.prompt} showPinyin={showPinyin} showSpanish={showSpanish} returnTo={studyReturnTo} /></h3>
+        <h3 ref={questionRef} tabIndex={-1}><SupportedInstruction text={exercise.type === 'order' && sentence?.spanish ? sentence.spanish : exercise.prompt} showPinyin={showPinyin} showSpanish={showSpanish} returnTo={studyReturnTo} reference={reference}/></h3>
         {sentence && audio && <div className="grammar-practice-audio">
-          <SpeakButton key={`${exercise.id}-normal`} text={sentence.hanzi} audioSrc={audio} reading={sentence.pinyin} rate={1} label={segmentedAudio ? 'Escuchar por partes' : 'Escuchar frase'} ariaLabel={segmentedAudio ? 'Escuchar por partes' : 'Escuchar frase'} />
-          <SpeakButton key={`${exercise.id}-slow`} text={sentence.hanzi} audioSrc={audio} reading={sentence.pinyin} rate={0.7} label="Escuchar despacio" ariaLabel="Escuchar despacio" />
+          <SpeakButton key={exercise.id} compact text={sentence.hanzi} audioSrc={audio} reading={sentence.pinyin} rate={1} label={segmentedAudio ? 'Escuchar por partes' : 'Escuchar frase'} ariaLabel={segmentedAudio ? 'Escuchar por partes' : 'Escuchar frase'} />
         </div>}
         {segmentedAudio && <p className="grammar-practice-audio-note">Escucha las palabras por separado y luego une la frase al repetir.</p>}
         {!audio && <p className="grammar-practice-audio-note">Esta frase aún no tiene audio. Puedes construirla y consultar el modelo.</p>}
+        {reference && <div className="grammar-practice-topic-reference" data-testid="grammar-practice-reference">
+          <span>Ayuda del ejercicio</span>
+          <Link href={reference.href} target="_blank" rel="noopener noreferrer">Lección {reference.lesson} · {reference.title}</Link>
+        </div>}
         {result === null && <button className="grammar-practice-model-toggle" type="button" aria-expanded={showModel} onClick={revealModel}>{showModel ? 'Ocultar modelo' : 'Ver modelo de apoyo'}</button>}
         {showModel && result === null && model}
       </div>
@@ -252,7 +282,7 @@ export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, 
         <p className="grammar-practice-help">Toca las palabras en orden. Para retirar una, tócala en tu respuesta.</p>
         <div className="grammar-practice-bank" role="group" aria-label="Palabras disponibles">
           {options.map((token, position) => <button type="button" className={selected.includes(position) ? 'is-used' : ''} key={`${exercise.id}-${position}`} aria-label={`Añadir: ${token}`} aria-describedby={readingDescription(`${exercise.id}-bank-${position}`, showPinyin, showSpanish)} disabled={selected.includes(position) || result !== null} draggable={!selected.includes(position) && result === null} onDragStart={event => startDragging(event, position)} onClick={() => addWord(position)}>
-            <PracticeWord id={`${exercise.id}-bank-${position}`} text={token} showPinyin={showPinyin} showSpanish={showSpanish} />
+            <PracticeWord id={`${exercise.id}-bank-${position}`} text={token} showPinyin={showPinyin} showSpanish={showSpanish} reference={reference}/>
           </button>)}
         </div>
         <div className="grammar-practice-answer-heading"><span>Tu respuesta</span><div>
@@ -262,7 +292,7 @@ export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, 
         <div className="grammar-practice-answer" role="group" aria-label="Tu frase ordenada" onDragOver={acceptDrag} onDrop={event => dropWord(event)}>
           {selected.length ? selected.map((position, order) => <button type="button" key={`${exercise.id}-${position}`} aria-label={`Quitar: ${options[position]}`} aria-describedby={readingDescription(`${exercise.id}-answer-${position}`, showPinyin, showSpanish)} disabled={result !== null} draggable={result === null} onDragStart={event => startDragging(event, position)} onDragOver={acceptDrag} onDrop={event => dropWord(event, position)} onClick={() => removeWord(position)}>
             <small className="grammar-practice-position" aria-hidden="true">{order + 1}</small>
-            <PracticeWord id={`${exercise.id}-answer-${position}`} text={options[position]} showPinyin={showPinyin} showSpanish={showSpanish} />
+            <PracticeWord id={`${exercise.id}-answer-${position}`} text={options[position]} showPinyin={showPinyin} showSpanish={showSpanish} reference={reference}/>
           </button>) : <p>Tu frase aparecerá aquí, palabra por palabra.</p>}
         </div>
       </div>
@@ -274,9 +304,9 @@ export function GrammarPractice({ exercises, showPinyin, showSpanish, returnTo, 
         <span className="grammar-practice-step">3 · Comprueba y repite</span>
         <h3>{result ? '¡Bien hecho!' : 'Vamos a repasarla'}</h3>
         <p>{result ? `Has colocado todas las palabras en el orden de la frase. ${audio ? 'Escúchala' : 'Léela'} otra vez y repítela en voz alta.` : `Compara tu orden con el modelo. ${audio ? 'Escucha' : 'Lee'} la frase, fíjate en qué palabra va primero y vuelve a construirla.`}</p>
-        {exercise.type !== 'order' && <p className="grammar-practice-explanation"><SupportedInstruction text={exercise.explanation} showPinyin={showPinyin} showSpanish={showSpanish} returnTo={studyReturnTo} /></p>}
+        {exercise.type !== 'order' && <p className="grammar-practice-explanation"><SupportedInstruction text={exercise.explanation} showPinyin={showPinyin} showSpanish={showSpanish} returnTo={studyReturnTo} reference={reference}/></p>}
         {model}
-        {sentence && audio && <div className="grammar-practice-feedback-audio"><SpeakButton text={sentence.hanzi} audioSrc={audio} reading={sentence.pinyin} rate={1} label={segmentedAudio ? 'Escuchar respuesta por partes' : 'Escuchar respuesta'} ariaLabel={segmentedAudio ? 'Escuchar respuesta por partes' : 'Escuchar respuesta'} /></div>}
+        {sentence && audio && <div className="grammar-practice-feedback-audio"><SpeakButton compact text={sentence.hanzi} audioSrc={audio} reading={sentence.pinyin} rate={1} label={segmentedAudio ? 'Escuchar respuesta por partes' : 'Escuchar respuesta'} ariaLabel={segmentedAudio ? 'Escuchar respuesta por partes' : 'Escuchar respuesta'} /></div>}
         <div className="grammar-practice-save">
           {saveState === 'saving' && <small>Guardando tu progreso…</small>}
           {saveState === 'saved' && <small>Progreso guardado{xp !== null ? ` · +${xp} XP` : ''}.</small>}

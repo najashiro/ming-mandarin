@@ -6,6 +6,7 @@ export const arcadeGames = [
   { id: 'hora', name: '¿Qué hora es?', description: 'Lee el reloj y construye la hora en chino. Empieza sin cronómetro.', kind: 'time', skill: 'Práctica de horarios', cover: '/images/games/covers/que-hora-es.webp' },
   { id: 'escondites', name: '¿Dónde se escondió?', description: 'Sigue pistas en chino, encuentra animales y llega a 100 puntos. Dos intentos, cuatro amigos y un jardín por explorar.', kind: 'hide-and-seek', skill: 'Ubicaciones · Lección 06', cover: '/images/games/covers/escondites.svg' },
   { id: 'direcciones', name: 'Una llamada, mil vueltas', description: 'Tu amigo se ha perdido. Guíalo en chino por seis laberintos, esquiva agujeros y encuentra su destino.', kind: 'directions', skill: 'Direcciones · Lección 06', cover: '/images/games/covers/directions.svg' },
+  { id: 'gramatica', name: 'Práctica gramatical', description: 'Ordena las palabras y construye frases. Consulta la ayuda de la lección y el tema que estás practicando.', kind: 'grammar', skill: 'Frases · Lecciones 01–07', cover: null },
   { id: 'conversacion', name: 'Conversación', description: 'Asume un papel y completa el diálogo en una misión guiada. Practica con opciones, bloques o de memoria.', kind: 'conversation', skill: 'Roles y comunicación', cover: null },
   { id: 'hanzi-lab', name: 'Hanzi Lab', description: 'Escucha, reconoce y escribe caracteres. Revisa tus errores y distingue la práctica guiada del recuerdo.', kind: 'hanzi', skill: 'Caracteres y escritura', cover: null },
   { id: 'cumpleanos', name: 'Organiza el cumpleaños', description: 'Practica fechas, regalos y felicitaciones. Reconoce, construye y recuerda las frases de la lección 5.', kind: 'birthday', skill: 'Fechas y comunicación', cover: null },
@@ -27,6 +28,7 @@ export function getArcadeGame(scope: CurriculumScope, id: string | undefined) {
 export function getArcadeGamePath(scope: CurriculumScope, game: ArcadeGame) {
   const base = `/study/${scope}/games`;
   if (game.kind === 'directions') return `${base}/directions`;
+  if (game.kind === 'grammar') return `${base}/grammar`;
   if (game.kind === 'vocabulary') return `${base}/vocabulary-mix`;
   return `${base}?game=${game.id}`;
 }

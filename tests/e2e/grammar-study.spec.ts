@@ -5,50 +5,25 @@ async function expectNoOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 }
 
-test('L5: ayudas universales e independientes, visibles al empezar y persistentes', async ({ page }) => {
+test('L5: ayudas de lectura independientes y persistentes', async ({ page }) => {
   await page.goto('/study/l5/grammar');
   const pinyin = page.getByRole('button', { name: 'Pinyin', exact: true });
   const spanish = page.getByRole('button', { name: 'Español', exact: true });
   const topic = page.getByTestId('grammar-topic');
-  const pattern = topic.locator('.grammar-pattern-guide');
-  const practice = page.locator('.grammar-practice');
-  const wishToken = practice.getByRole('button', { name: 'Añadir: 祝', exact: true });
-  await expect(practice.getByRole('radio')).toHaveCount(0);
-  await expect(practice).not.toContainText(/Lo sé|Dudé|Tengo dudas|Estoy aprendiendo/);
   await expect(pinyin).toHaveAttribute('aria-pressed', 'true');
   await expect(spanish).toHaveAttribute('aria-pressed', 'true');
-  await expect(pattern.locator('.grammar-reading-pinyin').first()).toBeVisible();
-  await expect(pattern.locator('.grammar-reading-spanish').first()).toBeVisible();
-  await expect(practice.locator('.pinyin-text').first()).toBeVisible();
-  await expect(practice.locator('.grammar-practice-translation').first()).toBeVisible();
-  await expect(wishToken).toHaveAccessibleDescription(/zhù.*desear/);
-  const detail = topic.locator('.grammar-rule-detail');
-  await detail.locator('summary').click();
-  await expect(detail.locator('.grammar-reading-pinyin').first()).toBeVisible();
-  await expect(detail.locator('.grammar-reading-spanish').first()).toBeVisible();
-
+  await expect(topic.locator('.grammar-reading-pinyin').first()).toBeVisible();
+  await expect(topic.locator('.grammar-reading-spanish').first()).toBeVisible();
   await page.getByRole('button', { name: 'Ocultar pinyin y español', exact: true }).click();
-  await expect(pinyin).toHaveAttribute('aria-pressed', 'false');
-  await expect(spanish).toHaveAttribute('aria-pressed', 'false');
-  await expect(topic.locator('.grammar-reading-pinyin')).toHaveCount(0);
-  await expect(topic.locator('.grammar-reading-spanish')).toHaveCount(0);
-  await expect(practice.locator('.pinyin-text:visible')).toHaveCount(0);
-  await expect(practice.locator('.grammar-practice-translation:visible')).toHaveCount(0);
-  await expect(wishToken).toHaveAccessibleDescription('');
-  await expect(topic.locator('[lang="zh-CN"]').first()).toBeVisible();
-
+  await expect(topic.locator('.grammar-reading-pinyin, .grammar-reading-spanish')).toHaveCount(0);
   await page.reload();
   await expect(pinyin).toHaveAttribute('aria-pressed', 'false');
   await expect(spanish).toHaveAttribute('aria-pressed', 'false');
   await pinyin.click();
-  await expect(pattern.locator('.grammar-reading-pinyin').first()).toBeVisible();
+  await expect(topic.locator('.grammar-reading-pinyin').first()).toBeVisible();
   await expect(topic.locator('.grammar-reading-spanish')).toHaveCount(0);
-  await expect(practice.locator('.pinyin-text').first()).toBeVisible();
-  await expect(wishToken).toHaveAccessibleDescription('zhù');
   await page.getByRole('button', { name: 'Mostrar pinyin y español', exact: true }).click();
-  await expect(pinyin).toHaveAttribute('aria-pressed', 'true');
   await expect(spanish).toHaveAttribute('aria-pressed', 'true');
-  await expect(pattern.locator('.grammar-reading-spanish').first()).toBeVisible();
   await expectNoOverflow(page);
 });
 
@@ -57,11 +32,11 @@ test('L5: los once temas ofrecen ejemplos legibles y audio en móvil y escritori
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/study/l5/grammar');
   const navigation = page.getByTestId('grammar-topics');
-  await expect(navigation.getByRole('button')).toHaveCount(lesson5.grammar.length);
-  for (const [index, point] of lesson5.grammar.entries()) {
-    await navigation.getByRole('button').nth(index).click();
+  await expect(navigation.locator('option')).toHaveCount(lesson5.grammar.length);
+  for (const point of lesson5.grammar) {
+    await navigation.selectOption(point.id);
     const topic = page.getByTestId('grammar-topic');
-    await expect(navigation.getByRole('button').nth(index)).toHaveAttribute('aria-current', 'step');
+    await expect(navigation).toHaveValue(point.id);
     const examples = topic.getByTestId('grammar-example');
     await expect(examples).toHaveCount(point.examples.length);
     for (let exampleIndex = 0; exampleIndex < point.examples.length; exampleIndex++) {
@@ -73,27 +48,14 @@ test('L5: los once temas ofrecen ejemplos legibles y audio en móvil y escritori
     }
     await expectNoOverflow(page);
   }
-  await navigation.getByRole('button').first().click();
+  await navigation.selectOption({ index: 0 });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: info.outputPath('grammar-lesson5-viewport.png') });
   await page.screenshot({ path: info.outputPath('grammar-lesson5.png'), fullPage: true });
-  await page.getByRole('link', { name: 'Ir a la práctica' }).click();
-  await page.evaluate(() => new Promise<void>(resolve => {
-    let previous = -1;
-    let stableFrames = 0;
-    function checkScroll() {
-      stableFrames = window.scrollY === previous ? stableFrames + 1 : 0;
-      previous = window.scrollY;
-      if (stableFrames >= 8) resolve();
-      else requestAnimationFrame(checkScroll);
-    }
-    requestAnimationFrame(checkScroll);
-  }));
-  await page.screenshot({ path: info.outputPath('grammar-practice-viewport.png') });
   expect(errors).toEqual([]);
 });
 
-test('L5: la práctica reproduce MP3 reales a velocidad normal y lenta', async ({ page }) => {
+test('L5: un solo icono reproduce el MP3 del ejemplo y cambia de tema sin audio anterior', async ({ page }) => {
   await page.addInitScript(() => {
     const NativeAudio = window.Audio;
     window.Audio = function (src?: string) {
@@ -103,19 +65,17 @@ test('L5: la práctica reproduce MP3 reales a velocidad normal y lenta', async (
     } as unknown as typeof Audio;
   });
   await page.goto('/study/l5/grammar');
-  const practice = page.locator('.grammar-practice');
-  await practice.getByRole('button', { name: 'Escuchar frase', exact: true }).click();
+  const example = page.getByTestId('grammar-example').first();
+  await expect(example.getByRole('button')).toHaveCount(1);
+  await example.getByRole('button').click();
   await expect.poll(() => page.evaluate(() => (window as typeof window & { grammarAudio?: HTMLAudioElement }).grammarAudio?.currentTime ?? 0)).toBeGreaterThan(0);
-  const normalRate = await page.evaluate(() => (window as typeof window & { grammarAudio?: HTMLAudioElement }).grammarAudio?.playbackRate ?? 1);
   const src = await page.evaluate(() => (window as typeof window & { grammarAudio?: HTMLAudioElement }).grammarAudio?.src ?? '');
   expect(src).toMatch(/\/audio\/.*\.mp3$/);
   const clip = await page.request.get(src);
   expect(clip.ok()).toBe(true);
   expect((await clip.body()).length).toBeGreaterThan(1000);
-
-  await practice.getByRole('button', { name: 'Escuchar despacio', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as typeof window & { grammarAudio?: HTMLAudioElement }).grammarAudio?.currentTime ?? 0)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => (window as typeof window & { grammarAudio?: HTMLAudioElement }).grammarAudio?.playbackRate ?? 1)).toBeLessThan(normalRate);
+  await page.getByTestId('grammar-topics').selectOption('g-l5-jiu');
+  await expect.poll(() => page.evaluate(() => (window as typeof window & { grammarAudio?: HTMLAudioElement }).grammarAudio?.paused)).toBe(true);
 });
 
 test('L5: bloques reutilizables al deshacer y corrección disponible sin iniciar sesión', async ({ page }) => {
@@ -124,7 +84,7 @@ test('L5: bloques reutilizables al deshacer y corrección disponible sin iniciar
     attempts++;
     return route.fulfill({ status: 401, json: { error: 'Elige un nombre para guardar tu progreso.' } });
   });
-  await page.goto('/study/l5/grammar');
+  await page.goto('/study/l5/games/grammar');
   const practice = page.locator('.grammar-practice');
   const bank = practice.locator('.grammar-practice-bank');
   const chosen = practice.locator('.grammar-practice-answer');
@@ -152,7 +112,7 @@ test('L5: bloques reutilizables al deshacer y corrección disponible sin iniciar
 test('L5: sesión finita de 22 frases y reinicio limpio', async ({ page }) => {
   test.setTimeout(90_000);
   await page.route('**/api/practice', route => route.fulfill({ status: 401, json: { error: 'Inicia sesión para guardar.' } }));
-  await page.goto('/study/l5/grammar');
+  await page.goto('/study/l5/games/grammar');
   const practice = page.locator('.grammar-practice');
   for (const [index, sentence] of lesson5.sentences.entries()) {
     for (const token of sentence.tokens) {
@@ -176,7 +136,7 @@ test('L5: un error permite estudiar el modelo, reintentar y guardar sin autoeval
     attempts.push(route.request().postDataJSON());
     return route.fulfill({ json: { xp: 8 } });
   });
-  await page.goto('/study/l5/grammar');
+  await page.goto('/study/l5/games/grammar');
   const practice = page.locator('.grammar-practice');
   const bank = practice.locator('.grammar-practice-bank');
   const sentence = lesson5.sentences[0];
@@ -190,7 +150,7 @@ test('L5: un error permite estudiar el modelo, reintentar y guardar sin autoeval
   await expect(feedback).toContainText(sentence.hanzi);
   await expect(feedback).toContainText(sentence.translation);
   await expect(feedback).toContainText('Progreso guardado');
-  await expect(feedback.getByRole('button', { name: 'Escuchar respuesta', exact: true })).toBeVisible();
+  await expect(feedback.getByRole('button', { name: /^Escuchar respuesta/ })).toBeVisible();
   await practice.getByRole('button', { name: 'Intentar de nuevo', exact: true }).click();
   await expect(practice.locator('.grammar-practice-answer').getByRole('button')).toHaveCount(0);
   await expect(practice.getByRole('radio')).toHaveCount(0);

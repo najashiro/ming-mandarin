@@ -5,7 +5,7 @@ test('L4: tablas de horas, orden temporal y preguntas conservan sus ayudas de le
   await page.goto('/study/l4/grammar');
   const navigation = page.getByTestId('grammar-topics');
   const selectTopic = async (id: string) => {
-    await navigation.locator(`[data-topic-id="${id}"]`).click();
+    await navigation.selectOption(id);
     await expect(page.getByTestId('grammar-topic')).toHaveAttribute('id', id);
   };
   let tableCount = 0;
@@ -35,7 +35,7 @@ test('L4: tablas de horas, orden temporal y preguntas conservan sus ayudas de le
   await expect(order.getByRole('table').last().locator('th').first()).toHaveText('Complemento circunstancial de tiempo');
   await selectTopic('GR-L4-BOOK-04-10-06');
   await expect(page.locator('#GR-L4-BOOK-04-10-06')).toContainText('Por ejemplo');
-  await expect(navigation.locator('[data-topic-id="GR-L4-BOOK-04-11-01"]')).toHaveCount(0);
+  await expect(navigation.locator('option[value="GR-L4-BOOK-04-11-01"]')).toHaveCount(0);
   await selectTopic('GR-L4-BOOK-04-11-04');
   const questions = page.locator('#GR-L4-BOOK-04-11-04');
   await expect(questions.getByRole('table')).toHaveCount(2);
