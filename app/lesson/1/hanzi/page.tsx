@@ -6,7 +6,7 @@ import { getHanziProgressMap } from '@/lib/server/persistence';
 import type { HanziManifestEntry } from '@/lib/hanzi/types';
 import { resolveHanziTab } from '@/lib/hanzi/tabs';
 import { hanziUnits } from '@/seed/characters';
-import { hanziCatalog, hanziCatalogByGlyph } from '@/lib/hanzi/catalog';
+import { hanziCatalog, hanziCatalogByGlyph, hanziLessonGroups } from '@/lib/hanzi/catalog';
 import { CommunityContextProvider } from '@/components/community/CommunityProvider';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +26,7 @@ export default async function HanziPage({ searchParams }: { searchParams: Promis
     <HanziLab
       key={`${initialCharacter}:${initialTab}`}
       characters={hanziCatalog}
+      lessonGroups={hanziLessonGroups}
       stages={hanziUnits}
       manifest={manifest as Record<string, HanziManifestEntry>}
       initialProgress={initialProgress}

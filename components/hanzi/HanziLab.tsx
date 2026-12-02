@@ -13,6 +13,7 @@ import type { HanziAttemptPayload, HanziCharacterData, HanziManifestEntry, Hanzi
 import { hanziGlyphHref } from '@/lib/hanzi/navigation';
 import { hanziTabs, resolveHanziTab, type HanziTab } from '@/lib/hanzi/tabs';
 import { strokeNamesForCharacter } from '@/lib/hanzi/stroke-names';
+import type { HanziLessonGroup } from '@/lib/hanzi/lesson-groups';
 import { HanziStrokeSvg } from './HanziStrokeSvg';
 import { HanziWriterStage, type HanziWriterStageHandle, type QuizSummary } from './HanziWriterStage';
 import { HanziFocusScroller } from './HanziFocusScroller';
@@ -41,6 +42,7 @@ function lessonForCharacter(character: HanziLabCharacter, lesson: string) {
 
 type Props = {
   characters: HanziLabCharacter[];
+  lessonGroups?: Record<string, HanziLessonGroup[]>;
   availableHanzi?: string[];
   stages: HanziUnitDefinition[];
   manifest: Record<string, HanziManifestEntry>;
@@ -51,7 +53,7 @@ type Props = {
   scope?: CurriculumScope;
 };
 
-export function HanziLab({ characters, availableHanzi = characters.map((item) => item.hanzi), stages, manifest, initialProgress = {}, defaultCharacter = '好', focusGlyph = false, route = '/lesson/1/hanzi', scope='l1' }: Props) {
+export function HanziLab({ characters, lessonGroups, availableHanzi = characters.map((item) => item.hanzi), stages, manifest, initialProgress = {}, defaultCharacter = '好', focusGlyph = false, route = '/lesson/1/hanzi', scope='l1' }: Props) {
   const lessonScopes = useMemo(() => [...new Set(stages.map((stage) => stage.lesson))]
     .sort((a, b) => a - b)
     .map((lesson) => ({ value: `l${lesson}`, label: `Lección ${lesson}` })), [stages]);
@@ -93,6 +95,19 @@ export function HanziLab({ characters, availableHanzi = characters.map((item) =>
     const writingIds = new Set(displayedCharacters.map(item => item.id));
     return characters.filter(item => !writingIds.has(item.id) && item.referenceLessons?.some(lesson => lessons.has(lesson)));
   }, [characters, characterScope, displayedCharacters]);
+  const groupedCharacters = useMemo(() => {
+    const byId = new Map(characters.map(item => [item.id, item]));
+    return lessonGroups?.[characterScope]?.map(group => ({
+      ...group,
+      characters: group.characterIds.flatMap(id => {
+        const item = byId.get(id);
+        return item ? [item] : [];
+      }),
+    }));
+  }, [characters, characterScope, lessonGroups]);
+  const pickerCount = groupedCharacters
+    ? new Set(groupedCharacters.flatMap(group => group.characters.map(item => item.id))).size
+    : displayedCharacters.length;
   const suggestions = useMemo(() => {
     const needle = searchPinyin(query);
     if (!query.trim()) return [];
@@ -247,10 +262,14 @@ export function HanziLab({ characters, availableHanzi = characters.map((item) =>
     </>}
     {saveMessage && <p className="hanzi-save-message" role="status"><Hanzi>{saveMessage}</Hanzi> {saveMessage.includes('nombre') && <Link href={`/login?returnTo=${encodeURIComponent(route)}`}>Elegir nombre →</Link>}</p>}
     <section className="panel hanzi-character-picker" aria-label="Selector de caracteres">
-      <div className="hanzi-picker-heading"><h2>Caracteres</h2><span>{displayedCharacters.length}</span></div>
+      <div className="hanzi-picker-heading"><h2>Caracteres</h2><span>{pickerCount}</span></div>
     <div className="hanzi-lesson-toolbar">
       <select id="hanzi-lesson-scope" aria-label="Lección" value={characterScope} onChange={(event) => selectLesson(event.target.value)}>{lessonScopes.map(({value,label})=><option value={value} key={value}>{label}</option>)}</select>
     </div>
+      {groupedCharacters ? groupedCharacters.map(group => <section className="hanzi-character-group" aria-labelledby={`hanzi-group-${group.id}`} key={group.id}>
+        <h3 id={`hanzi-group-${group.id}`}>{group.label}</h3>
+        <div className="hanzi-picker-grid">{group.characters.map(item => <button type="button" className={`${item.writingRequired ? 'hanzi-picker-card' : 'hanzi-reference-card'}${item.id === character.id ? ' selected' : ''}`} aria-label={`${item.hanzi}, ${item.pinyin}, ${item.meaning}`} aria-pressed={item.id === character.id} onClick={() => selectCharacter(item.id)} key={item.id}><Hanzi>{item.hanzi}</Hanzi><small><PinyinText>{item.pinyin}</PinyinText></small><em><Hanzi>{item.meaning}</Hanzi></em></button>)}</div>
+      </section>) : <>
       <h3>Objetivos de escritura</h3>
       {displayedCharacters.length ? <div className="hanzi-picker-grid hanzi-writing-grid">{displayedCharacters.map((item) => {
         const selected = item.id === character.id;
@@ -261,6 +280,7 @@ export function HanziLab({ characters, availableHanzi = characters.map((item) =>
         <p>Caracteres presentes en el vocabulario y los textos, además de los objetivos de escritura de esta lección.</p>
         <div className="hanzi-picker-grid">{referenceCharacters.map(item => <button type="button" className={`hanzi-reference-card${item.id === character.id ? ' selected' : ''}`} aria-label={`${item.hanzi}, ${item.pinyin}, ${item.meaning}`} aria-pressed={item.id === character.id} onClick={() => selectCharacter(item.id)} key={item.id}><Hanzi>{item.hanzi}</Hanzi><small><PinyinText>{item.pinyin}</PinyinText></small><em><Hanzi>{item.meaning}</Hanzi></em></button>)}</div>
       </details>}
+      </>}
     </section>
   </div>;
 }

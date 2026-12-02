@@ -8,7 +8,7 @@ import type { HanziManifestEntry } from '@/lib/hanzi/types';
 import manifest from '@/public/hanzi-data/manifest.json';
 import { getCurriculum, isCurriculumScope } from '@/seed/curriculum';
 import { hanziUnits } from '@/seed/characters';
-import { hanziCatalog, hanziCatalogByGlyph } from '@/lib/hanzi/catalog';
+import { hanziCatalog, hanziCatalogByGlyph, hanziLessonGroups } from '@/lib/hanzi/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +45,7 @@ export default async function ScopeHanziPage({
         {explicitlyUnavailable?<section className="panel hanzi-unavailable" role="status"><h2>Carácter aún no disponible</h2><p>El carácter solicitado es <strong className="font-hanzi">{query.character}</strong>.</p><p>No se seleccionó otro carácter como sustitución.</p></section>:<HanziLab
           key={`${rawScope}:${query.character??''}:${query.focus??''}:${query.tab??''}:${query.mode??''}`}
           characters={hanziCatalog}
+          lessonGroups={hanziLessonGroups}
           stages={hanziUnits}
           manifest={manifest as Record<string, HanziManifestEntry>}
           initialProgress={progress}

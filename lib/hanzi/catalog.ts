@@ -3,6 +3,7 @@ import { allCurriculumCharacters } from '@/seed/curriculum';
 import { supplementalHanziByGlyph } from '@/data/supplemental-hanzi';
 import type { HanziLabCharacter } from '@/components/hanzi/HanziLab';
 import { compactHanziContexts, hanziContextKey } from '@/lib/hanzi/contexts';
+import { buildHanziLessonGroups } from '@/lib/hanzi/lesson-groups';
 
 // Character containment supplies reading context, never a new writing target
 // or the meaning/pronunciation of an isolated character.
@@ -39,3 +40,4 @@ export const hanziCatalog: HanziLabCharacter[] = characters.map(character => {
 });
 
 export const hanziCatalogByGlyph = new Map(hanziCatalog.map(character => [character.hanzi, character]));
+export const hanziLessonGroups = buildHanziLessonGroups(hanziCatalog);

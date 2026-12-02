@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import lesson5 from '../../data/lesson5-public.json' with { type: 'json' };
 import lesson6 from '../../data/lesson6-public.json' with { type: 'json' };
+import lesson7 from '../../data/lesson7-public.json' with { type: 'json' };
 
 test('Hanzi: filtro local conserva la vista, la ficha y la búsqueda universal', async ({ page }) => {
   await page.goto('/study/l1/hanzi?character=好&tab=Trazos');
@@ -40,7 +41,7 @@ test('Hanzi: ficha antes del selector y búsqueda sin títulos repetidos', async
   await expect(page.getByRole('button', { name: 'Lo reconozco' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Aparece en' })).toHaveCount(0);
   await expect(page.locator('.hanzi-learn-panel')).toBeVisible();
-  expect(await page.locator('#hanzi-lesson-scope option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value))).toEqual(['l1', 'l2', 'l3', 'l4', 'l5', 'l6']);
+  expect(await page.locator('#hanzi-lesson-scope option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value))).toEqual(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7']);
   await expect(page.locator('.hanzi-picker-card').filter({ hasText: '分' }).locator('em')).toHaveText('minuto');
   expect(await page.locator('.hanzi-workspace').evaluate(element =>
     element.lastElementChild?.classList.contains('hanzi-character-picker'))).toBe(true);
@@ -48,20 +49,26 @@ test('Hanzi: ficha antes del selector y búsqueda sin títulos repetidos', async
   await page.screenshot({ path: info.outputPath('hanzi-learn.png'), fullPage: true });
 });
 
-for (const { scope, character, corpus } of [
-  { scope: 'l5', character: '祝', corpus: lesson5 },
-  { scope: 'l6', character: '路', corpus: lesson6 },
+for (const { scope, character, corpus, counts } of [
+  { scope: 'l5', character: '祝', corpus: lesson5, counts: [44, 25, 22, 108] },
+  { scope: 'l6', character: '路', corpus: lesson6, counts: [34, 27, 28, 129] },
+  { scope: 'l7', character: '钱', corpus: lesson7, counts: [32, 36, 26, 103] },
 ]) {
   test(`Hanzi: el selector ofrece el corpus completo e inicia la práctica ${scope}`, async ({ page }) => {
     await page.goto('/lesson/1/hanzi');
     await expect(page.getByRole('combobox', { name: 'Busca por pinyin' })).toBeEnabled();
     const selector = page.getByRole('combobox', { name: 'Lección', exact: true });
     await selector.selectOption(scope);
-    const cards = page.locator('.hanzi-picker-card');
-    await expect(cards).toHaveCount(corpus.characters.length);
+    const groups = page.locator('.hanzi-character-group');
+    await expect(groups.locator('h3')).toHaveText(['Caracteres texto 1', 'Caracteres texto 2', 'Caracteres suplementarios', 'Otros caracteres']);
+    for (const [index, count] of counts.entries()) await expect(groups.nth(index).getByRole('button')).toHaveCount(count);
+    const cards = groups.getByRole('button');
     const glyphs = await cards.locator(':scope > .font-hanzi').allTextContents();
-    expect(glyphs.sort()).toEqual(corpus.characters.map(item => item.hanzi).sort());
-    await page.getByRole('button', { name: new RegExp(`^${character},`) }).click();
+    expect(glyphs).toEqual(expect.arrayContaining(corpus.characters.map(item => item.hanzi)));
+    expect(glyphs.every(glyph => /^\p{Script=Han}$/u.test(glyph))).toBe(true);
+    await expect(page.locator('.hanzi-picker-heading > span')).toHaveText(String(new Set(glyphs).size));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.getByRole('button', { name: new RegExp(`^${character},`) }).first().click();
     await expect(page.locator('#hanzi-detail-start')).toHaveAttribute('data-character', character);
     await expect(page.locator('#hanzi-glyph-focus .hanzi-writer-target svg')).toHaveCount(1);
     await page.getByRole('tab', { name: 'Trazos', exact: true }).click();
@@ -76,8 +83,8 @@ for (const { scope, character, corpus } of [
     for (const routeScope of [scope, Array.from({ length: Number(scope.slice(1)) }, (_, index) => `l${index + 1}`).join('-')]) {
       await page.goto(`/study/${routeScope}/hanzi?character=${character}`);
       await expect(page.getByRole('combobox', { name: 'Lección', exact: true })).toHaveValue(scope);
-      await expect(page.locator('.hanzi-picker-card')).toHaveCount(corpus.characters.length);
-      await expect(page.locator('.hanzi-picker-card.selected')).toContainText(character);
+      await expect(page.locator('.hanzi-character-group')).toHaveCount(4);
+      await expect(page.locator('.hanzi-character-group .selected').first()).toContainText(character);
       await expect(page.locator('#hanzi-glyph-focus .hanzi-writer-target svg')).toHaveCount(1);
     }
   });
