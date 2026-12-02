@@ -3,6 +3,7 @@ import type { CurriculumScope } from '@/data/types';
 import { scopeDefinitions } from '@/seed/curriculum';
 import { publicExamplesForVocabulary } from '@/lib/vocabulary-examples';
 import { vocabularyExampleSentences } from '@/lib/vocabulary-sentences';
+import { vocabularyContextCards } from '@/lib/vocabulary-context-cards';
 
 export type ActiveWord = (typeof corpus.vocabulary)[number];
 export type VocabularyExample = { id: string; phraseId: string; hanzi: string; pinyin: string; spanish: string; lessons: number[] };
@@ -80,6 +81,14 @@ const essentialSets = Object.fromEntries(Object.entries(vocabularySets).map(([sc
 })) as Record<CurriculumScope, ActiveWord[]>;
 export function getVocabularySet(scope: CurriculumScope, level: ContentLevel = 'hard'): ActiveWord[] {
   return (level === 'basic' ? essentialSets : vocabularySets)[scope];
+}
+
+/** A direct word link can also open documented context entries outside the practice lists. */
+export function getVocabularyCard(scope: CurriculumScope, id: string): ActiveWord | undefined {
+  const listed = getVocabularySet(scope).find(word => word.id === id);
+  if (listed) return listed;
+  const lessons: readonly number[] = scopeDefinitions[scope].lessonIds;
+  return [...vocabularyCatalog, ...vocabularyContextCards].find(word => word.id === id && word.curriculumLinks.some(link => lessons.includes(link.lesson)));
 }
 
 // Editorial layer for the recognition game only. These IDs are people,

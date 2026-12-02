@@ -4,8 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import type { CurriculumScope } from '@/data/types';
 import { getStudyScopeLabel, studyScopeOptions } from '@/lib/study-options';
-import { getVocabularySet, getVocabularyLesson, searchGlobalVocabulary, searchVocabulary } from '@/lib/vocabulary';
+import { getVocabularyCard, getVocabularySet, getVocabularyLesson, searchGlobalVocabulary, searchVocabulary } from '@/lib/vocabulary';
 import { vocabularyStyle, vocabularyStyleId } from '@/lib/vocabulary-style';
+import { dialogueReturnPath } from '@/lib/dialogue-return';
 import { hanziInputClass } from '../Hanzi';
 import { PinyinText } from '../PinyinText';
 import { useVocabularyState } from './useVocabularyState';
@@ -22,7 +23,8 @@ export function ActiveVocabulary({ scope, userId = 'guest', mode = 'catalog', me
   const router = useRouter();
   const { data, ready, saved, update } = useVocabularyState(userId);
   const selectedId = mode === 'catalog' ? params.get('card') : null;
-  const selectedWord = selectedId ? getVocabularySet(scope).find(word => word.id === selectedId) : undefined;
+  const returnTo = mode === 'catalog' ? dialogueReturnPath(params.get('returnTo')) : undefined;
+  const selectedWord = selectedId ? getVocabularyCard(scope, selectedId) : undefined;
   const query = params.get('q') ?? selectedWord?.hanzi ?? '';
   const favoritesOnly = params.get('favorites') === '1';
   const mix = mode === 'mix';
@@ -34,7 +36,7 @@ export function ActiveVocabulary({ scope, userId = 'guest', mode = 'catalog', me
   const searchRef = useRef<HTMLInputElement>(null);
   const suggestionTouch = useRef<{ id: string; x: number; y: number } | null>(null);
   const candidates = useMemo(() => getVocabularySet(scope).filter(w => !favoritesOnly || data.favorites.includes(w.id)), [scope, favoritesOnly, data.favorites]);
-  const results = useMemo(() => selectedId ? candidates.filter(word => word.id === selectedId) : searchVocabulary(candidates, query), [candidates, query, selectedId]);
+  const results = useMemo(() => selectedId ? (selectedWord ? [selectedWord] : []) : searchVocabulary(candidates, query), [candidates, query, selectedId, selectedWord]);
   const suggestions = searchGlobalVocabulary(query).slice(0, 6);
   const pages = Math.max(1, Math.ceil(results.length / 24));
   const rawPage = Number(params.get('page') ?? 1);
@@ -74,6 +76,7 @@ export function ActiveVocabulary({ scope, userId = 'guest', mode = 'catalog', me
     if (!lesson) return;
     const destination = `l${lesson}` as CurriculumScope;
     const next = new URLSearchParams({ q: word.hanzi, card: id });
+    if (returnTo) next.set('returnTo', returnTo);
     resetCardFaces();
     suggestionTouch.current = null;
     setOpen(false); setActive(-1);
@@ -113,6 +116,7 @@ export function ActiveVocabulary({ scope, userId = 'guest', mode = 'catalog', me
       <section className="vocabulary-grid" aria-label="Catálogo">{results.slice((page - 1) * 24, page * 24).map((word, index) => <VocabularyCard key={word.id} imagePriority={index === 0} word={word} scope={scope} route={`${route}#word-${encodeURIComponent(word.id)}`} back={Boolean(faces[word.id])} favorite={data.favorites.includes(word.id)} hideTranslation={false} media={media} onFlip={() => setFaces(previous => ({ ...previous, [word.id]: !previous[word.id] }))} onFavorite={() => update(previous => ({ ...previous, favorites: previous.favorites.includes(word.id) ? previous.favorites.filter(id => id !== word.id) : [...previous.favorites, word.id] }))}/>)}</section>
       {pages > 1 && <nav className="vocabulary-pagination" aria-label="Páginas del catálogo"><button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>Anterior</button><span>{page} / {pages}</span><button type="button" disabled={page === pages} onClick={() => changePage(page + 1)}>Siguiente</button></nav>}
     </>}
+    {returnTo && <Link className="vocabulary-games-back" href={returnTo}>← Volver al diálogo</Link>}
     <p className="vocabulary-count">Voz generada por IA.</p>
   </div>;
 }

@@ -1,0 +1,22 @@
+.dialogue-vocabulary-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  border-radius: 0.15em;
+  padding-block: 0.15em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dialogue-vocabulary-link:hover,
+.dialogue-vocabulary-link:focus-visible {
+  color: var(--jade-dark);
+  background: var(--jade-soft);
+}
+
+.dialogue-vocabulary-link:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 3px;
+}
