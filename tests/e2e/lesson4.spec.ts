@@ -57,13 +57,16 @@ test('L4: reto mixto incluye imágenes y construcción, y retira aprobaciones oc
 });
 
 test('Reto mixto conserva el apoyo visual después de responder una pregunta de audio', async ({ page }) => {
-  await page.route('**/api/vocabulary/images', route => route.fulfill({ json: media }));
+  await page.route('**/api/vocabulary/images', route => route.fulfill({ json: media.filter(image => image.wordId === 'v-刻') }));
   await page.goto('/study/l4/games?game=reto-mixto');
   await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-  await page.evaluate(() => { Math.random = () => .36; });
+  await page.evaluate(() => {
+    let state = 786;
+    Math.random = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 2 ** 32; };
+  });
   await page.getByRole('button', { name: 'Comenzar reto' }).click();
   const game = page.locator('.mixed-challenge.playing');
-  await expect(game.locator('.mixed-progress-head .eyebrow')).toHaveText('Audio → Hanzi');
+  await expect(game.locator('.mixed-progress-head .eyebrow')).toHaveText('Audio → palabra');
   await expect(game.getByRole('img')).toHaveCount(0);
   await game.locator('.mixed-text-options').getByRole('button', { name: '刻', exact: true }).click();
   await expect(game.locator('.mixed-feedback.correct').getByRole('img', { name: /Apoyo visual de/ })).toBeVisible();

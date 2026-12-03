@@ -18,16 +18,16 @@ import { hanziGlyphHref } from '@/lib/hanzi/navigation';
 import { usePublishedImages } from '@/components/vocabulary/usePublishedImages';
 import type { VocabularyMediaEntry } from '@/lib/vocabulary-media';
 
-type Props = { scope: CurriculumScope; onClose: () => void };
+type Props = { scope: CurriculumScope; onClose: () => void; sessionSkill?: string };
 type Phase = 'setup' | 'playing' | 'results';
 type Feedback = 'correct' | 'incorrect' | null;
 type Attempt = { question: RetoMixtoQuestion; correct: boolean; writing?: WritingSummary };
 const emptyMedia: VocabularyMediaEntry[] = [];
 
 const modeLabels: Record<RetoMixtoMode, string> = {
-  'image-hanzi': 'Imagen → Hanzi',
-  'hanzi-image': 'Hanzi → imagen',
-  'audio-hanzi': 'Audio → Hanzi',
+  'image-hanzi': 'Imagen → palabra',
+  'hanzi-image': 'Palabra → imagen',
+  'audio-hanzi': 'Audio → palabra',
   'audio-image': 'Audio → imagen',
   'conversation-response': 'Conversación',
   'construct-response': 'Construir respuesta',
@@ -53,14 +53,14 @@ function shuffleIndexes(length: number) {
 
 function modePrompt(mode: RetoMixtoMode) {
   if (mode === 'image-hanzi') return 'Elige la palabra que corresponde a la imagen.';
-  if (mode === 'hanzi-image') return 'Elige la imagen que corresponde al Hanzi.';
-  if (mode === 'audio-hanzi') return 'Escucha y elige lo que oyes.';
+  if (mode === 'hanzi-image') return 'Elige la imagen que corresponde a la palabra.';
+  if (mode === 'audio-hanzi') return 'Escucha y elige la palabra completa.';
   if (mode === 'audio-image') return 'Escucha y elige la imagen correcta.';
   if (mode === 'conversation-response') return 'Elige una respuesta natural.';
   return 'Ordena los bloques para reconstruir la respuesta.';
 }
 
-export function RetoMixto({ scope, onClose }: Props) {
+export function RetoMixto({ scope, onClose, sessionSkill = 'Imágenes · Sonidos · Palabras' }: Props) {
   const [selection, setSelection] = useState<CurriculumScope>(scope);
   const media = usePublishedImages(emptyMedia);
   const retoMixtoCorpus = useMemo(() => retoMixtoForScope(selection, media), [selection, media]);
@@ -81,6 +81,7 @@ export function RetoMixto({ scope, onClose }: Props) {
   const [maxStreak, setMaxStreak] = useState(0);
   const streakRef = useRef(0);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const questionStartRef = useRef<HTMLDivElement | null>(null);
 
   const currentQuestion = queue[index];
   const currentEntry = currentQuestion ? entriesById.get(currentQuestion.entryId) : undefined;
@@ -89,6 +90,16 @@ export function RetoMixto({ scope, onClose }: Props) {
     : undefined;
   const options = currentQuestion?.optionIds.map((id) => entriesById.get(id)).filter((entry): entry is RetoMixtoEntry => Boolean(entry)) ?? [];
   const allowedSelections = studyScopeOptions.filter(({ value }) => lessonsByScope[value].every(lesson => lessonsByScope[scope].includes(lesson)));
+  // The game owns the selection, which can differ from the catalog's route scope.
+  const sessionContext = <div className="game-session-context" aria-label="Contenido de la sesión"><span>{getStudyScopeLabel(selection)}</span><span>{sessionSkill}</span></div>;
+
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    // Start each question at its lesson header, including after a long answer
+    // or the setup controls. The arena already accounts for the fixed site nav.
+    const frame = window.requestAnimationFrame(() => questionStartRef.current?.closest('#arena')?.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [phase, currentQuestion?.id]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -242,15 +253,17 @@ export function RetoMixto({ scope, onClose }: Props) {
   })).values()].filter((entry): entry is RetoMixtoEntry => Boolean(entry));
 
   if (phase === 'setup') return <div className="mixed-challenge setup">
-    <div className="mixed-heading"><div><p className="eyebrow"><Hanzi>综合挑战 · RETO MIXTO</Hanzi></p><h2>Configura tu sesión</h2><p>Imagen, sonido, Hanzi y conversación en un solo desafío.</p></div><button type="button" onClick={onClose}>Cerrar</button></div>
+    {sessionContext}
+    <div className="mixed-heading"><div><p className="eyebrow"><Hanzi>综合挑战 · RETO MIXTO</Hanzi></p><h2>Configura tu sesión</h2><p>Relaciona las palabras de tus tarjetas con su sonido e imagen, y practícalas en frases.</p></div><button type="button" onClick={onClose}>Cerrar</button></div>
     <fieldset><legend>Contenido</legend><p className="mixed-selected-scope">{getStudyScopeLabel(selection)}</p>{allowedSelections.length > 1 && <div className="mixed-choice-row">{allowedSelections.map(({ value, label }) => <button className={selection === value ? 'selected' : ''} aria-pressed={selection === value} type="button" onClick={() => setSelection(value)} key={value}>{label}</button>)}</div>}</fieldset>
-    <fieldset><legend>Nivel</legend><div className="mixed-choice-row"><button className={level === 'basic' ? 'selected' : ''} type="button" onClick={() => setLevel('basic')}>Básico</button><button className={level === 'advanced' ? 'selected' : ''} type="button" onClick={() => setLevel('advanced')}>Avanzado · escribir Hanzi</button></div></fieldset>
+    <fieldset><legend>Nivel</legend><div className="mixed-choice-row"><button className={level === 'basic' ? 'selected' : ''} type="button" onClick={() => setLevel('basic')}>Básico</button><button className={level === 'advanced' ? 'selected' : ''} type="button" onClick={() => setLevel('advanced')}>Avanzado · escribir palabras</button></div></fieldset>
     <fieldset><legend>Número de rondas</legend><div className="mixed-choice-row">{([10, 20, 30] as const).map((count) => <button className={roundCount === count ? 'selected' : ''} type="button" onClick={() => setRoundCount(count)} key={count}>{count}</button>)}</div></fieldset>
     {media === emptyMedia && <p role="status">Consultando imágenes aprobadas…</p>}
     <button className="button button-primary mixed-start" type="button" disabled={media === emptyMedia} onClick={() => start()}>Comenzar reto</button>
   </div>;
 
   if (phase === 'results') return <div className="mixed-challenge results">
+    {sessionContext}
     <p className="eyebrow">RESULTADO · RETO MIXTO</p><div className="mixed-result-score"><strong>{percentage}%</strong><span>{correctCount} de {attempts.length} respuestas correctas</span></div>
     <div className="mixed-kpis"><span><b>{correctCount}</b>Correctas</span><span><b>{incorrectCount}</b>Incorrectas</span><span><b>{maxStreak}</b>Mejor racha</span></div>
     <section><h3>Resultado por tipo</h3><div className="mixed-breakdown">{breakdown.map(([mode, value]) => <div key={mode}><span>{modeLabels[mode]}</span><b>{value.correct}/{value.total}</b></div>)}</div></section>
@@ -258,7 +271,7 @@ export function RetoMixto({ scope, onClose }: Props) {
     <div className="arena-actions">{incorrectEntries.length > 0 && <button className="button button-primary" type="button" onClick={reviewErrors}>Revisar errores</button>}<button type="button" onClick={() => start()}>Nueva sesión</button><button type="button" onClick={onClose}>Cerrar</button></div>
   </div>;
 
-  if (!currentQuestion || !currentEntry) return <div className="mixed-challenge"><p>No hay contenido disponible para esta selección.</p><button type="button" onClick={() => setPhase('setup')}>Volver</button></div>;
+  if (!currentQuestion || !currentEntry) return <div className="mixed-challenge">{sessionContext}<p>No hay contenido disponible para esta selección.</p><button type="button" onClick={() => setPhase('setup')}>Volver</button></div>;
 
   const assistedWriting = attempts.at(-1)?.writing;
   const completedWithHelp = Boolean(assistedWriting?.failedCharacters.length && assistedWriting.completedCharacters === [...assistedWriting.expected].length);
@@ -272,16 +285,25 @@ export function RetoMixto({ scope, onClose }: Props) {
   const supportImageAlreadyVisible = (isImagePrompt && currentEntry.imageSrc === supportImage)
     || (isImageAnswer && options.some(option => option.imageSrc === supportImage));
   if ((isImagePrompt && !currentEntry.imageSrc) || (isImageAnswer && (options.length !== 4 || options.some(entry => !entry.imageSrc)))) {
-    return <div className="mixed-challenge"><p>Las imágenes aprobadas han cambiado. Inicia una nueva sesión con el catálogo actualizado.</p><button type="button" onClick={() => setPhase('setup')}>Volver</button></div>;
+    return <div className="mixed-challenge">{sessionContext}<p>Las imágenes aprobadas han cambiado. Inicia una nueva sesión con el catálogo actualizado.</p><button type="button" onClick={() => setPhase('setup')}>Volver</button></div>;
   }
   const availableTokenIndexes = tokenOrder.filter((tokenIndex) => !builtTokens.includes(tokenIndex));
   const hanziTarget = primaryRetoMixtoHanziTarget(currentEntry);
-  const usageExample = currentEntry.hanzi.length === 1 ? currentEntry.usageExample : undefined;
+  const usageExample = currentEntry.usageExample;
+  const vocabularyHref = currentEntry.vocabularyId
+    ? `/study/${selection}/vocabulary?card=${encodeURIComponent(currentEntry.vocabularyId)}`
+    : undefined;
   const questionAudioActive = lastAudio?.key === 'question' && Boolean(voice.activeSource);
   const answerAudioActive = lastAudio?.key === 'answer' && Boolean(voice.activeSource);
+  const questionLessons = [...new Set((currentConversation ? [currentConversation.lesson] : currentEntry.lessons)
+    .filter(lesson => currentQuestion.lessonIds.includes(lesson)))].sort((a, b) => a - b);
+  const questionLessonLabel = !questionLessons.length ? getStudyScopeLabel(selection) : questionLessons.length === 1
+    ? `Lección ${questionLessons[0]}`
+    : `Lecciones ${questionLessons.slice(0, -1).join(', ')} y ${questionLessons.at(-1)}`;
 
-  return <div className="mixed-challenge playing">
-    <div className="mixed-progress-head"><p className="eyebrow">{isWriting ? 'Escribir Hanzi · Avanzado' : modeLabels[currentQuestion.mode]}</p><button type="button" onClick={onClose}>Cerrar</button></div>
+  return <div className="mixed-challenge playing" ref={questionStartRef}>
+    {sessionContext}
+    <div className="mixed-progress-head"><div className="mixed-round-context"><p className="mixed-question-lesson" aria-label="Lección de la pregunta">{questionLessonLabel}</p><p className="eyebrow">{isWriting ? 'Escribir palabras · Avanzado' : modeLabels[currentQuestion.mode]}</p>{currentQuestion.retryOf && <span className="mixed-retry-label">Repaso de un error</span>}</div><button type="button" onClick={onClose}>Cerrar</button></div>
     <div className="mixed-hud" aria-label="Estado de la partida">
       <h2>Ronda {index + 1} / {queue.length}</h2>
       <span className="mixed-hud-correct" aria-label={`${correctCount} correctas`}>✅ <b>{correctCount}</b></span>
@@ -320,13 +342,13 @@ export function RetoMixto({ scope, onClose }: Props) {
         <strong lang="zh-Hans"><Hanzi>{currentEntry.hanzi}</Hanzi></strong>
         <h3><PinyinText>{currentEntry.pinyin}</PinyinText></h3>
         <p className="mixed-correction-meaning"><Hanzi>{currentEntry.meaningEs}</Hanzi></p>
-        {supportImage && !supportImageAlreadyVisible && <div className="mixed-prompt-image"><RetoMixtoVisual entry={{ ...currentEntry, imageSrc: supportImage }} alt={`Apoyo visual de ${currentEntry.meaningEs}`} /></div>}
-        {usageExample && <div className="mixed-usage-example"><div><span lang="zh-Hans"><Hanzi>{usageExample.hanzi}</Hanzi></span><span aria-hidden="true"> · </span><PinyinText>{usageExample.pinyin}</PinyinText>{usageExample.audioSrc && <button type="button" onClick={() => playAudioSource(usageExample.audioSrc, 'example')} aria-label={`Escuchar ejemplo: ${usageExample.hanzi}`} title="Escuchar ejemplo"><span aria-hidden="true">🔊</span></button>}</div><small><Hanzi>{usageExample.meaningEs}</Hanzi></small></div>}
         <div className="mixed-correction-actions">
           <button className={`audio-button${answerAudioActive ? ' playing' : ''}`} type="button" onClick={() => playEntryAudio(currentEntry)} aria-label={`Escuchar pronunciación de ${currentEntry.hanzi}`} title={`Escuchar ${currentEntry.hanzi}`}><span aria-hidden="true">🔊</span> {answerAudioActive ? 'Sonando…' : 'Escuchar'}</button>
-          {hanziTarget && <a href={hanziGlyphHref(hanziTarget)} target="_blank" rel="noopener noreferrer">Hanzi ↗</a>}
+          {vocabularyHref ? <a href={vocabularyHref} target="_blank" rel="noopener noreferrer">Ver tarjeta ↗</a> : hanziTarget && <a href={hanziGlyphHref(hanziTarget)} target="_blank" rel="noopener noreferrer">Hanzi ↗</a>}
           <button className="button button-primary mixed-continue" type="button" onClick={continueAfterFeedback}>Continuar →</button>
         </div>
+        {usageExample && <div className="mixed-usage-example"><div><span lang="zh-Hans"><Hanzi>{usageExample.hanzi}</Hanzi></span><span aria-hidden="true"> · </span><PinyinText>{usageExample.pinyin}</PinyinText>{usageExample.audioSrc && <button type="button" onClick={() => playAudioSource(usageExample.audioSrc, 'example')} aria-label={`Escuchar ejemplo: ${usageExample.hanzi}`} title="Escuchar ejemplo"><span aria-hidden="true">🔊</span></button>}</div><small><Hanzi>{usageExample.meaningEs}</Hanzi></small></div>}
+        {supportImage && !supportImageAlreadyVisible && <div className="mixed-prompt-image"><RetoMixtoVisual entry={{ ...currentEntry, imageSrc: supportImage }} alt={`Apoyo visual de ${currentEntry.meaningEs}`} /></div>}
       </div>}
     </div>
   </div>;

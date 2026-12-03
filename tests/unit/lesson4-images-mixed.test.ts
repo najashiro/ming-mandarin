@@ -10,7 +10,7 @@ import { vocabularyMedia } from '@/lib/vocabulary-media';
 import { resolvePublishedImages } from '@/lib/vocabulary-image-review';
 import { retoMixtoForScope } from '@/data/reto-mixto-lesson4';
 import { buildRetoMixtoDeck, retryQuestion } from '@/lib/reto-mixto';
-import { getVocabularySet } from '@/lib/vocabulary';
+import { getRetoMixtoVocabulary } from '@/lib/reto-mixto-vocabulary';
 const approved = resolvePublishedImages(vocabularyMedia, []);
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 
@@ -68,7 +68,7 @@ describe('L4 reviewed images and mixed practice', () => {
   it('uses every approved vocabulary picture in its scope as quiz or feedback support', () => {
     const scope='l1-l2-l3-l4-l5';
     const entries=retoMixtoForScope(scope, approved);
-    const eligibleIds=new Set(getVocabularySet(scope).map(word=>word.id));
+    const eligibleIds=new Set(getRetoMixtoVocabulary(scope).map(word=>word.id));
     for(const picture of approved.filter(picture=>eligibleIds.has(picture.wordId))) {
       const entry=entries.find(entry=>entry.vocabularyId===picture.wordId);
       expect(entry, picture.wordId).toBeDefined();

@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { approvedVocabularyMedia } from './helpers/vocabulary-media';
+
+test.beforeEach(async ({ page }, info) => {
+  if (info.title.startsWith('Reto Mixto')) await page.route('**/api/vocabulary/images', route => route.fulfill({ json: approvedVocabularyMedia }));
+});
 
 test('la portada navega a las secciones públicas', async ({ page }) => {
   await page.goto('/');
@@ -62,19 +67,8 @@ test('Reto Mixto integra imagen, audio, corrección y alcance acumulativo', asyn
   await expect(challenge.locator('[lang="zh-Latn-pinyin"]')).toHaveCount(0);
 
   const imageSrc = await challenge.locator('.mixed-prompt-image img').getAttribute('src');
-  const expectedByAsset: Record<string, string> = {
-    'happy.webp': '高兴', 'busy.webp': '忙', 'sleepy.webp': '困', 'tired.webp': '累',
-    'jiaozi.webp': '饺子', 'baozi.webp': '包子', 'rice.webp': '米饭', 'noodles.webp': '面条',
-    'dim-sum.webp': '点心', 'bread.webp': '面包',
-    'coffee.webp': '咖啡', 'tea.webp': '茶', 'water.webp': '水', 'cola.webp': '可乐', 'milk.webp': '牛奶', 'juice.webp': '果汁',
-    'home.webp': '家', 'photo.webp': '照片', 'doctor.webp': '医生', 'piano.webp': '钢琴',
-    'dog.webp': '狗', 'cat.webp': '猫', 'cow.webp': '牛', 'sheep.webp': '羊',
-  };
-  const asset = Object.keys(expectedByAsset).find((file) => imageSrc?.includes(file));
-  const familyVisual = challenge.locator('.mixed-prompt-image [data-family-target]');
-  const familyTarget = await familyVisual.count() ? await familyVisual.getAttribute('data-family-target') : null;
-  const familyWords: Record<string, string> = { baba: '爸爸', mama: '妈妈', yeye: '爷爷', nainai: '奶奶', waigong: '外公', waipo: '外婆', gege: '哥哥', jiejie: '姐姐', didi: '弟弟', meimei: '妹妹', nver: '女儿' };
-  const expected = familyTarget ? familyWords[familyTarget] : imageSrc?.includes('family-master.webp') ? '家人' : expectedByAsset[asset!];
+  const expected = '小猫';
+  expect(new URL(imageSrc!, page.url()).searchParams.get('url') ?? imageSrc).toBe(approvedVocabularyMedia.find(image => image.wordId === 'v-小猫')?.src);
   expect(expected).toBeTruthy();
   const choices = challenge.locator('.mixed-text-options button');
   const choiceTexts = await choices.allTextContents();
@@ -94,9 +88,9 @@ test('Reto Mixto integra imagen, audio, corrección y alcance acumulativo', asyn
   await page.waitForTimeout(700);
   await expect(challenge.getByRole('heading', { name: 'Ronda 1 / 11' })).toBeVisible();
   await expect(challenge.getByText(expected, { exact: true }).last()).toBeVisible();
-  await expect(challenge.locator('[lang="zh-Latn-pinyin"]')).toBeVisible();
+  await expect(challenge.locator('[lang="zh-Latn-pinyin"]').first()).toBeVisible();
   await expect(challenge.locator('.mixed-correction-actions a')).toHaveCount(1);
-  await expect(challenge.locator('.mixed-correction-actions a').first()).toHaveAttribute('href', `/study/l1-l2-l3/hanzi?character=${encodeURIComponent(expected)}&focus=glyph`);
+  await expect(challenge.locator('.mixed-correction-actions a').first()).toHaveAttribute('href', `/study/l1-l2-l3/vocabulary?card=${encodeURIComponent(`v-${expected}`)}`);
   await expect(challenge.locator('.mixed-correction-actions a').first()).toHaveAttribute('target', '_blank');
   await expect(challenge.locator('.mixed-correction-actions a').first()).toHaveAttribute('rel', 'noopener noreferrer');
   const playsBeforeCorrection = await page.evaluate(() => (window as typeof window & { __retoMainPlays: string[] }).__retoMainPlays.length);
@@ -123,12 +117,12 @@ test('Reto Mixto integra imagen, audio, corrección y alcance acumulativo', asyn
   const positive = correctChallenge.locator('.mixed-feedback.correct');
   await expect(positive.getByText('✓ Correcto', { exact: true })).toBeVisible();
   await expect(positive.locator(':scope > strong')).toHaveText(expected);
-  await expect(positive.locator('[lang="zh-Latn-pinyin"]')).toBeVisible();
+  await expect(positive.locator('[lang="zh-Latn-pinyin"]').first()).toBeVisible();
   await expect(positive.locator('.mixed-correction-meaning')).not.toBeEmpty();
   await expect.poll(async () => page.evaluate(() => (window as typeof window & { __retoMainPlays: string[] }).__retoMainPlays.length)).toBeGreaterThan(playsBeforeCorrect);
   await expect(positive.getByRole('button', { name: /Escuchar pronunciación de/ })).toBeVisible();
   await expect(positive.locator('.mixed-correction-actions a')).toHaveCount(1);
-  await expect(positive.locator('.mixed-correction-actions a')).toHaveAttribute('href', `/study/l1-l2-l3/hanzi?character=${encodeURIComponent(expected)}&focus=glyph`);
+  await expect(positive.locator('.mixed-correction-actions a')).toHaveAttribute('href', `/study/l1-l2-l3/vocabulary?card=${encodeURIComponent(`v-${expected}`)}`);
   await expect(positive.locator('.mixed-correction-actions a')).toHaveAttribute('target', '_blank');
   await expect(positive.locator('.mixed-correction-actions a')).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(positive.getByRole('button', { name: 'Continuar →' })).toBeVisible();
@@ -143,7 +137,7 @@ test('Reto Mixto integra imagen, audio, corrección y alcance acumulativo', asyn
   await expect(correctChallenge.getByRole('heading', { name: 'Ronda 2 / 10' })).toBeVisible();
 });
 
-test('Reto Mixto mantiene contraste móvil y una corrección compacta para Hanzi individual', async ({ page }) => {
+test('Reto Mixto mantiene contraste móvil y una corrección compacta con el ejemplo de la tarjeta', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.09; });
   await page.goto('/study/l1-l2-l3/games');
   const card = page.locator('.game-grid article').filter({ hasText: 'Reto Mixto' });
@@ -176,10 +170,11 @@ test('Reto Mixto mantiene contraste móvil y una corrección compacta para Hanzi
   expect(visual.gapToOptions).toBeLessThan(45);
 
   const imageChoices = challenge.locator('.mixed-image-options button');
-  const correctChoice = challenge.locator('.mixed-image-options button:has(img[src*="tired.webp"])');
+  const tiredSrc = approvedVocabularyMedia.find(image => image.wordId === 'v-累')!.src.split('/').at(-1)!.split('?')[0];
+  const correctChoice = challenge.locator('.mixed-image-options button').filter({ has: page.locator(`img[src*="${tiredSrc}"]`) });
   let wrongIndex = 0;
   for (let index = 0; index < await imageChoices.count(); index += 1) {
-    if (!(await imageChoices.nth(index).locator('img').getAttribute('src'))?.includes('tired.webp')) { wrongIndex = index; break; }
+    if (!(await imageChoices.nth(index).locator('img').getAttribute('src'))?.includes(tiredSrc)) { wrongIndex = index; break; }
   }
   const wrongChoice = imageChoices.nth(wrongIndex);
   await wrongChoice.click();
@@ -189,9 +184,9 @@ test('Reto Mixto mantiene contraste móvil y una corrección compacta para Hanzi
   await expect(correction.getByText('累', { exact: true })).toBeVisible();
   await expect(correction.getByText('lèi', { exact: true })).toBeVisible();
   await expect(correction.getByText('cansado/a', { exact: true })).toBeVisible();
-  await expect(correction.getByText('他很累。', { exact: true })).toBeVisible();
-  await expect(correction.getByText('Tā hěn lèi.', { exact: true })).toBeVisible();
-  await expect(correction.getByRole('button', { name: 'Escuchar ejemplo: 他很累。' })).toBeVisible();
+  await expect(correction.getByText('你累吗？', { exact: true })).toBeVisible();
+  await expect(correction.getByText('Nǐ lèi ma?', { exact: true })).toBeVisible();
+  await expect(correction.getByRole('button', { name: 'Escuchar ejemplo: 你累吗？' })).toBeVisible();
   await expect(correction.locator('.mixed-correction-actions a')).toHaveCount(1);
   const correctionLayout = await correction.evaluate((element) => {
     const actions = [...element.querySelectorAll<HTMLElement>('.mixed-correction-actions > *')].map((item) => item.getBoundingClientRect());
@@ -210,15 +205,15 @@ test('Reto Mixto mantiene contraste móvil y una corrección compacta para Hanzi
   await card.getByRole('button', { name: /Jugar/ }).click();
   await page.locator('.mixed-challenge.setup').getByRole('button', { name: 'Comenzar reto' }).click();
   const positiveChallenge = page.locator('.mixed-challenge.playing');
-  await positiveChallenge.locator('.mixed-image-options button:has(img[src*="tired.webp"])').click();
+  await positiveChallenge.locator('.mixed-image-options button').filter({ has: page.locator(`img[src*="${tiredSrc}"]`) }).click();
   const positive = positiveChallenge.locator('.mixed-feedback.correct');
   await expect(positive.getByText('✓ Correcto', { exact: true })).toBeVisible();
   await expect(positive.getByText('累', { exact: true })).toBeVisible();
   await expect(positive.getByText('lèi', { exact: true })).toBeVisible();
   await expect(positive.getByText('cansado/a', { exact: true })).toBeVisible();
-  await expect(positive.getByText('他很累。', { exact: true })).toBeVisible();
-  await expect(positive.getByText('Tā hěn lèi.', { exact: true })).toBeVisible();
-  await expect(positive.getByRole('button', { name: 'Escuchar ejemplo: 他很累。' })).toBeVisible();
+  await expect(positive.getByText('你累吗？', { exact: true })).toBeVisible();
+  await expect(positive.getByText('Nǐ lèi ma?', { exact: true })).toBeVisible();
+  await expect(positive.getByRole('button', { name: 'Escuchar ejemplo: 你累吗？' })).toBeVisible();
   await expect(positive.locator('.mixed-correction-actions a')).toHaveCount(1);
   const positiveLayout = await positive.evaluate((element) => {
     const actions = [...element.querySelectorAll<HTMLElement>('.mixed-correction-actions > *')].map((item) => item.getBoundingClientRect());
@@ -335,7 +330,7 @@ test('Reto Mixto pronuncia fichas sin superposición y consolida la frase constr
   while (await challenge.locator('.mixed-built').getByRole('button').count()) {
     await challenge.locator('.mixed-built').getByRole('button').first().click();
   }
-  for (const token of ['我', '叫', '马大为']) {
+  for (const token of ['认识', '你', '我', '也', '很', '高兴']) {
     await bank.getByRole('button', { name: token, exact: true }).click();
   }
   await page.evaluate(() => {
@@ -347,13 +342,13 @@ test('Reto Mixto pronuncia fichas sin superposición y consolida la frase constr
   await expect(challenge.locator('.mixed-hud-streak')).toContainText('1');
   const positive = challenge.locator('.mixed-feedback.correct');
   await expect(positive.getByText('✓ Correcto', { exact: true })).toBeVisible();
-  await expect(positive.locator(':scope > strong')).toHaveText('我叫马大为。');
-  await expect(positive.getByText('Wǒ jiào Mǎ Dàwéi.', { exact: true })).toBeVisible();
-  await expect(positive.getByText('Me llamo Ma Dawei.', { exact: true })).toBeVisible();
-  await expect(positive.getByRole('button', { name: 'Escuchar pronunciación de 我叫马大为。' })).toBeVisible();
+  await expect(positive.locator(':scope > strong')).toHaveText('认识你我也很高兴。');
+  await expect(positive.getByText('Rènshi nǐ wǒ yě hěn gāoxìng.', { exact: true })).toBeVisible();
+  await expect(positive.getByText('También estoy encantado/a de conocerte.', { exact: true })).toBeVisible();
+  await expect(positive.getByRole('button', { name: 'Escuchar pronunciación de 认识你我也很高兴。' })).toBeVisible();
   await expect(positive.locator('.mixed-correction-actions a')).toHaveCount(1);
   await expect(positive.getByRole('button', { name: 'Continuar →' })).toBeVisible();
-  await expect.poll(async () => page.evaluate(() => (window as typeof window & { __retoAudioTracker: { plays: string[] } }).__retoAudioTracker.plays.some((src) => src.includes('l1-s-wojiao-madawei.mp3')))).toBe(true);
+  await expect.poll(async () => page.evaluate(() => (window as typeof window & { __retoAudioTracker: { plays: string[] } }).__retoAudioTracker.plays.some((src) => /\/audio\/mandarin\/.+\.mp3$/.test(src)))).toBe(true);
   await page.waitForTimeout(2_500);
   await expect(challenge.getByRole('heading', { name: 'Ronda 1 / 10' })).toBeVisible();
   await expect(challenge.locator('.mixed-built')).toHaveAttribute('data-answer-state', 'correct');

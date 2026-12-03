@@ -821,6 +821,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d19b45; outline-offs
 .mixed-start{margin-top:28px;min-width:190px;min-height:50px}
 .mixed-progress-head{margin-bottom:7px}
 .mixed-progress-head .eyebrow{margin:0}
+.mixed-round-context{min-width:0;display:grid;gap:5px}
+.mixed-question-lesson{margin:0;color:#fffaf1;font-size:1.05rem;line-height:1.35;font-weight:800}
+.mixed-retry-label{color:#f6dbab;font-size:.8rem;line-height:1.4}
 .mixed-hud{display:flex;align-items:center;gap:8px 14px;min-height:38px;padding:7px 11px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.07);color:#fffaf1;font-size:.86rem}
 .mixed-hud h2{margin:0 auto 0 0;font:800 .92rem/1.2 system-ui}
 .mixed-hud span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -895,9 +898,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d19b45; outline-offs
 .mixed-correction-meaning{margin:2px 0 7px;color:#655f59;font-size:.94rem}
 .mixed-usage-example{margin:8px auto 4px;padding:8px 10px;display:grid;gap:2px;border-radius:12px;background:#f1ebe2;color:#4d4944}
 .mixed-feedback.correct .mixed-usage-example{background:#e5f2e7}
-.mixed-usage-example>div{display:flex;align-items:center;justify-content:center;gap:4px;font-size:.95rem}
+.mixed-usage-example>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-size:.95rem;overflow-wrap:anywhere}
 .mixed-usage-example>div>span:first-child{font-family:var(--font-hanzi), "Songti SC", "SimSun", serif;font-weight:800}
-.mixed-usage-example button{width:38px;height:38px;flex-basis:38px;margin-left:5px}
+.mixed-usage-example button{min-width:44px;min-height:44px;flex-basis:44px;margin-left:5px}
 .mixed-usage-example small{color:#746e67;font-size:.78rem}
 .mixed-correction-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0 0}
 .mixed-correction-actions>.audio-button,.mixed-correction-actions a,.mixed-correction-actions .mixed-continue{min-height:44px;padding:7px 12px;border-radius:999px;font-size:.78rem;white-space:nowrap}

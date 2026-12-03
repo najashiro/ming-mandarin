@@ -1,15 +1,181 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { retoMixtoAudit, retoMixtoConversations, retoMixtoCorpus, retoMixtoModes } from '@/data/reto-mixto';
+import { retoMixtoAudit, retoMixtoConversations, retoMixtoCorpus, retoMixtoModes, type RetoMixtoEntry } from '@/data/reto-mixto';
 import { audioForMandarinText } from '@/lib/mandarin-audio';
 import { retoMixtoForScope } from '@/data/reto-mixto-lesson4';
 import { retoMixtoTokenAudio } from '@/lib/reto-mixto-token-audio';
 import { curriculumScopes, scopeDefinitions } from '@/seed/curriculum';
-import { buildRetoMixtoDeck, buildRetoMixtoWritingDeck, insertRetry, isSilentRetoMixtoToken, primaryRetoMixtoHanziTarget, retryQuestion } from '@/lib/reto-mixto';
+import { buildRetoMixtoDeck, buildRetoMixtoWritingDeck, insertRetry, isSilentRetoMixtoToken, primaryRetoMixtoHanziTarget, retryQuestion, type RetoMixtoQuestion } from '@/lib/reto-mixto';
+import { normalizePinyinForComparison } from '@/lib/pinyin';
+import { vocabularyMedia } from '@/lib/vocabulary-media';
+import { resolvePublishedImages } from '@/lib/vocabulary-image-review';
 import hanziManifest from '@/public/hanzi-data/manifest.json';
 
+function seededRandom(initial: number) {
+  let seed = initial;
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
 describe('Reto Mixto', () => {
+  it.each([5, 6] as const)('ofrece 30 objetivos distintos de L%s aunque haya pocas imágenes elegibles', lesson => {
+    const entries = retoMixtoForScope(`l${lesson}`, resolvePublishedImages(vocabularyMedia, []));
+    for (const seed of [1, 42, 682]) {
+      const deck = buildRetoMixtoDeck(entries, retoMixtoConversations, [lesson], 30, seededRandom(seed));
+      expect(deck).toHaveLength(30);
+      expect(new Set(deck.map(question => question.entryId)).size, `semilla ${seed}`).toBe(30);
+      expect(new Set(deck.map(question => `${question.mode}:${question.entryId}`)).size).toBe(30);
+      for (const question of deck) {
+        expect(question.lessonIds).toEqual([lesson]);
+        expect([question.entryId, ...question.optionIds].every(id => entries.find(entry => entry.id === id)?.lessons.includes(lesson))).toBe(true);
+      }
+      const writing = buildRetoMixtoWritingDeck(entries, [lesson], 30, seededRandom(seed));
+      expect(writing).toHaveLength(30);
+      expect(new Set(writing.map(question => question.entryId)).size).toBe(30);
+    }
+  });
+
+  it('mantiene L5 en preguntas, opciones y refuerzos aun recibiendo todo el corpus L1–L7', () => {
+    const entries = retoMixtoForScope('l1-l2-l3-l4-l5-l6-l7', resolvePublishedImages(vocabularyMedia, []));
+    const l6Only = new Set(entries.filter(entry => entry.lessons.includes(6) && !entry.lessons.includes(5)).map(entry => entry.id));
+    expect(l6Only.size).toBeGreaterThan(0);
+    const deck = buildRetoMixtoDeck(entries, retoMixtoConversations, [5], 30, seededRandom(1));
+    const writing = buildRetoMixtoWritingDeck(entries, [5], 30, seededRandom(1));
+    expect(deck).toHaveLength(30);
+    for (const question of [...deck, ...writing]) {
+      const retry = retryQuestion(question, entries, retoMixtoConversations, seededRandom(42));
+      for (const round of [question, retry]) {
+        expect(round.lessonIds).toEqual([5]);
+        for (const id of [round.entryId, ...round.optionIds]) {
+          expect(entries.find(entry => entry.id === id)?.lessons).toContain(5);
+          expect(l6Only.has(id)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('reutiliza equitativamente un catálogo pequeño y agota cada tipo antes de repetirlo', () => {
+    const entries: RetoMixtoEntry[] = retoMixtoCorpus.filter(entry => ['我', '你', '水', '人'].includes(entry.hanzi)).map(entry => ({
+      ...entry, lesson: 1, lessons: [1], imageable: entry.hanzi === '水', imageSrc: entry.hanzi === '水' ? '/images/water.webp' : undefined,
+      playableModes: entry.hanzi === '水' ? ['audio-hanzi', 'image-hanzi'] : ['audio-hanzi'],
+    }));
+    const deck = buildRetoMixtoDeck(entries, [], [1], 30, seededRandom(7));
+    expect(deck).toHaveLength(30);
+    expect(new Set(deck.slice(0, entries.length).map(question => question.entryId)).size).toBe(entries.length);
+    const counts = new Map<string, number>();
+    const audioCounts = new Map(entries.map(entry => [entry.id, 0]));
+    for (const [index, question] of deck.entries()) {
+      if (index) expect(question.entryId).not.toBe(deck[index - 1].entryId);
+      counts.set(question.entryId, (counts.get(question.entryId) ?? 0) + 1);
+      if (question.mode === 'audio-hanzi') {
+        expect(audioCounts.get(question.entryId)).toBe(Math.min(...audioCounts.values()));
+        audioCounts.set(question.entryId, audioCounts.get(question.entryId)! + 1);
+      }
+    }
+    expect(Math.max(...counts.values()) - Math.min(...counts.values())).toBeLessThanOrEqual(1);
+  });
+
+  it('evita repetir inmediatamente una palabra al renovar el mazo de escritura', () => {
+    const entries = retoMixtoCorpus.filter(entry => ['我', '你'].includes(entry.hanzi));
+    let call = 0;
+    const deck = buildRetoMixtoWritingDeck(entries, [1, 2, 3], 8, () => call++ % 2 === 0 ? 0 : 0.99);
+    expect(deck).toHaveLength(8);
+    for (let index = 1; index < deck.length; index++) expect(deck[index].entryId).not.toBe(deck[index - 1].entryId);
+  });
+
+  it('evalúa palabras completas y no usa frases como distractores de reconocimiento', () => {
+    const entries = retoMixtoForScope('l1-l2-l3-l4-l5-l6-l7');
+    const deck = buildRetoMixtoDeck(entries, retoMixtoConversations, [1, 2, 3, 4, 5, 6, 7], 90, () => 0.42);
+    const recognition = deck.filter(question => !['conversation-response', 'construct-response'].includes(question.mode));
+    expect(recognition.length).toBeGreaterThan(0);
+    for (const question of recognition) {
+      expect(question.optionIds).toHaveLength(4);
+      for (const id of [question.entryId, ...question.optionIds]) {
+        expect(entries.find(entry => entry.id === id)?.category).not.toBe('phrase');
+      }
+    }
+    const phrase = entries.find(entry => entry.category === 'phrase' && entry.playableModes.includes('construct-response'))!;
+    const retry = retryQuestion({ id: 'sentence', entryId: phrase.id, mode: 'construct-response', optionIds: [], lessonIds: [1, 2, 3, 4, 5, 6, 7] }, entries, retoMixtoConversations, () => 0.9);
+    expect(retry.mode).toBe('construct-response');
+    expect(retry.optionIds).toEqual([]);
+  });
+
+  it('no enfrenta homófonos en preguntas de audio y conserva diferencias de tono', () => {
+    const makeEntry = (hanzi: string, pinyin: string): RetoMixtoEntry => ({
+      id: hanzi, hanzi, pinyin, meaningEs: hanzi, vocabularyId: `v-${hanzi}`, lesson: 1, lessons: [1],
+      sources: [], sourceTypes: [], category: 'core', imageable: true, imageSrc: `/images/${hanzi}.webp`,
+      audioSrc: `/audio/${hanzi}.mp3`, hanziTargets: [], distractorGroup: 'test', playableModes: ['audio-hanzi', 'audio-image'],
+    });
+    const entries = [makeEntry('他', 'tā'), makeEntry('她', 'tā'), makeEntry('塔', 'tǎ'), makeEntry('你', 'nǐ'), makeEntry('我', 'wǒ')];
+    const deck = buildRetoMixtoDeck(entries, [], [1], 20, () => 0);
+    expect(deck).toHaveLength(20);
+    for (const question of deck) {
+      const answer = entries.find(entry => entry.id === question.entryId)!;
+      expect(question.optionIds).toHaveLength(4);
+      const options = question.optionIds.map(id => entries.find(entry => entry.id === id)!);
+      expect(options.filter(entry => normalizePinyinForComparison(entry.pinyin) === normalizePinyinForComparison(answer.pinyin))).toEqual([answer]);
+      if (answer.hanzi === '他' || answer.hanzi === '她') expect(question.optionIds).toContain('塔');
+    }
+    const retry = retryQuestion({ id: 'homophone', entryId: '他', mode: 'audio-hanzi', optionIds: [], lessonIds: [1] }, entries, [], () => 0);
+    expect(retry.optionIds).toHaveLength(4);
+    expect(retry.optionIds).not.toContain('她');
+    expect(retry.optionIds).toContain('塔');
+  });
+
+  it('los reintentos de conversación tienen cuatro respuestas distintas dentro de la lección', () => {
+    const entries = retoMixtoForScope('l3');
+    const conversation = retoMixtoConversations.find(entry => entry.id === 'rm-conv-l3-family')!;
+    const answer = entries.find(entry => entry.hanzi === conversation.answerHanzi)!;
+    const retry = retryQuestion({ id: 'family', entryId: answer.id, mode: 'construct-response', optionIds: [], lessonIds: [3], conversationId: conversation.id }, entries, retoMixtoConversations, () => 0.9);
+    expect(retry.mode).toBe('conversation-response');
+    expect(retry.optionIds).toHaveLength(4);
+    expect(new Set(retry.optionIds).size).toBe(4);
+    expect(retry.optionIds).toContain(answer.id);
+    expect(retry.optionIds.every(id => entries.find(entry => entry.id === id)?.lessons.includes(3))).toBe(true);
+  });
+
+  it('conserva la escritura avanzada en el reintento sin convertirla en opciones', () => {
+    const question: RetoMixtoQuestion = { id: 'writing', entryId: 'word', mode: 'audio-hanzi', optionIds: [], lessonIds: [6], interactionType: 'hanzi-handwriting', writingPrompt: 'meaning' };
+    const retry = retryQuestion(question, [], [], () => 0.9);
+    expect(retry).toEqual({ ...question, id: 'writing-retry', retryOf: 'writing' });
+    expect(retryQuestion(retry, [], [], () => 0)).toMatchObject({ retryOf: 'writing', interactionType: 'hanzi-handwriting', writingPrompt: 'meaning', optionIds: [] });
+  });
+
+  it('da una pista de significado al escribir homófonos, conservando audio para palabras inequívocas', () => {
+    const entries = retoMixtoCorpus.filter(entry => ['他', '她', '水'].includes(entry.hanzi));
+    expect(entries).toHaveLength(3);
+    const deck = buildRetoMixtoWritingDeck(entries, [1, 2, 3], 6, () => 0);
+    const homophones = entries.filter(entry => entry.hanzi !== '水').map(entry => entry.id);
+    const water = entries.find(entry => entry.hanzi === '水')!;
+    expect(deck).toHaveLength(6);
+    expect(deck.filter(question => homophones.includes(question.entryId)).every(question => question.writingPrompt === 'meaning')).toBe(true);
+    expect(deck.some(question => question.entryId === water.id && question.writingPrompt === 'audio')).toBe(true);
+  });
+
+  it('incluye construcción de L4–L7 junto a las conversaciones del repaso general', () => {
+    const entries = retoMixtoForScope('l1-l2-l3-l4-l5-l6-l7');
+    let seed = 5;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const deck = buildRetoMixtoDeck(entries, retoMixtoConversations, [1, 2, 3, 4, 5, 6, 7], 180, random);
+    const construction = deck.filter(question => question.mode === 'construct-response');
+    const lessons = new Set(construction.flatMap(question => entries.find(entry => entry.id === question.entryId)!.lessons));
+    for (const lesson of [4, 5, 6, 7] as const) expect(lessons.has(lesson), `Lección ${lesson}`).toBe(true);
+    expect(deck.some(question => question.mode === 'conversation-response')).toBe(true);
+    for (const question of construction) {
+      expect(question.optionIds).toEqual([]);
+      if (question.conversationId) {
+        expect(retoMixtoConversations.find(conversation => conversation.id === question.conversationId)?.answerHanzi)
+          .toBe(entries.find(entry => entry.id === question.entryId)?.hanzi);
+      }
+    }
+  });
+
   it.each(curriculumScopes)('todas las fichas de construcción y de reintento en %s tienen audio publicado', (scope) => {
     const entries = retoMixtoForScope(scope);
     const lessonIds = scopeDefinitions[scope].lessonIds;

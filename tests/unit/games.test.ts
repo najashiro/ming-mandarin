@@ -13,8 +13,9 @@ describe('cinco experiencias curriculares', () => {
     expect(arcadeGames.map(game => game.id)).toEqual(expect.arrayContaining(['direcciones','reto-mixto','vocabulario-mix','hora','conversacion','hanzi-lab','cumpleanos','escondites']));
     expect(new Set(arcadeGames.map(game => game.id)).size).toBe(arcadeGames.length);
   });
-  it('conserva el contenido del motor, datos y visuales de Reto Mixto', () => {
-    for (const [path, hash] of Object.entries(baseline).filter(([path]) => !['components/RetoMixto.tsx', 'data/reto-mixto.ts'].includes(path))) expect(createHash('sha256').update(readFileSync(path, 'utf8').replace(/\r\n/g, '\n')).digest('hex'),path).toBe(hash);
+  it('conserva los recursos históricos de Reto Mixto', () => {
+    // The word-based engine is covered by behavioral tests in reto-mixto.test.ts.
+    for (const [path, hash] of Object.entries(baseline).filter(([path]) => !['components/RetoMixto.tsx', 'data/reto-mixto.ts', 'lib/reto-mixto.ts'].includes(path))) expect(createHash('sha256').update(readFileSync(path, 'utf8').replace(/\r\n/g, '\n')).digest('hex'),path).toBe(hash);
   });
   for (const scope of curriculumScopes.filter(scope => scope !== 'l4')) it(`${scope}: contenido trazable y construcción sin introducir palabras`, () => {
     const content = gamesContent(scope);
