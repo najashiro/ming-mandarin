@@ -61,7 +61,8 @@ test('L1–L5: las rutas históricas conservan sus módulos', async ({page}) => 
   for (const scope of ['l1','l2','l3','l4','l5','l1-l2-l3-l4-l5']) {
     await page.goto(`/study/${scope}`);
     await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByRole('link',{name:/Empezar con el vocabulario/})).toHaveAttribute('href',`/study/${scope}/vocabulary`);
+    await expect(page.getByRole('link',{name:/Empezar con el vocabulario/})).toHaveCount(0);
+    await expect(page.locator(`.study-step[href="/study/${scope}/vocabulary"]`)).toBeVisible();
   }
   await page.goto('/study/l5/dialogues');
   await expect(page.locator('.dialogue-turn')).toHaveCount(27);

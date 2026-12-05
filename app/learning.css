@@ -109,6 +109,8 @@ svg { flex-shrink: 0; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; color: var(--muted); margin-bottom: 18px; }
 .study-heading h1 { max-width: 1000px; font-size: clamp(32px, 4.3vw, 56px); line-height: 1.45; font-weight: 500; margin: 8px 0 15px; }
 .study-heading > p:not(.eyebrow) { color: var(--muted); font-size: 14px; line-height: 1.8; margin-bottom: 24px; }
+.study-heading > .study-title-pinyin:not(.eyebrow) { margin: -7px 0 16px; color: var(--jade); font-size: clamp(16px, 2vw, 21px); line-height: 1.6; }
+.study-heading > p:last-child { margin-bottom: 0; }
 .study-overview .curriculum-nav { border-block: 1px solid var(--line); padding-block: 15px; margin-top: 0; margin-bottom: 38px; }
 .study-body { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 35px; align-items: start; }
 .study-body .home-section-heading h2 { font-size: 27px; }
@@ -116,10 +118,13 @@ svg { flex-shrink: 0; }
 .study-step { display: flex; gap: 18px; align-items: center; padding: 21px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf8; }
 .study-step:hover { border-color: #97ab98; }
 .study-step-number { color: #7e8f80; font-size: 11px; font-weight: 650; }
-.study-step h3 { font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+.study-step-content { min-width: 0; }
+.study-step h3 { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+.study-step-hanzi { font-size: 26px; font-weight: 500; line-height: 1.35; }
+.study-step-pinyin { color: var(--jade); font-size: 13px; font-weight: 400; line-height: 1.5; }
 .study-step p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 0 0 5px; }
 .study-step small { font-size: 10px; color: var(--jade); }
-.study-step > svg { margin-left: auto; width: 18px; }
+.study-step > svg { margin-left: auto; width: 18px; flex-shrink: 0; }
 .study-sidebar { border-radius: 14px; background: #e7ecdf; padding: 29px; }
 .study-sidebar h2 { font: 400 34px/1.15 Georgia, serif; letter-spacing: -.03em; margin: 13px 0; }
 .study-sidebar > p:not(.eyebrow) { font-size: 12px; line-height: 1.8; color: var(--muted); margin-bottom: 22px; }
@@ -226,15 +231,19 @@ svg { flex-shrink: 0; }
   .scope-select select { min-height: 44px; min-width: 0; max-width: 100%; flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px; color: var(--jade-dark); background: #fffdf8; font-size: 13px; }
   .study-heading { padding-top: 13px; }
   .study-heading h1 { font-size: 34px; line-height: 1.5; overflow-wrap: anywhere; }
-  .study-heading .button { font-size: 12px; width: fit-content; }
   .study-body { grid-template-columns: 1fr; gap: 28px; }
   .study-body .home-section-heading h2 { font-size: 26px; }
   .study-overview .curriculum-nav { margin-bottom: 27px; }
   .study-step .skill-icon { display: grid; width: 38px; height: 38px; }
   .study-step { padding: 17px 13px; gap: 12px; }
   .study-step-number { display: none; }
-  .study-step h3 { font-size: 14px; }
+  .study-step h3 { gap: 7px; font-size: 14px; }
+  .study-step-hanzi { font-size: 22px; }
+  .study-step-pinyin { font-size: 12px; }
   .study-step p { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  .study-step .skill-icon { display: none; }
 }
 @media (max-width: 360px) {
   .lesson-cards { grid-template-columns: 1fr; }

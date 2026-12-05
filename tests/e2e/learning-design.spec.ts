@@ -41,12 +41,12 @@ test('inicio y lecciones ofrecen vocabulario antes de Hanzi en laptop y móvil',
 test('las actividades se abren desde la lección y permiten regresar a su ruta', async ({ page }) => {
   await page.goto('/course');
   await page.locator('.lesson-tile[href="/study/l4"]').click();
-  await page.getByRole('link', { name: /Escucha los diálogos/ }).click();
+  await page.locator('.study-step[href="/study/l4/dialogues"]').click();
   await expect(page).toHaveURL(/\/study\/l4\/dialogues$/);
   await expect(page.locator('.dialogue-turn').first()).toBeVisible();
   await page.getByRole('link', { name: 'Volver a la ruta de esta lección' }).click();
   await expect(page).toHaveURL(/\/study\/l4$/);
-  await page.getByRole('link', { name: /Lee y comprende/ }).click();
+  await page.locator('.study-step[href="/study/l4/readings"]').click();
   await expect(page.locator('.corpus-dialogue').first()).toBeVisible();
   await expect(page.locator('.curriculum-nav a[href="/study/l1/readings"]')).toHaveCount(0);
 });
@@ -131,7 +131,7 @@ test('los enlaces de repaso anteriores conservan su contenido y permiten salir a
     await expect(selector.locator('option:not([disabled])')).toHaveCount(5);
     await expect(page.locator('.curriculum-links a')).toHaveCount(5);
     await expect(page.locator('.curriculum-links')).not.toContainText('+');
-    await page.getByRole('link', { name: /Escucha los diálogos/ }).click();
+    await page.locator(`.study-step[href="/study/${scope}/dialogues"]`).click();
     await expect(page).toHaveURL(new RegExp(`/study/${scope}/dialogues$`));
     await expect(selector).toHaveValue(scope);
     await selector.selectOption('l1-l2-l3-l4');

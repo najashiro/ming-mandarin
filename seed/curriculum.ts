@@ -12,18 +12,18 @@ import { normalizeAnswer, normalizePinyin } from '@/lib/pinyin';
 import { getStudyScopeLabel } from '@/lib/study-options';
 import { compactHanziContexts, hanziContextKey } from '@/lib/hanzi/contexts';
 
-export const scopeDefinitions: Record<CurriculumScope, { label: string; shortLabel: string; lessonIds: LessonNumber[]; title: string; description: string }> = {
-  l7: { label: 'Lección 7', shortLabel: 'L7', lessonIds: [7], title: '苹果多少钱一斤', description: 'Compras, precios, cantidades, ropa, colores y pagos.' },
+export const scopeDefinitions: Record<CurriculumScope, { label: string; shortLabel: string; lessonIds: LessonNumber[]; title: string; titlePinyin?: string; description: string }> = {
+  l7: { label: 'Lección 7', shortLabel: 'L7', lessonIds: [7], title: '苹果多少钱一斤', titlePinyin: 'Píngguǒ duōshao qián yì jīn', description: 'Compras, precios, cantidades, ropa, colores y pagos.' },
   'l1-l2-l3-l4-l5-l6-l7': { label: 'Repaso general', shortLabel: 'L1–L7', lessonIds: [1,2,3,4,5,6,7], title: 'Repaso general', description: 'Repasa el curso hasta la Lección 7.' },
-  l6: { label: 'Lección 6', shortLabel: 'L6', lessonIds: [6], title: '图书馆在食堂北边', description: 'Ubicaciones, direcciones, edificios y cómo pedir ayuda.' },
+  l6: { label: 'Lección 6', shortLabel: 'L6', lessonIds: [6], title: '图书馆在食堂北边', titlePinyin: 'Túshūguǎn zài shítáng běibian', description: 'Ubicaciones, direcciones, edificios y cómo pedir ayuda.' },
   'l1-l2-l3-l4-l5-l6': { label: 'Repaso general', shortLabel: 'L1–L6', lessonIds: [1,2,3,4,5,6], title: 'Repaso general', description: 'Repasa el curso hasta la Lección 6.' },
-  l5: { label: 'Lección 5', shortLabel: 'L5', lessonIds: [5], title: '祝你生日快乐', description: 'Cumpleaños, fechas, regalos, invitaciones y el zodiaco chino.' },
+  l5: { label: 'Lección 5', shortLabel: 'L5', lessonIds: [5], title: '祝你生日快乐', titlePinyin: 'Zhù nǐ shēngrì kuàilè', description: 'Cumpleaños, fechas, regalos, invitaciones y el zodiaco chino.' },
   'l1-l2-l3-l4-l5': { label: 'Repaso general', shortLabel: 'L1–L5', lessonIds: [1,2,3,4,5], title: 'Repaso general', description: 'Repasa el curso hasta la Lección 5.' },
-  l1: { label: 'Lección 1', shortLabel: 'L1', lessonIds: [1], title: '你最近怎么样？', description: 'Saludos, identidad y estados personales.' },
-  l2: { label: 'Lección 2', shortLabel: 'L2', lessonIds: [2], title: '你是哪国人？', description: 'Nacionalidad, lenguas, presentaciones y comida.' },
-  l4: { label: 'Lección 4', shortLabel: 'L4', lessonIds: [4], title: '你几点有课？ · 你们班有多少人？', description: 'Horarios, clases, actividades y cantidades.' },
+  l1: { label: 'Lección 1', shortLabel: 'L1', lessonIds: [1], title: '你最近怎么样？', titlePinyin: 'Nǐ zuìjìn zěnmeyàng?', description: 'Saludos, identidad y estados personales.' },
+  l2: { label: 'Lección 2', shortLabel: 'L2', lessonIds: [2], title: '你是哪国人？', titlePinyin: 'Nǐ shì nǎ guó rén?', description: 'Nacionalidad, lenguas, presentaciones y comida.' },
+  l4: { label: 'Lección 4', shortLabel: 'L4', lessonIds: [4], title: '你几点有课？ · 你们班有多少人？', titlePinyin: 'Nǐ jǐ diǎn yǒu kè? · Nǐmen bān yǒu duōshao rén?', description: 'Horarios, clases, actividades y cantidades.' },
   'l1-l2-l3-l4': { label: getStudyScopeLabel('l1-l2-l3-l4'), shortLabel: getStudyScopeLabel('l1-l2-l3-l4'), lessonIds: [1,2,3,4], title: getStudyScopeLabel('l1-l2-l3-l4'), description: 'Repasa el curso hasta la Lección 4.' },
-  l3: { label: 'Lección 3', shortLabel: 'L3', lessonIds: [3], title: '你家有几口人？', description: 'Familia, profesiones, clasificadores y edad.' },
+  l3: { label: 'Lección 3', shortLabel: 'L3', lessonIds: [3], title: '你家有几口人？', titlePinyin: 'Nǐ jiā yǒu jǐ kǒu rén?', description: 'Familia, profesiones, clasificadores y edad.' },
   'l1-l2': { label: getStudyScopeLabel('l1-l2'), shortLabel: getStudyScopeLabel('l1-l2'), lessonIds: [1, 2], title: getStudyScopeLabel('l1-l2'), description: 'Integra identidad, estados, nacionalidad, lenguas y comida.' },
   'l1-l2-l3': { label: getStudyScopeLabel('l1-l2-l3'), shortLabel: getStudyScopeLabel('l1-l2-l3'), lessonIds: [1, 2, 3], title: getStudyScopeLabel('l1-l2-l3'), description: 'Todo el corpus auditado del curso hasta la Lección 3.' },
 };
