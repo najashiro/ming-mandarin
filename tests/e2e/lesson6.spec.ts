@@ -1,16 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { getWorkbookQuestions } from '../../lib/workbook-games';
 
-test('L6: módulos integrados, fuentes y recursos pendientes', async ({page},info) => {
+test('L6: módulos integrados con el diseño estándar de lecciones', async ({page},info) => {
   test.setTimeout(120_000);
   const errors:string[]=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/course');
   await expect(page.getByRole('link',{name:/LECCIÓN 06/})).toBeVisible();
   await page.getByRole('link',{name:/LECCIÓN 06/}).click();
   await expect(page).toHaveURL(/\/study\/l6$/);
-  await expect(page.getByRole('heading',{name:'Al terminar podrás…'})).toBeVisible();
-  await page.getByText('Recursos de la lección',{exact:true}).click();
-  await expect(page.locator('main')).toContainText('No se suministró una clave oficial');
+  await expect(page.getByRole('heading',{name:'Tu camino en esta lección'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Al terminar podrás…'})).toHaveCount(0);
+  await expect(page.getByText('Recursos de la lección',{exact:true})).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('No se suministró una clave oficial');
   await page.screenshot({path:info.outputPath('lesson6-overview.png'),fullPage:true});
   for (const section of ['vocabulary','dialogues','grammar','hanzi','readings','exercises','radicals','games','games/workbook','exam','daily']) {
     await page.goto(`/study/l6/${section}`); await page.waitForLoadState('networkidle');
