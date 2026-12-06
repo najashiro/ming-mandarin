@@ -1,16 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-for (const scope of ['l1', 'l2', 'l3', 'l4', 'l1-l2-l3-l4']) {
+for (const scope of ['l1', 'l2', 'l3', 'l4', 'l6', 'l1-l2-l3-l4']) {
   test(`independent reading controls: ${scope}`, async ({ page }) => {
     await page.goto(`/study/${scope}/dialogues`);
-    const pinyin = page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true });
-    const spanish = page.getByRole('checkbox', { name: 'Mostrar traducción al español', exact: true });
+    await expect(page.getByRole('heading', { level: 1, name: /^对话\s*duìhuà\s*Diálogos$/ })).toBeVisible();
+    const pinyin = page.getByRole('button', { name: 'Pinyin', exact: true });
+    const spanish = page.getByRole('button', { name: 'Español', exact: true });
     const turns = page.locator('.dialogue-turn');
     const chinese = turns.first().locator('.dialogue-turn-text');
     const romanization = turns.first().locator('p.dialogue-pinyin');
     const translation = turns.first().locator('.dialogue-spanish');
-    await expect(pinyin).toBeChecked();
-    await expect(spanish).not.toBeChecked();
+    await expect(pinyin).toHaveAttribute('aria-pressed', 'true');
+    await expect(spanish).toHaveAttribute('aria-pressed', 'false');
     await expect(chinese).toBeVisible();
     await expect(romanization).toBeVisible();
     await expect(translation).toBeHidden();
@@ -18,37 +19,116 @@ for (const scope of ['l1', 'l2', 'l3', 'l4', 'l1-l2-l3-l4']) {
       await expect(turns).toHaveCount(27);
       await expect(translation).toHaveText('Lin Na, ¿qué vas a hacer mañana?');
     }
-    await spanish.check();
+    await spanish.click();
     await expect(translation).toBeVisible();
     await expect(romanization).toBeVisible();
-    await pinyin.uncheck();
+    await pinyin.click();
     await expect(page.locator('.dialogue-reading-aids .pinyin-text:visible')).toHaveCount(0);
     await expect(translation).toBeVisible();
     await expect(chinese).toBeVisible();
-    await spanish.uncheck();
+    await spanish.click();
     await expect(translation).toBeHidden();
     await expect(chinese).toBeVisible();
-    await pinyin.check();
+    await pinyin.click();
     await expect(romanization).toBeVisible();
     await expect(page.locator('.dialogue-text .dialogue-pinyin').first()).toBeVisible();
     await expect(page.locator('.dialogue-text .dialogue-spanish').first()).toBeHidden();
-    await spanish.check();
+    await spanish.click();
     await expect(page.locator('.dialogue-text .dialogue-spanish').first()).toBeVisible();
   });
 }
 
 test('legacy lesson 1 has the same defaults', async ({ page }) => {
   await page.goto('/lesson/1/dialogues');
-  await expect(page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Pinyin', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.dialogue-spanish').first()).toBeHidden();
-  await page.getByRole('checkbox', { name: 'Mostrar traducción al español' }).check();
+  await page.getByRole('button', { name: 'Español', exact: true }).click();
   await expect(page.locator('.dialogue-spanish').first()).toBeVisible();
+});
+
+test('el teclado controla cada ayuda y el botón global sincroniza diálogos y frases', async ({ page, hasTouch }) => {
+  test.skip(hasTouch, 'El teclado se comprueba en escritorio.');
+  await page.goto('/study/l6/dialogues');
+  const controls = page.getByRole('region', { name: 'Ayudas para todos los diálogos', exact: true });
+  const pinyin = controls.getByRole('button', { name: 'Pinyin', exact: true });
+  const spanish = controls.getByRole('button', { name: 'Español', exact: true });
+  const firstTurn = page.locator('.dialogue-turn').first();
+  const firstPhrase = page.locator('.dialogue-text article').first();
+
+  await pinyin.focus();
+  await page.keyboard.press('Space');
+  await expect(pinyin).toBeFocused();
+  await expect(pinyin).toHaveAttribute('aria-pressed', 'false');
+  await expect(firstTurn.locator('p.dialogue-pinyin')).toBeHidden();
+  await page.keyboard.press('Tab');
+  await expect(spanish).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(spanish).toHaveAttribute('aria-pressed', 'true');
+  await expect(firstTurn.locator('.dialogue-spanish')).toBeVisible();
+  await expect(firstTurn.locator('p.dialogue-pinyin')).toBeHidden();
+
+  const showAll = controls.getByRole('button', { name: 'Mostrar pinyin y español', exact: true });
+  await showAll.focus();
+  await page.keyboard.press('Enter');
+  await expect(pinyin).toHaveAttribute('aria-pressed', 'true');
+  await expect(spanish).toHaveAttribute('aria-pressed', 'true');
+  for (const row of [firstTurn, firstPhrase]) {
+    await expect(row.locator('p.dialogue-pinyin')).toBeVisible();
+    await expect(row.locator('.dialogue-spanish')).toBeVisible();
+  }
+
+  const hideAll = controls.getByRole('button', { name: 'Ocultar pinyin y español', exact: true });
+  await expect(hideAll).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(pinyin).toHaveAttribute('aria-pressed', 'false');
+  await expect(spanish).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.dialogue-reading-aids .dialogue-pinyin:visible')).toHaveCount(0);
+  await expect(page.locator('.dialogue-reading-aids .dialogue-spanish:visible')).toHaveCount(0);
+  await expect(firstTurn.locator('.dialogue-turn-text')).toBeVisible();
+  await expect(firstPhrase.getByRole('heading')).toBeVisible();
+});
+
+test('el encabezado y las ayudas caben en móvil al mostrar y ocultar todo', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'Comprueba el diseño y los controles táctiles.');
+  await page.goto('/study/l6/dialogues');
+  const heading = page.getByRole('heading', { level: 1, name: /^对话\s*duìhuà\s*Diálogos$/ });
+  const controls = page.getByRole('region', { name: 'Ayudas para todos los diálogos', exact: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({ path: test.info().outputPath('dialogues-l6-default-390.png') });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(heading).toBeVisible();
+    for (const element of [heading, ...await controls.getByRole('button').all()]) {
+      const bounds = await element.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
+    }
+    await controls.getByRole('button', { name: 'Mostrar pinyin y español', exact: true }).tap();
+    await expect(page.locator('.dialogue-turn .dialogue-spanish').first()).toBeVisible();
+    await expect(page.locator('.dialogue-text .dialogue-spanish').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.screenshot({ path: test.info().outputPath(`dialogues-l6-${width}.png`) });
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    await expect(controls).toBeInViewport();
+    expect(await controls.evaluate(element => {
+      const topbar = document.querySelector('.topbar')!.getBoundingClientRect();
+      return element.getBoundingClientRect().top - topbar.bottom;
+    })).toBeGreaterThanOrEqual(-1);
+    await controls.getByRole('button', { name: 'Ocultar pinyin y español', exact: true }).tap();
+    await expect(page.locator('.dialogue-reading-aids .dialogue-pinyin:visible')).toHaveCount(0);
+    await expect(page.locator('.dialogue-reading-aids .dialogue-spanish:visible')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  }
 });
 
 test('el cursor y el teclado revelan el tono de cada aparición de 谢', async ({ page, hasTouch }) => {
   test.skip(hasTouch, 'La interacción con el cursor se comprueba en escritorio.');
   await page.goto('/study/l1/dialogues');
-  await page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Pinyin', exact: true }).click();
   const turn = page.locator('.dialogue-turn-text').filter({ hasText: '谢谢。你最近怎么样？' });
   const thanks = turn.getByRole('link', { name: 'Abrir ficha de 谢', exact: true });
   const tooltip = page.getByRole('tooltip');
@@ -76,7 +156,7 @@ test('las frases para practicar y la lección original permiten consultar un car
   test.skip(hasTouch, 'Comprueba el cursor en ambas vistas.');
   for (const route of ['/study/l1/dialogues', '/lesson/1/dialogues']) {
     await page.goto(route);
-    await page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true }).uncheck();
+    await page.getByRole('button', { name: 'Pinyin', exact: true }).click();
     const greeting = page.locator('.dialogue-text article').first();
     await greeting.getByText('好', { exact: true }).hover();
     await expect(page.getByRole('tooltip')).toHaveText(/^hǎo$/i);
@@ -87,7 +167,7 @@ test('las frases para practicar y la lección original permiten consultar un car
 test('en pantalla táctil se puede consultar un carácter y luego abrir su ficha', async ({ page, hasTouch, browserName }) => {
   test.skip(!hasTouch, 'Requiere pantalla táctil.');
   await page.goto('/study/l1/dialogues');
-  await page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true }).uncheck();
+  await page.getByRole('button', { name: 'Pinyin', exact: true }).click();
   const glyph = page.locator('.dialogue-turn-text').first().getByRole('link', { name: 'Abrir ficha de 好', exact: true });
   await glyph.scrollIntoViewIfNeeded();
   const bounds = await glyph.boundingBox();
@@ -120,10 +200,10 @@ test('en pantalla táctil se puede consultar un carácter y luego abrir su ficha
 test('Atrás desde Hanzi recupera el turno o la frase y sus ayudas de lectura', async ({ page }) => {
   const dialogues = '/study/l4/dialogues';
   await page.goto(dialogues);
-  const pinyin = page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true });
-  const spanish = page.getByRole('checkbox', { name: 'Mostrar traducción al español' });
-  await pinyin.uncheck();
-  await spanish.check();
+  const pinyin = page.getByRole('button', { name: 'Pinyin', exact: true });
+  const spanish = page.getByRole('button', { name: 'Español', exact: true });
+  await pinyin.click();
+  await spanish.click();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   for (const row of [page.locator('.dialogue-turn').nth(16), page.locator('.dialogue-text article').first()]) {
@@ -143,8 +223,8 @@ test('Atrás desde Hanzi recupera el turno o la frase y sus ayudas de lectura', 
       const currentTop = await glyph.evaluate(element => element.getBoundingClientRect().top);
       return Math.abs(currentTop - initialTop);
     }).toBeLessThanOrEqual(3);
-    await expect(pinyin).not.toBeChecked();
-    await expect(spanish).toBeChecked();
+    await expect(pinyin).toHaveAttribute('aria-pressed', 'false');
+    await expect(spanish).toHaveAttribute('aria-pressed', 'true');
   }
 
   const practiceGlyph = page.locator('.dialogue-text article').first().getByRole('link').first();
@@ -152,14 +232,14 @@ test('Atrás desde Hanzi recupera el turno o la frase y sus ayudas de lectura', 
   await page.goForward();
   await expect(page.locator('#hanzi-detail-start')).toBeInViewport();
   await page.goBack();
-  await expect(spanish).toBeChecked();
+  await expect(spanish).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => practiceGlyph.evaluate((element, top) =>
     Math.abs(element.getBoundingClientRect().top - top), practiceTop)).toBeLessThanOrEqual(3);
 
   await page.goForward();
   await expect(page.locator('#hanzi-detail-start')).toBeInViewport();
   await page.goto(dialogues);
-  await expect(pinyin).toBeChecked();
-  await expect(spanish).not.toBeChecked();
-  await expect(page.getByRole('heading', { name: 'Diálogos completos' })).toBeInViewport();
+  await expect(pinyin).toHaveAttribute('aria-pressed', 'true');
+  await expect(spanish).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('heading', { level: 1, name: /^对话\s*duìhuà\s*Diálogos$/ })).toBeInViewport();
 });

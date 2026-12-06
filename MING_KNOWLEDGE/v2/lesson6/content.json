@@ -395,7 +395,7 @@
       "example": {
         "hanzi": "我给你介绍一下。",
         "pinyin_ming": "Wǒ gěi nǐ jièshào yíxià.",
-        "spanish_ming": "Te lo presento un momento.",
+        "spanish_ming": "Te explico un poco.",
         "origin": "editorial_study_example",
         "vocabIds": [
           "v-给"
@@ -2229,7 +2229,7 @@
           "speaker": "丁力波",
           "hanzi": "你跟我来，这儿有学校的地图，我给你介绍一下，好吗？",
           "pinyin_source": "Nǐ gēn wǒ lái, zhèr yǒu xuéxiào de dìtú, wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-          "spanish_ming": "Ven conmigo; aquí hay un mapa de la escuela. Te la presento un momento, ¿te parece?",
+          "spanish_ming": "Ven conmigo; aquí hay un mapa de la escuela. Te explico un poco dónde está cada lugar, ¿te parece?",
           "source": {
             "type": "textbook",
             "file": "Libro Basico Lección 06 zài shítáng běibian.pdf",
@@ -3730,7 +3730,7 @@
       "id": "s-l6-8",
       "hanzi": "我给你介绍一下，好吗？",
       "pinyin_ming": "Wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-      "spanish_ming": "Te lo presento un momento, ¿te parece?",
+      "spanish_ming": "Te explico un poco, ¿te parece?",
       "tokens": [
         "我",
         "给",

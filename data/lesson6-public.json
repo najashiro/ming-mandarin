@@ -1,7 +1,7 @@
 {
   "version": "2.4.0",
-  "fingerprint": "9ea147def2bcab5b59c3221558e45e6185df71dd2bcdb0a44857ac03a1a2700b",
-  "corpusFingerprint": "9ea147def2bcab5b59c3221558e45e6185df71dd2bcdb0a44857ac03a1a2700b",
+  "fingerprint": "910414d893d40f9de4c7b4b311846615ed56282a328a55e02108f243beeb1ec2",
+  "corpusFingerprint": "910414d893d40f9de4c7b4b311846615ed56282a328a55e02108f243beeb1ec2",
   "vocabulary": [
     {
       "id": "v-新",
@@ -2438,7 +2438,7 @@
       "id": "PH-L6-62efc2ddb0bb7cd1",
       "hanzi": "我给你介绍一下。",
       "pinyin": "Wǒ gěi nǐ jièshào yíxià.",
-      "spanish": "Te lo presento un momento.",
+      "spanish": "Te explico un poco.",
       "lessons": [
         6
       ],
@@ -3520,7 +3520,7 @@
       "id": "PH-L6-5ef61112043c7a88",
       "hanzi": "你跟我来，这儿有学校的地图，我给你介绍一下，好吗？",
       "pinyin": "Nǐ gēn wǒ lái, zhèr yǒu xuéxiào de dìtú, wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-      "spanish": "Ven conmigo; aquí hay un mapa de la escuela. Te la presento un momento, ¿te parece?",
+      "spanish": "Ven conmigo; aquí hay un mapa de la escuela. Te explico un poco dónde está cada lugar, ¿te parece?",
       "lessons": [
         6
       ],
@@ -4116,7 +4116,7 @@
       "id": "PH-L6-2dcff721c6579782",
       "hanzi": "我给你介绍一下，好吗？",
       "pinyin": "Wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-      "spanish": "Te lo presento un momento, ¿te parece?",
+      "spanish": "Te explico un poco, ¿te parece?",
       "lessons": [
         6
       ],
@@ -4173,7 +4173,7 @@
           "speakerPinyin": "Dīng Lìbō",
           "hanzi": "你跟我来，这儿有学校的地图，我给你介绍一下，好吗？",
           "pinyin": "Nǐ gēn wǒ lái, zhèr yǒu xuéxiào de dìtú, wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-          "spanish": "Ven conmigo; aquí hay un mapa de la escuela. Te la presento un momento, ¿te parece?",
+          "spanish": "Ven conmigo; aquí hay un mapa de la escuela. Te explico un poco dónde está cada lugar, ¿te parece?",
           "phraseId": "PH-L6-5ef61112043c7a88"
         },
         {
@@ -6610,7 +6610,7 @@
       "id": "s-l6-8",
       "hanzi": "我给你介绍一下，好吗？",
       "pinyin": "Wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-      "translation": "Te lo presento un momento, ¿te parece?",
+      "translation": "Te explico un poco, ¿te parece?",
       "tokens": [
         "我",
         "给",

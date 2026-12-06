@@ -3001,12 +3001,12 @@
     {
       "hanzi": "我给你介绍一下。",
       "pinyin": "Wǒ gěi nǐ jièshào yíxià.",
-      "spanish": "Te lo presento un momento."
+      "spanish": "Te explico un poco."
     },
     {
       "hanzi": "我给你介绍一下，好吗？",
       "pinyin": "Wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-      "spanish": "Te lo presento un momento, ¿te parece?"
+      "spanish": "Te explico un poco, ¿te parece?"
     },
     {
       "hanzi": "我给您六十块。",
@@ -7404,7 +7404,7 @@
       "id": "s-l6-8",
       "hanzi": "我给你介绍一下，好吗？",
       "pinyin": "Wǒ gěi nǐ jièshào yíxià, hǎo ma?",
-      "translation": "Te lo presento un momento, ¿te parece?",
+      "translation": "Te explico un poco, ¿te parece?",
       "tokens": [
         "我",
         "给",

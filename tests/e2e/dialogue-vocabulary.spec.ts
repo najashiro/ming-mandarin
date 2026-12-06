@@ -57,7 +57,7 @@ for (const scope of dialogueScopes) {
         expect(url.searchParams.get('returnTo'), href).toMatch(new RegExp(`^/study/${scope}/dialogues#`));
       }
     }
-    await page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true }).uncheck();
+    await page.getByRole('button', { name: 'Pinyin', exact: true }).click();
     await expect(page.locator('a.dialogue-vocabulary-link:visible')).toHaveCount(0);
   });
 }
@@ -65,8 +65,8 @@ for (const scope of dialogueScopes) {
 test('el ejemplo del comedor enlaza palabras completas y vuelve al turno', async ({ page }) => {
   const route = '/study/l6/dialogues';
   await page.goto(route);
-  const spanish = page.getByRole('checkbox', { name: 'Mostrar traducción al español', exact: true });
-  await spanish.check();
+  const spanish = page.getByRole('button', { name: 'Español', exact: true });
+  await spanish.click();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const row = page.locator('#turn-DLG-L6-1-1');
   const canteen = row.locator('p.dialogue-pinyin a.dialogue-vocabulary-link').filter({ hasText: /^shítáng$/i });
@@ -79,7 +79,7 @@ test('el ejemplo del comedor enlaza palabras completas y vuelve al turno', async
   await back.click();
   await expect(page).toHaveURL(url => url.pathname === route);
   await expect(row).toBeInViewport();
-  await expect(spanish).toBeChecked();
+  await expect(spanish).toHaveAttribute('aria-pressed', 'true');
   await expect(row.locator('.dialogue-spanish')).toBeVisible();
   await expect.poll(() => row.evaluate((element, previousTop) => Math.abs(element.getBoundingClientRect().top - previousTop), top)).toBeLessThanOrEqual(3);
 
@@ -122,9 +122,9 @@ for (const route of ['/study/l1/dialogues', '/lesson/1/dialogues']) {
 test('Atrás recupera la posición y las ayudas después de consultar vocabulario', async ({ page }) => {
   const route = '/study/l6/dialogues';
   await page.goto(route);
-  const pinyin = page.getByRole('checkbox', { name: 'Mostrar pinyin', exact: true });
-  const spanish = page.getByRole('checkbox', { name: 'Mostrar traducción al español', exact: true });
-  await spanish.check();
+  const pinyin = page.getByRole('button', { name: 'Pinyin', exact: true });
+  const spanish = page.getByRole('button', { name: 'Español', exact: true });
+  await spanish.click();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const word = page.locator('.dialogue-turn').nth(16).locator('p.dialogue-pinyin a.dialogue-vocabulary-link').first();
   await word.evaluate(element => window.scrollBy({ top: element.getBoundingClientRect().top - 220, behavior: 'instant' }));
@@ -135,8 +135,8 @@ test('Atrás recupera la posición y las ayudas después de consultar vocabulari
   await expect(page.locator('.vocabulary-card')).toBeInViewport();
   await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === route);
-  await expect(pinyin).toBeChecked();
-  await expect(spanish).toBeChecked();
+  await expect(pinyin).toHaveAttribute('aria-pressed', 'true');
+  await expect(spanish).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => word.evaluate((element, previousTop) => Math.abs(element.getBoundingClientRect().top - previousTop), top)).toBeLessThanOrEqual(3);
 });
 

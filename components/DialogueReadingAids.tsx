@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { DialoguePinyinTooltip } from './DialoguePinyinTooltip';
 import { dialogueReturnStorageKey } from '@/lib/dialogue-return';
 import '@/app/dialogue-reading-aids.css';
@@ -11,11 +11,14 @@ type DialoguePosition = {
   pinyin: boolean;
   spanish: boolean;
 };
+type ReadingAids = Pick<DialoguePosition, 'pinyin' | 'spanish'>;
+const defaultAids: ReadingAids = { pinyin: true, spanish: false };
 
 export function DialogueReadingAids({ children }: { children: ReactNode }) {
   const reader = useRef<HTMLDivElement>(null);
-  const pinyin = useRef<HTMLInputElement>(null);
-  const spanish = useRef<HTMLInputElement>(null);
+  const [aids, setAids] = useState(defaultAids);
+  const currentAids = useRef(defaultAids);
+  const forgetSavedPosition = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
     let saved: DialoguePosition | undefined = window.history.state?.dialoguePosition;
@@ -26,19 +29,21 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
             typeof returned.top === 'number' && typeof returned.pinyin === 'boolean' && typeof returned.spanish === 'boolean') saved = returned;
       } catch { /* Browser history still restores the position when storage is unavailable. */ }
     }
-    if (!saved || !pinyin.current || !spanish.current) return;
+    if (!saved) return;
     const row = document.getElementById(saved.rowId);
     if (!row) return;
     const position = saved;
 
-    // The reading aids change the height of every preceding turn.
-    pinyin.current.checked = position.pinyin;
-    spanish.current.checked = position.spanish;
+    // Restore before paint: the aids change the height of every preceding turn.
+    const restoredAids = { pinyin: position.pinyin, spanish: position.spanish };
+    currentAids.current = restoredAids;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- History restoration must precede scroll measurement and paint.
+    setAids(restoredAids);
     const listeners = new AbortController();
     const forgetPosition = () => {
       // Keep the entry for Forward → Back until the reader moves on.
       if (Math.abs(row.getBoundingClientRect().top - position.top) <= 1 &&
-          pinyin.current?.checked === position.pinyin && spanish.current?.checked === position.spanish) return;
+          currentAids.current.pinyin === position.pinyin && currentAids.current.spanish === position.spanish) return;
       listeners.abort();
       const state = { ...window.history.state };
       delete state.dialoguePosition;
@@ -48,29 +53,35 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
         if (returned?.path === window.location.pathname && returned.rowId === position.rowId) sessionStorage.removeItem(dialogueReturnStorageKey);
       } catch { /* Session storage is optional. */ }
     };
+    forgetSavedPosition.current = forgetPosition;
     const frame = requestAnimationFrame(() => {
       window.scrollBy({ top: row.getBoundingClientRect().top - position.top, behavior: 'instant' });
       window.addEventListener('scroll', forgetPosition, { passive: true, signal: listeners.signal });
-      pinyin.current?.addEventListener('change', forgetPosition, { signal: listeners.signal });
-      spanish.current?.addEventListener('change', forgetPosition, { signal: listeners.signal });
     });
     return () => {
       cancelAnimationFrame(frame);
       listeners.abort();
+      forgetSavedPosition.current = null;
     };
   }, []);
+
+  function updateAids(next: ReadingAids) {
+    currentAids.current = next;
+    setAids(next);
+    forgetSavedPosition.current?.();
+  }
 
   function rememberPosition(event: MouseEvent<HTMLDivElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a.linked-hanzi, a.dialogue-vocabulary-link');
     if (!link || (link.target && link.target !== '_self')) return;
     const row = link.closest<HTMLElement>('li[id], article[id]');
-    if (!row || !pinyin.current || !spanish.current) return;
+    if (!row) return;
     const dialoguePosition: DialoguePosition = {
       rowId: row.id,
       top: row.getBoundingClientRect().top,
-      pinyin: pinyin.current.checked,
-      spanish: spanish.current.checked,
+      pinyin: currentAids.current.pinyin,
+      spanish: currentAids.current.spanish,
     };
     window.history.replaceState({ ...window.history.state, dialoguePosition }, '');
     if (link.classList.contains('dialogue-vocabulary-link')) {
@@ -79,12 +90,22 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
     }
   }
 
-  return <div className="dialogue-reading-aids" ref={reader} onClickCapture={rememberPosition}>
-    <div className="dialogue-reading-controls shell" role="group" aria-label="Ayudas de lectura">
-      <label><input ref={pinyin} name="pinyin" type="checkbox" defaultChecked /> Mostrar pinyin</label>
-      <label><input ref={spanish} name="spanish" type="checkbox" /> Mostrar traducción al español</label>
+  const allAids = aids.pinyin && aids.spanish;
+  return <div className="dialogue-reading-aids" data-pinyin={aids.pinyin} data-spanish={aids.spanish} ref={reader} onClickCapture={rememberPosition}>
+    <div className="dialogue-reading-controls shell" role="region" aria-label="Ayudas para todos los diálogos">
+      <button type="button" className="dialogue-aids-all" aria-label={allAids ? 'Ocultar pinyin y español' : 'Mostrar pinyin y español'} aria-pressed={allAids} onClick={() => updateAids({ pinyin: !allAids, spanish: !allAids })}>
+        <span className="dialogue-aids-label-full">{allAids ? 'Ocultar pinyin y español' : 'Mostrar pinyin y español'}</span>
+        <span className="dialogue-aids-label-short" aria-hidden="true">{allAids ? 'Ocultar' : 'Mostrar'}</span>
+      </button>
+      <div className="dialogue-aids-individual" role="group" aria-label="Ayudas de lectura">
+        <button type="button" aria-pressed={aids.pinyin} onClick={() => updateAids({ ...aids, pinyin: !aids.pinyin })}>Pinyin <span aria-hidden="true">{aids.pinyin ? '✓' : '＋'}</span></button>
+        <button type="button" aria-pressed={aids.spanish} onClick={() => updateAids({ ...aids, spanish: !aids.spanish })}>Español <span aria-hidden="true">{aids.spanish ? '✓' : '＋'}</span></button>
+      </div>
     </div>
-    <p className="dialogue-pinyin-hint shell">Toca una palabra del pinyin para abrir su tarjeta de vocabulario. Pasa el cursor sobre un carácter o mantenlo pulsado para ver su pinyin.</p>
+    <details className="dialogue-reading-help shell">
+      <summary>Cómo consultar palabras</summary>
+      <p className="dialogue-pinyin-hint">Toca una palabra del pinyin para abrir su tarjeta de vocabulario. Pasa el cursor sobre un carácter o mantenlo pulsado para ver su pinyin.</p>
+    </details>
     {children}
     <DialoguePinyinTooltip reader={reader}/>
   </div>;
