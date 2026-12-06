@@ -46,6 +46,69 @@ test('legacy lesson 1 has the same defaults', async ({ page }) => {
   await expect(page.locator('.dialogue-spanish').first()).toBeVisible();
 });
 
+const readingAidChanges = [
+  { button: 'Español', pinyin: true, spanish: true },
+  { button: 'Español', pinyin: true, spanish: false },
+  { button: 'Pinyin', pinyin: false, spanish: false },
+  { button: 'Pinyin', pinyin: true, spanish: false },
+  { button: 'Mostrar pinyin y español', pinyin: true, spanish: true },
+  { button: 'Ocultar pinyin y español', pinyin: false, spanish: false },
+] as const;
+
+for (const target of [
+  { name: 'el turno que se está leyendo', selector: '#turn-DLG-L6-1-12' },
+  { name: 'la frase de práctica que se está leyendo', selector: '.dialogue-text article' },
+]) {
+  test(`cambiar las ayudas conserva ${target.name} bajo la barra`, async ({ page, hasTouch }) => {
+    await page.goto('/study/l6/dialogues');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const row = page.locator(target.selector).first();
+    const chinese = row.locator('.dialogue-turn-text, h3');
+    const controls = page.getByRole('region', { name: 'Ayudas para todos los diálogos', exact: true });
+    await row.scrollIntoViewIfNeeded();
+    await row.evaluate(element => {
+      const toolbar = document.querySelector('.dialogue-reading-controls')!.getBoundingClientRect();
+      window.scrollBy({ top: element.getBoundingClientRect().top - toolbar.bottom - 16, behavior: 'instant' });
+    });
+    await expect(controls).toBeInViewport();
+    await expect(chinese).toBeInViewport();
+    const initialTop = await row.evaluate(element => element.getBoundingClientRect().top);
+
+    for (const change of readingAidChanges) {
+      await test.step(`${change.button}: pinyin ${change.pinyin}, español ${change.spanish}`, async () => {
+        const button = controls.getByRole('button', { name: change.button, exact: true });
+        if (hasTouch) await button.tap();
+        else await button.click();
+        await expect(controls.getByRole('button', { name: 'Pinyin', exact: true })).toHaveAttribute('aria-pressed', String(change.pinyin));
+        await expect(controls.getByRole('button', { name: 'Español', exact: true })).toHaveAttribute('aria-pressed', String(change.spanish));
+        await expect.poll(() => row.evaluate((element, top) =>
+          Math.abs(element.getBoundingClientRect().top - top), initialTop)).toBeLessThanOrEqual(3);
+        await expect(chinese).toBeInViewport();
+        await expect(row.locator('p.dialogue-pinyin')).toBeVisible({ visible: change.pinyin });
+        await expect(row.locator('.dialogue-spanish')).toBeVisible({ visible: change.spanish });
+      });
+    }
+  });
+}
+
+test('cambiar las ayudas al inicio conserva el encabezado y no desplaza la página', async ({ page, hasTouch }) => {
+  await page.goto('/study/l6/dialogues');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const heading = page.getByRole('heading', { level: 1, name: /^对话\s*duìhuà\s*Diálogos$/ });
+  const controls = page.getByRole('region', { name: 'Ayudas para todos los diálogos', exact: true });
+  const initialTop = await heading.evaluate(element => element.getBoundingClientRect().top);
+  for (const change of readingAidChanges) {
+    const button = controls.getByRole('button', { name: change.button, exact: true });
+    if (hasTouch) await button.tap();
+    else await button.click();
+    await expect(controls.getByRole('button', { name: 'Pinyin', exact: true })).toHaveAttribute('aria-pressed', String(change.pinyin));
+    await expect(controls.getByRole('button', { name: 'Español', exact: true })).toHaveAttribute('aria-pressed', String(change.spanish));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(1);
+    expect(await heading.evaluate((element, top) => Math.abs(element.getBoundingClientRect().top - top), initialTop)).toBeLessThanOrEqual(1);
+    await expect(heading).toBeInViewport();
+  }
+});
+
 test('el teclado controla cada ayuda y el botón global sincroniza diálogos y frases', async ({ page, hasTouch }) => {
   test.skip(hasTouch, 'El teclado se comprueba en escritorio.');
   await page.goto('/study/l6/dialogues');

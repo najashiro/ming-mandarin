@@ -16,6 +16,8 @@ const defaultAids: ReadingAids = { pinyin: true, spanish: false };
 
 export function DialogueReadingAids({ children }: { children: ReactNode }) {
   const reader = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const pendingReadingPosition = useRef<{ row: HTMLElement; top: number } | null>(null);
   const [aids, setAids] = useState(defaultAids);
   const currentAids = useRef(defaultAids);
   const forgetSavedPosition = useRef<(() => void) | null>(null);
@@ -65,7 +67,33 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const position = pendingReadingPosition.current;
+    pendingReadingPosition.current = null;
+    if (!position?.row.isConnected) return;
+    // Earlier cards change height too. Keep the card being read in place before paint.
+    const delta = position.row.getBoundingClientRect().top - position.top;
+    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' });
+  }, [aids]);
+
   function updateAids(next: ReadingAids) {
+    pendingReadingPosition.current = null;
+    if (reader.current && controls.current) {
+      const readingTop = controls.current.getBoundingClientRect().bottom;
+      const rows = reader.current.querySelectorAll<HTMLElement>('.dialogue-turn[id], .dialogue-text article[id]');
+      for (const row of rows) {
+        const bounds = row.getBoundingClientRect();
+        if (bounds.bottom > readingTop && bounds.top < window.innerHeight) {
+          pendingReadingPosition.current ??= { row, top: bounds.top };
+          const chinese = row.querySelector<HTMLElement>('.dialogue-turn-text, h2, h3');
+          // Prefer readable Chinese over the trailing edge of the previous card.
+          if (chinese && chinese.getBoundingClientRect().bottom > readingTop) {
+            pendingReadingPosition.current = { row, top: bounds.top };
+            break;
+          }
+        }
+      }
+    }
     currentAids.current = next;
     setAids(next);
     forgetSavedPosition.current?.();
@@ -92,7 +120,7 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
 
   const allAids = aids.pinyin && aids.spanish;
   return <div className="dialogue-reading-aids" data-pinyin={aids.pinyin} data-spanish={aids.spanish} ref={reader} onClickCapture={rememberPosition}>
-    <div className="dialogue-reading-controls shell" role="region" aria-label="Ayudas para todos los diálogos">
+    <div className="dialogue-reading-controls shell" ref={controls} role="region" aria-label="Ayudas para todos los diálogos">
       <button type="button" className="dialogue-aids-all" aria-label={allAids ? 'Ocultar pinyin y español' : 'Mostrar pinyin y español'} aria-pressed={allAids} onClick={() => updateAids({ pinyin: !allAids, spanish: !allAids })}>
         <span className="dialogue-aids-label-full">{allAids ? 'Ocultar pinyin y español' : 'Mostrar pinyin y español'}</span>
         <span className="dialogue-aids-label-short" aria-hidden="true">{allAids ? 'Ocultar' : 'Mostrar'}</span>
