@@ -13,11 +13,24 @@ type DialoguePosition = {
 };
 type ReadingAids = Pick<DialoguePosition, 'pinyin' | 'spanish'>;
 const defaultAids: ReadingAids = { pinyin: true, spanish: false };
+type ReadingPosition = { row: HTMLElement; top: number };
+
+function restoreReadingPosition(position: ReadingPosition, space: HTMLDivElement | null) {
+  if (!position.row.isConnected || !space) return;
+  space.style.height = '0px';
+  const delta = position.row.getBoundingClientRect().top - position.top;
+  const scrollTop = window.scrollY + delta;
+  // Near the end, retain only enough space to avoid clamping when text collapses.
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  space.style.height = `${Math.max(0, Math.ceil(scrollTop - maxScroll))}px`;
+  if (Math.abs(delta) > 0.5) window.scrollTo({ top: scrollTop, behavior: 'instant' });
+}
 
 export function DialogueReadingAids({ children }: { children: ReactNode }) {
   const reader = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
-  const pendingReadingPosition = useRef<{ row: HTMLElement; top: number } | null>(null);
+  const readingSpace = useRef<HTMLDivElement>(null);
+  const pendingReadingPosition = useRef<ReadingPosition | null>(null);
   const [aids, setAids] = useState(defaultAids);
   const currentAids = useRef(defaultAids);
   const forgetSavedPosition = useRef<(() => void) | null>(null);
@@ -57,7 +70,7 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
     };
     forgetSavedPosition.current = forgetPosition;
     const frame = requestAnimationFrame(() => {
-      window.scrollBy({ top: row.getBoundingClientRect().top - position.top, behavior: 'instant' });
+      restoreReadingPosition({ row, top: position.top }, readingSpace.current);
       window.addEventListener('scroll', forgetPosition, { passive: true, signal: listeners.signal });
     });
     return () => {
@@ -70,10 +83,8 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const position = pendingReadingPosition.current;
     pendingReadingPosition.current = null;
-    if (!position?.row.isConnected) return;
     // Earlier cards change height too. Keep the card being read in place before paint.
-    const delta = position.row.getBoundingClientRect().top - position.top;
-    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' });
+    if (position) restoreReadingPosition(position, readingSpace.current);
   }, [aids]);
 
   function updateAids(next: ReadingAids) {
@@ -136,5 +147,6 @@ export function DialogueReadingAids({ children }: { children: ReactNode }) {
     </details>
     {children}
     <DialoguePinyinTooltip reader={reader}/>
+    <div ref={readingSpace} aria-hidden="true" style={{ overflowAnchor: 'none' }}/>
   </div>;
 }

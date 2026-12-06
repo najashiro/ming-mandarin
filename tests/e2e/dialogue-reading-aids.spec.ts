@@ -58,8 +58,11 @@ const readingAidChanges = [
 for (const target of [
   { name: 'el turno que se está leyendo', selector: '#turn-DLG-L6-1-12' },
   { name: 'la frase de práctica que se está leyendo', selector: '.dialogue-text article' },
+  { name: 'la frase de práctica al final en pantalla alta', selector: '.dialogue-text article', viewport: { width: 1440, height: 1000 } },
 ]) {
   test(`cambiar las ayudas conserva ${target.name} bajo la barra`, async ({ page, hasTouch }) => {
+    test.skip(Boolean(target.viewport) && hasTouch, 'El límite inferior se reproduce en escritorio de 1440 × 1000.');
+    if (target.viewport) await page.setViewportSize(target.viewport);
     await page.goto('/study/l6/dialogues');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const row = page.locator(target.selector).first();
@@ -73,6 +76,9 @@ for (const target of [
     await expect(controls).toBeInViewport();
     await expect(chinese).toBeInViewport();
     const initialTop = await row.evaluate(element => element.getBoundingClientRect().top);
+    if (target.viewport) {
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY)).toBeLessThanOrEqual(1);
+    }
 
     for (const change of readingAidChanges) {
       await test.step(`${change.button}: pinyin ${change.pinyin}, español ${change.spanish}`, async () => {
@@ -87,6 +93,17 @@ for (const target of [
         await expect(row.locator('p.dialogue-pinyin')).toBeVisible({ visible: change.pinyin });
         await expect(row.locator('.dialogue-spanish')).toBeVisible({ visible: change.spanish });
       });
+    }
+    if (target.viewport) {
+      await chinese.getByRole('link', { name: /Abrir ficha de/ }).first().click();
+      await expect(page.locator('#hanzi-detail-start')).toBeInViewport();
+      await page.goBack();
+      await expect(page).toHaveURL(url => url.pathname === '/study/l6/dialogues');
+      await expect(controls.getByRole('button', { name: 'Pinyin', exact: true })).toHaveAttribute('aria-pressed', 'false');
+      await expect(controls.getByRole('button', { name: 'Español', exact: true })).toHaveAttribute('aria-pressed', 'false');
+      await expect.poll(() => row.evaluate((element, top) =>
+        Math.abs(element.getBoundingClientRect().top - top), initialTop)).toBeLessThanOrEqual(3);
+      await expect(chinese).toBeInViewport();
     }
   });
 }
