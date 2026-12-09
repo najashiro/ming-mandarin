@@ -21,7 +21,11 @@ test('el icono comparte el enlace directo y la URL abre Reto Mixto', async ({ pa
   await page.goto(directPath);
   await expect(page.locator('.mixed-challenge.setup')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Configura tu sesión' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(page.locator('#arena')).toBeFocused();
+  await expect.poll(() => page.locator('#arena').evaluate(arena => {
+    const targetTop = Number.parseFloat(getComputedStyle(arena).scrollMarginTop) || 0;
+    return Math.abs(arena.getBoundingClientRect().top - targetTop);
+  })).toBeLessThanOrEqual(2);
 });
 
 test('el icono usa la hoja nativa de compartir cuando está disponible', async ({ page }) => {
@@ -36,6 +40,7 @@ test('el icono usa la hoja nativa de compartir cuando está disponible', async (
 });
 
 const games = [
+  { id: 'mercado-frutas', scope: 'l7', name: 'El mercado de frutas de Ming', path: '/fruit-market', screen: '.fruit-market' },
   { id: 'direcciones', scope: 'l6', name: 'Una llamada, mil vueltas', path: '/directions', screen: '.directions-game' },
   { id: 'reto-mixto', scope: 'l3', name: 'Reto Mixto', path: '?game=reto-mixto', screen: '.mixed-challenge.setup' },
   { id: 'vocabulario-mix', scope: 'l3', name: 'Vocabulario Mix', path: '/vocabulary-mix', screen: '.active-vocabulary' },
@@ -101,7 +106,7 @@ test('compartir Reto triple abre el recorrido y conserva la lección', async ({ 
 
 test('todos los juegos visibles tienen compartir, sin desbordes en móvil', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 900 });
-  for (const scope of ['l4', 'l5', 'l6', 'l1-l2-l3-l4-l5-l6']) {
+  for (const scope of ['l4', 'l5', 'l6', 'l7', 'l1-l2-l3-l4-l5-l6-l7']) {
     await page.goto(`/study/${scope}/games`);
     const cards = page.locator('[data-game], [data-workbook-game]');
     await expect(page.getByRole('button', { name: /^Compartir / })).toHaveCount(await cards.count());
@@ -112,7 +117,7 @@ test('todos los juegos visibles tienen compartir, sin desbordes en móvil', asyn
 });
 
 test('los enlaces inválidos o de otra lección muestran el catálogo', async ({ page }) => {
-  for (const [scope, game] of [['l3', 'escondites'], ['l3', 'direcciones'], ['l3', 'cumpleanos'], ['l4', 'conversacion'], ['l6', 'desconocido']]) {
+  for (const [scope, game] of [['l3', 'escondites'], ['l3', 'direcciones'], ['l3', 'cumpleanos'], ['l4', 'conversacion'], ['l6', 'mercado-frutas'], ['l6', 'desconocido']]) {
     await page.goto(`/study/${scope}/games?game=${game}`);
     await expect(page.locator('.arcade-catalog')).toBeVisible();
     await expect(page.locator('#arena')).toBeHidden();
@@ -120,6 +125,9 @@ test('los enlaces inválidos o de otra lección muestran el catálogo', async ({
 });
 
 test('las URLs por identificador también abren los juegos con página propia', async ({ page }) => {
+  await page.goto('/study/l7/games?game=mercado-frutas');
+  await expect(page).toHaveURL('/study/l7/games/fruit-market');
+  await expect(page.locator('.fruit-market')).toBeVisible();
   await page.goto('/study/l6/games?game=direcciones');
   await expect(page).toHaveURL('/study/l6/games/directions');
   await expect(page.locator('.directions-game')).toBeVisible();

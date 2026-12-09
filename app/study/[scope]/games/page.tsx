@@ -14,7 +14,7 @@ export default async function ScopeGamesPage({params,searchParams}:{params:Promi
   const [{scope:rawScope},query] = await Promise.all([params,searchParams]);
   if (!isCurriculumScope(rawScope)) notFound();
   const initialGame = getArcadeGame(rawScope, query.game);
-  if (initialGame?.kind === 'directions' || initialGame?.kind === 'vocabulary' || initialGame?.kind === 'grammar') redirect(getArcadeGamePath(rawScope, initialGame));
+  if (initialGame?.kind === 'directions' || initialGame?.kind === 'vocabulary' || initialGame?.kind === 'grammar' || initialGame?.kind === 'fruit-market') redirect(getArcadeGamePath(rawScope, initialGame));
   const data = getCurriculum(rawScope);
   const activeUnit = query.unit && isHanziUnitId(query.unit) && data.stages.some((unit) => unit.id === query.unit) ? query.unit : undefined;
   const unitCharacters = activeUnit ? data.characters.filter((item) => item.appearsIn.includes(activeUnit)) : data.characters;

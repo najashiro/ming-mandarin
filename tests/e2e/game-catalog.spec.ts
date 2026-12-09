@@ -3,12 +3,25 @@ import { expect, test } from '@playwright/test';
 const fullScope = 'l1-l2-l3-l4-l5-l6-l7';
 const labels = ['Lección 1', 'Lección 2', 'Lección 3', 'Lección 4', 'Lección 5', 'Lección 6', 'Lección 7', 'Repaso general'];
 
+test('el mercado de frutas pertenece a Juegos de la lección 7 y al repaso general', async ({ page }) => {
+  for (const scope of ['l7', fullScope]) {
+    await page.goto(`/study/${scope}/games`);
+    const card = page.locator('[data-game="mercado-frutas"]');
+    await expect(card.getByRole('heading', { name: 'El mercado de frutas de Ming', exact: true })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Jugar', exact: true })).toHaveAttribute('href', `/study/${scope}/games/fruit-market`);
+  }
+  await page.goto('/study/l6/games');
+  await expect(page.locator('[data-game="mercado-frutas"]')).toHaveCount(0);
+  const response = await page.goto('/study/l6/games/fruit-market');
+  expect(response?.status()).toBe(404);
+});
+
 test('el catálogo explica las habilidades y se adapta sin desbordes', async ({ page }, info) => {
   for (const width of info.project.name === 'webkit-iphone' ? [320, 390] : [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/study/${fullScope}/games`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-    await expect(page.locator('.game-grid article h2')).toHaveText(['Reto triple', 'Reto Mixto', 'Vocabulario Mix', '¿Qué hora es?', '¿Dónde se escondió?', 'Una llamada, mil vueltas', 'Práctica gramatical', 'Conversación', 'Hanzi Lab', 'Organiza el cumpleaños']);
+    await expect(page.locator('.game-grid article h2')).toHaveText(['Reto triple', 'Reto Mixto', 'Vocabulario Mix', '¿Qué hora es?', '¿Dónde se escondió?', 'Una llamada, mil vueltas', 'Práctica gramatical', 'El mercado de frutas de Ming', 'Conversación', 'Hanzi Lab', 'Organiza el cumpleaños']);
     await expect(page.locator('.arcade-catalog')).toBeVisible();
     await expect(page.locator('[data-game="escena-viva"], [data-game="historia-detective"]')).toHaveCount(0);
     await expect(page.locator('#arena')).toBeHidden();

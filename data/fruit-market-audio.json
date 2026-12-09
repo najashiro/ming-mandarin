@@ -1,0 +1,973 @@
+{
+  "version": 1,
+  "origin": "Míng editorial game audio; not original textbook recordings.",
+  "language": "zh-CN",
+  "voice": "marin",
+  "model": "gpt-4o-mini-tts",
+  "fruitCount": 9,
+  "pricesFen": [
+    100,
+    150,
+    200,
+    250,
+    300,
+    350,
+    400,
+    450,
+    500,
+    550,
+    600,
+    650,
+    700,
+    750,
+    800,
+    850,
+    900,
+    950,
+    1000,
+    1050,
+    1100,
+    1150,
+    1200,
+    1250,
+    1300,
+    1350,
+    1400
+  ],
+  "totalsFen": [
+    100,
+    125,
+    150,
+    175,
+    200,
+    225,
+    250,
+    275,
+    300,
+    350,
+    400,
+    450,
+    500,
+    525,
+    550,
+    575,
+    600,
+    625,
+    650,
+    675,
+    700,
+    750,
+    800,
+    850,
+    900,
+    950,
+    1000,
+    1050,
+    1100,
+    1150,
+    1200,
+    1250,
+    1300,
+    1400,
+    1500,
+    1600,
+    1700,
+    1750,
+    1800,
+    1900,
+    2000,
+    2250,
+    2500
+  ],
+  "clips": [
+    {
+      "id": "fm-432c37b8e22578",
+      "file": "fm-432c37b8e22578.mp3",
+      "input": "欢迎来到明的水果市场。",
+      "expectedPinyin": "Huānyíng lái dào Míng de shuǐguǒ shìchǎng.",
+      "kind": "welcome"
+    },
+    {
+      "id": "fm-d6cbda22abf47c",
+      "file": "fm-d6cbda22abf47c.mp3",
+      "input": "我要",
+      "expectedPinyin": "wǒ yào",
+      "kind": "word"
+    },
+    {
+      "id": "fm-f0910c6f49daff",
+      "file": "fm-f0910c6f49daff.mp3",
+      "input": "多少钱",
+      "expectedPinyin": "duōshao qián",
+      "kind": "word"
+    },
+    {
+      "id": "fm-f35168d7513b6c",
+      "file": "fm-f35168d7513b6c.mp3",
+      "input": "半斤",
+      "expectedPinyin": "bàn jīn",
+      "kind": "word"
+    },
+    {
+      "id": "fm-22d3a1f4cf95ee",
+      "file": "fm-22d3a1f4cf95ee.mp3",
+      "input": "五斤",
+      "expectedPinyin": "wǔ jīn",
+      "kind": "word"
+    },
+    {
+      "id": "fm-708704e1890f52",
+      "file": "fm-708704e1890f52.mp3",
+      "input": "苹果多少钱一斤？",
+      "expectedPinyin": "píngguǒ duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-2a62f5cc40c9ed",
+      "file": "fm-2a62f5cc40c9ed.mp3",
+      "input": "我要五斤苹果。",
+      "expectedPinyin": "Wǒ yào wǔ jīn píngguǒ.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-3687a3529e0bef",
+      "file": "fm-3687a3529e0bef.mp3",
+      "input": "草莓多少钱一斤？",
+      "expectedPinyin": "cǎoméi duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-6fa97e5a219ec2",
+      "file": "fm-6fa97e5a219ec2.mp3",
+      "input": "我要两斤草莓。",
+      "expectedPinyin": "Wǒ yào liǎng jīn cǎoméi.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-9faa48f56a4d74",
+      "file": "fm-9faa48f56a4d74.mp3",
+      "input": "蓝莓",
+      "expectedPinyin": "lánméi",
+      "kind": "fruit"
+    },
+    {
+      "id": "fm-7153ebf745b70e",
+      "file": "fm-7153ebf745b70e.mp3",
+      "input": "蓝莓多少钱一斤？",
+      "expectedPinyin": "lánméi duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-2524f71d5198ef",
+      "file": "fm-2524f71d5198ef.mp3",
+      "input": "我要一斤蓝莓。",
+      "expectedPinyin": "Wǒ yào yì jīn lánméi.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-257a2d34d8a047",
+      "file": "fm-257a2d34d8a047.mp3",
+      "input": "香蕉多少钱一斤？",
+      "expectedPinyin": "xiāngjiāo duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-707bbed3f8d246",
+      "file": "fm-707bbed3f8d246.mp3",
+      "input": "我要一斤香蕉。",
+      "expectedPinyin": "Wǒ yào yì jīn xiāngjiāo.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-7181818dfacca9",
+      "file": "fm-7181818dfacca9.mp3",
+      "input": "西瓜",
+      "expectedPinyin": "xīguā",
+      "kind": "fruit"
+    },
+    {
+      "id": "fm-85d01733d0480c",
+      "file": "fm-85d01733d0480c.mp3",
+      "input": "西瓜多少钱一斤？",
+      "expectedPinyin": "xīguā duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-c9a785fb191d42",
+      "file": "fm-c9a785fb191d42.mp3",
+      "input": "我要半斤西瓜。",
+      "expectedPinyin": "Wǒ yào bàn jīn xīguā.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-6285c49f82bc7b",
+      "file": "fm-6285c49f82bc7b.mp3",
+      "input": "樱桃多少钱一斤？",
+      "expectedPinyin": "yīngtao duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-e3a3e952a571d6",
+      "file": "fm-e3a3e952a571d6.mp3",
+      "input": "我要半斤樱桃。",
+      "expectedPinyin": "Wǒ yào bàn jīn yīngtao.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-95789cb892ff26",
+      "file": "fm-95789cb892ff26.mp3",
+      "input": "芒果",
+      "expectedPinyin": "mángguǒ",
+      "kind": "fruit"
+    },
+    {
+      "id": "fm-4b2be7ad243291",
+      "file": "fm-4b2be7ad243291.mp3",
+      "input": "芒果多少钱一斤？",
+      "expectedPinyin": "mángguǒ duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-5bedb3f27fe5fc",
+      "file": "fm-5bedb3f27fe5fc.mp3",
+      "input": "我要两斤芒果。",
+      "expectedPinyin": "Wǒ yào liǎng jīn mángguǒ.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-2ea0a311bc5143",
+      "file": "fm-2ea0a311bc5143.mp3",
+      "input": "橙子多少钱一斤？",
+      "expectedPinyin": "chéngzi duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-04ca142c3ff875",
+      "file": "fm-04ca142c3ff875.mp3",
+      "input": "我要一斤橙子。",
+      "expectedPinyin": "Wǒ yào yì jīn chéngzi.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-efa5c1f67dd538",
+      "file": "fm-efa5c1f67dd538.mp3",
+      "input": "葡萄多少钱一斤？",
+      "expectedPinyin": "pútao duōshao qián yì jīn?",
+      "kind": "question"
+    },
+    {
+      "id": "fm-ed69f9273c8281",
+      "file": "fm-ed69f9273c8281.mp3",
+      "input": "我要一斤葡萄。",
+      "expectedPinyin": "Wǒ yào yì jīn pútao.",
+      "kind": "order"
+    },
+    {
+      "id": "fm-49204787811d61",
+      "file": "fm-49204787811d61.mp3",
+      "input": "一块一斤。",
+      "expectedPinyin": "yí kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-d0006a8da5689c",
+      "file": "fm-d0006a8da5689c.mp3",
+      "input": "可以，一块一斤。",
+      "expectedPinyin": "Kěyǐ, yí kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-0cc914e3eee8f8",
+      "file": "fm-0cc914e3eee8f8.mp3",
+      "input": "一块五毛一斤。",
+      "expectedPinyin": "yí kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-836d35f4040231",
+      "file": "fm-836d35f4040231.mp3",
+      "input": "可以，一块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, yí kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-c390351c2daa95",
+      "file": "fm-c390351c2daa95.mp3",
+      "input": "两块一斤。",
+      "expectedPinyin": "liǎng kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-bc47ce6f99a28c",
+      "file": "fm-bc47ce6f99a28c.mp3",
+      "input": "可以，两块一斤。",
+      "expectedPinyin": "Kěyǐ, liǎng kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-9998e1bcb0fb79",
+      "file": "fm-9998e1bcb0fb79.mp3",
+      "input": "两块五毛一斤。",
+      "expectedPinyin": "liǎng kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-3377b9d22800c2",
+      "file": "fm-3377b9d22800c2.mp3",
+      "input": "可以，两块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, liǎng kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-6834efbf6d7c3f",
+      "file": "fm-6834efbf6d7c3f.mp3",
+      "input": "三块一斤。",
+      "expectedPinyin": "sān kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-fef14697654a31",
+      "file": "fm-fef14697654a31.mp3",
+      "input": "可以，三块一斤。",
+      "expectedPinyin": "Kěyǐ, sān kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-c835fc6f8dde32",
+      "file": "fm-c835fc6f8dde32.mp3",
+      "input": "三块五毛一斤。",
+      "expectedPinyin": "sān kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-2069df1df1951f",
+      "file": "fm-2069df1df1951f.mp3",
+      "input": "可以，三块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, sān kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-db6d141583d735",
+      "file": "fm-db6d141583d735.mp3",
+      "input": "四块一斤。",
+      "expectedPinyin": "sì kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-c280786affc055",
+      "file": "fm-c280786affc055.mp3",
+      "input": "可以，四块一斤。",
+      "expectedPinyin": "Kěyǐ, sì kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-84c87b3832f397",
+      "file": "fm-84c87b3832f397.mp3",
+      "input": "四块五毛一斤。",
+      "expectedPinyin": "sì kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-52f58c15ffda3f",
+      "file": "fm-52f58c15ffda3f.mp3",
+      "input": "可以，四块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, sì kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-0df1a107d11005",
+      "file": "fm-0df1a107d11005.mp3",
+      "input": "五块一斤。",
+      "expectedPinyin": "wǔ kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-e7f21694404b61",
+      "file": "fm-e7f21694404b61.mp3",
+      "input": "可以，五块一斤。",
+      "expectedPinyin": "Kěyǐ, wǔ kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-94e802cafb875a",
+      "file": "fm-94e802cafb875a.mp3",
+      "input": "五块五毛一斤。",
+      "expectedPinyin": "wǔ kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-7ed983e2f9acd1",
+      "file": "fm-7ed983e2f9acd1.mp3",
+      "input": "可以，五块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, wǔ kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-b8d54da2bd0e2a",
+      "file": "fm-b8d54da2bd0e2a.mp3",
+      "input": "六块一斤。",
+      "expectedPinyin": "liù kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-87c35f781c23ad",
+      "file": "fm-87c35f781c23ad.mp3",
+      "input": "可以，六块一斤。",
+      "expectedPinyin": "Kěyǐ, liù kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-a1087c4e553660",
+      "file": "fm-a1087c4e553660.mp3",
+      "input": "六块五毛一斤。",
+      "expectedPinyin": "liù kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-765d4e248b01a9",
+      "file": "fm-765d4e248b01a9.mp3",
+      "input": "可以，六块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, liù kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-b452d1c35ee9e1",
+      "file": "fm-b452d1c35ee9e1.mp3",
+      "input": "七块一斤。",
+      "expectedPinyin": "qī kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-4a32bad249b66f",
+      "file": "fm-4a32bad249b66f.mp3",
+      "input": "可以，七块一斤。",
+      "expectedPinyin": "Kěyǐ, qī kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-4c3fe50b78a6c7",
+      "file": "fm-4c3fe50b78a6c7.mp3",
+      "input": "七块五毛一斤。",
+      "expectedPinyin": "qī kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-748167091a1bc9",
+      "file": "fm-748167091a1bc9.mp3",
+      "input": "可以，七块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, qī kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-e98e1e41127ebc",
+      "file": "fm-e98e1e41127ebc.mp3",
+      "input": "八块一斤。",
+      "expectedPinyin": "bā kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-14a42468f4433f",
+      "file": "fm-14a42468f4433f.mp3",
+      "input": "可以，八块一斤。",
+      "expectedPinyin": "Kěyǐ, bā kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-8f4669a25e0372",
+      "file": "fm-8f4669a25e0372.mp3",
+      "input": "八块五毛一斤。",
+      "expectedPinyin": "bā kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-461afbc6d2cad9",
+      "file": "fm-461afbc6d2cad9.mp3",
+      "input": "可以，八块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, bā kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-90df0e3cbdcb37",
+      "file": "fm-90df0e3cbdcb37.mp3",
+      "input": "九块一斤。",
+      "expectedPinyin": "jiǔ kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-a52c0c5ceb14f4",
+      "file": "fm-a52c0c5ceb14f4.mp3",
+      "input": "可以，九块一斤。",
+      "expectedPinyin": "Kěyǐ, jiǔ kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-68da09ee4f4275",
+      "file": "fm-68da09ee4f4275.mp3",
+      "input": "九块五毛一斤。",
+      "expectedPinyin": "jiǔ kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-5da6bb5bb33b98",
+      "file": "fm-5da6bb5bb33b98.mp3",
+      "input": "可以，九块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, jiǔ kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-76e71c15518e47",
+      "file": "fm-76e71c15518e47.mp3",
+      "input": "十块一斤。",
+      "expectedPinyin": "shí kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-04acb026781ac8",
+      "file": "fm-04acb026781ac8.mp3",
+      "input": "可以，十块一斤。",
+      "expectedPinyin": "Kěyǐ, shí kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-f52fab66f4e1f1",
+      "file": "fm-f52fab66f4e1f1.mp3",
+      "input": "十块五毛一斤。",
+      "expectedPinyin": "shí kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-994e1bf6bd4da7",
+      "file": "fm-994e1bf6bd4da7.mp3",
+      "input": "可以，十块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, shí kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-06e7890c4f7d14",
+      "file": "fm-06e7890c4f7d14.mp3",
+      "input": "十一块一斤。",
+      "expectedPinyin": "shíyī kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-a4903ca79effdc",
+      "file": "fm-a4903ca79effdc.mp3",
+      "input": "可以，十一块一斤。",
+      "expectedPinyin": "Kěyǐ, shíyī kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-6cb165085986df",
+      "file": "fm-6cb165085986df.mp3",
+      "input": "十一块五毛一斤。",
+      "expectedPinyin": "shíyī kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-9891980086c650",
+      "file": "fm-9891980086c650.mp3",
+      "input": "可以，十一块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, shíyī kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-70c73c8285fe2b",
+      "file": "fm-70c73c8285fe2b.mp3",
+      "input": "十二块一斤。",
+      "expectedPinyin": "shí'èr kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-9421fa72de6416",
+      "file": "fm-9421fa72de6416.mp3",
+      "input": "可以，十二块一斤。",
+      "expectedPinyin": "Kěyǐ, shí'èr kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-57cd0b4fd2b293",
+      "file": "fm-57cd0b4fd2b293.mp3",
+      "input": "十二块五毛一斤。",
+      "expectedPinyin": "shí'èr kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-435e5820f0ed3f",
+      "file": "fm-435e5820f0ed3f.mp3",
+      "input": "可以，十二块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, shí'èr kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-58f2f340a0f094",
+      "file": "fm-58f2f340a0f094.mp3",
+      "input": "十三块一斤。",
+      "expectedPinyin": "shísān kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-7d6021bcdf5adb",
+      "file": "fm-7d6021bcdf5adb.mp3",
+      "input": "可以，十三块一斤。",
+      "expectedPinyin": "Kěyǐ, shísān kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-d45c808fb1124e",
+      "file": "fm-d45c808fb1124e.mp3",
+      "input": "十三块五毛一斤。",
+      "expectedPinyin": "shísān kuài wǔ máo yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-73d8a2ba43ad5f",
+      "file": "fm-73d8a2ba43ad5f.mp3",
+      "input": "可以，十三块五毛一斤。",
+      "expectedPinyin": "Kěyǐ, shísān kuài wǔ máo yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-dadef9275bf8cd",
+      "file": "fm-dadef9275bf8cd.mp3",
+      "input": "十四块一斤。",
+      "expectedPinyin": "shísì kuài yì jīn.",
+      "kind": "price"
+    },
+    {
+      "id": "fm-3a66fe626e5e7b",
+      "file": "fm-3a66fe626e5e7b.mp3",
+      "input": "可以，十四块一斤。",
+      "expectedPinyin": "Kěyǐ, shísì kuài yì jīn.",
+      "kind": "accepted"
+    },
+    {
+      "id": "fm-0b75f189f5ba2c",
+      "file": "fm-0b75f189f5ba2c.mp3",
+      "input": "一共一块。",
+      "expectedPinyin": "Yígòng yí kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-30ed48567f5314",
+      "file": "fm-30ed48567f5314.mp3",
+      "input": "一共一块二毛五分。",
+      "expectedPinyin": "Yígòng yí kuài èr máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-926fb716032cd5",
+      "file": "fm-926fb716032cd5.mp3",
+      "input": "一共一块五毛。",
+      "expectedPinyin": "Yígòng yí kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-0be9aa9682706a",
+      "file": "fm-0be9aa9682706a.mp3",
+      "input": "一共一块七毛五分。",
+      "expectedPinyin": "Yígòng yí kuài qī máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-439c92230606cf",
+      "file": "fm-439c92230606cf.mp3",
+      "input": "一共两块。",
+      "expectedPinyin": "Yígòng liǎng kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-18c8d941375134",
+      "file": "fm-18c8d941375134.mp3",
+      "input": "一共两块二毛五分。",
+      "expectedPinyin": "Yígòng liǎng kuài èr máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-0667d97e544832",
+      "file": "fm-0667d97e544832.mp3",
+      "input": "一共两块五毛。",
+      "expectedPinyin": "Yígòng liǎng kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-85724fe94e015b",
+      "file": "fm-85724fe94e015b.mp3",
+      "input": "一共两块七毛五分。",
+      "expectedPinyin": "Yígòng liǎng kuài qī máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-9f5245746e43d0",
+      "file": "fm-9f5245746e43d0.mp3",
+      "input": "一共三块。",
+      "expectedPinyin": "Yígòng sān kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-72328ae7c793ea",
+      "file": "fm-72328ae7c793ea.mp3",
+      "input": "一共三块五毛。",
+      "expectedPinyin": "Yígòng sān kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-66c3cf14b77fd4",
+      "file": "fm-66c3cf14b77fd4.mp3",
+      "input": "一共四块。",
+      "expectedPinyin": "Yígòng sì kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-4b49c5baf8f4eb",
+      "file": "fm-4b49c5baf8f4eb.mp3",
+      "input": "一共四块五毛。",
+      "expectedPinyin": "Yígòng sì kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-9ed6ebd70da955",
+      "file": "fm-9ed6ebd70da955.mp3",
+      "input": "一共五块。",
+      "expectedPinyin": "Yígòng wǔ kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-a0b754614706f9",
+      "file": "fm-a0b754614706f9.mp3",
+      "input": "一共五块二毛五分。",
+      "expectedPinyin": "Yígòng wǔ kuài èr máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-4f6600a9d4341e",
+      "file": "fm-4f6600a9d4341e.mp3",
+      "input": "一共五块五毛。",
+      "expectedPinyin": "Yígòng wǔ kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-b6886663be51ef",
+      "file": "fm-b6886663be51ef.mp3",
+      "input": "一共五块七毛五分。",
+      "expectedPinyin": "Yígòng wǔ kuài qī máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-6a95bcc7d9392b",
+      "file": "fm-6a95bcc7d9392b.mp3",
+      "input": "一共六块。",
+      "expectedPinyin": "Yígòng liù kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-d71847a786cee9",
+      "file": "fm-d71847a786cee9.mp3",
+      "input": "一共六块二毛五分。",
+      "expectedPinyin": "Yígòng liù kuài èr máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-47e8b46f81e020",
+      "file": "fm-47e8b46f81e020.mp3",
+      "input": "一共六块五毛。",
+      "expectedPinyin": "Yígòng liù kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-b9006ac0291eb8",
+      "file": "fm-b9006ac0291eb8.mp3",
+      "input": "一共六块七毛五分。",
+      "expectedPinyin": "Yígòng liù kuài qī máo wǔ fēn.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-4bac33845fb6db",
+      "file": "fm-4bac33845fb6db.mp3",
+      "input": "一共七块。",
+      "expectedPinyin": "Yígòng qī kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-494b20ff49ff11",
+      "file": "fm-494b20ff49ff11.mp3",
+      "input": "一共七块五毛。",
+      "expectedPinyin": "Yígòng qī kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-45bc6a1da6a826",
+      "file": "fm-45bc6a1da6a826.mp3",
+      "input": "一共八块。",
+      "expectedPinyin": "Yígòng bā kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-08b7e424fb065e",
+      "file": "fm-08b7e424fb065e.mp3",
+      "input": "一共八块五毛。",
+      "expectedPinyin": "Yígòng bā kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-2118412ddb148e",
+      "file": "fm-2118412ddb148e.mp3",
+      "input": "一共九块。",
+      "expectedPinyin": "Yígòng jiǔ kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-fae6683092d0ef",
+      "file": "fm-fae6683092d0ef.mp3",
+      "input": "一共九块五毛。",
+      "expectedPinyin": "Yígòng jiǔ kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-4c5c889fcd1ad6",
+      "file": "fm-4c5c889fcd1ad6.mp3",
+      "input": "一共十块。",
+      "expectedPinyin": "Yígòng shí kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-556a91a5c5e326",
+      "file": "fm-556a91a5c5e326.mp3",
+      "input": "一共十块五毛。",
+      "expectedPinyin": "Yígòng shí kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-0c5b844b7287d8",
+      "file": "fm-0c5b844b7287d8.mp3",
+      "input": "一共十一块。",
+      "expectedPinyin": "Yígòng shíyī kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-82306ff9fd22ca",
+      "file": "fm-82306ff9fd22ca.mp3",
+      "input": "一共十一块五毛。",
+      "expectedPinyin": "Yígòng shíyī kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-809807f0ababd9",
+      "file": "fm-809807f0ababd9.mp3",
+      "input": "一共十二块。",
+      "expectedPinyin": "Yígòng shí'èr kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-442fe669d002c0",
+      "file": "fm-442fe669d002c0.mp3",
+      "input": "一共十二块五毛。",
+      "expectedPinyin": "Yígòng shí'èr kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-d2a3a392034c07",
+      "file": "fm-d2a3a392034c07.mp3",
+      "input": "一共十三块。",
+      "expectedPinyin": "Yígòng shísān kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-aa3ebd0352e5cc",
+      "file": "fm-aa3ebd0352e5cc.mp3",
+      "input": "一共十四块。",
+      "expectedPinyin": "Yígòng shísì kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-69a584b6c96ae9",
+      "file": "fm-69a584b6c96ae9.mp3",
+      "input": "一共十五块。",
+      "expectedPinyin": "Yígòng shíwǔ kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-dae9b73ecb53dd",
+      "file": "fm-dae9b73ecb53dd.mp3",
+      "input": "一共十六块。",
+      "expectedPinyin": "Yígòng shíliù kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-6a90a3411bca87",
+      "file": "fm-6a90a3411bca87.mp3",
+      "input": "一共十七块。",
+      "expectedPinyin": "Yígòng shíqī kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-70f7b66baa8863",
+      "file": "fm-70f7b66baa8863.mp3",
+      "input": "一共十七块五毛。",
+      "expectedPinyin": "Yígòng shíqī kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-2f6f3802a6955f",
+      "file": "fm-2f6f3802a6955f.mp3",
+      "input": "一共十八块。",
+      "expectedPinyin": "Yígòng shíbā kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-6304df5c9ff1c4",
+      "file": "fm-6304df5c9ff1c4.mp3",
+      "input": "一共十九块。",
+      "expectedPinyin": "Yígòng shíjiǔ kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-77eb93818042c1",
+      "file": "fm-77eb93818042c1.mp3",
+      "input": "一共二十块。",
+      "expectedPinyin": "Yígòng èrshí kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-708c3a7605e6b5",
+      "file": "fm-708c3a7605e6b5.mp3",
+      "input": "一共二十二块五毛。",
+      "expectedPinyin": "Yígòng èrshí'èr kuài wǔ máo.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-0a681995bcc187",
+      "file": "fm-0a681995bcc187.mp3",
+      "input": "一共二十五块。",
+      "expectedPinyin": "Yígòng èrshíwǔ kuài.",
+      "kind": "checkout"
+    },
+    {
+      "id": "fm-e30efb90696be8",
+      "file": "fm-e30efb90696be8.mp3",
+      "input": "一块",
+      "expectedPinyin": "yí kuài",
+      "kind": "amount"
+    },
+    {
+      "id": "fm-2e72f9eacac3ba",
+      "file": "fm-2e72f9eacac3ba.mp3",
+      "input": "一块二毛五分",
+      "expectedPinyin": "yí kuài èr máo wǔ fēn",
+      "kind": "amount"
+    },
+    {
+      "id": "fm-af59a4f7f6d261",
+      "file": "fm-af59a4f7f6d261.mp3",
+      "input": "一块五毛",
+      "expectedPinyin": "yí kuài wǔ máo",
+      "kind": "amount"
+    },
+    {
+      "id": "fm-80fc9940d2ebce",
+      "file": "fm-80fc9940d2ebce.mp3",
+      "input": "一块七毛五分",
+      "expectedPinyin": "yí kuài qī máo wǔ fēn",
+      "kind": "amount"
+    }
+  ]
+}

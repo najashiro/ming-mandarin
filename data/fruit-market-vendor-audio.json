@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "origin": "All four greetings reproduce DLG-L7-1 turn 1, textbook printed page 185 (PDF page 2). Lin reuses L7 practice audio; three new synthetic performances preserve the same text with editorial character prosody. Not original textbook recordings.",
+  "source": { "dialogueId": "DLG-L7-1", "turn": 1, "printedPage": 185, "pdfPage": 2 },
+  "language": "zh-CN",
+  "voice": "marin",
+  "model": "gpt-4o-mini-tts",
+  "clips": [
+    {
+      "id": "fmv-lin-greeting",
+      "vendorId": "lin",
+      "file": "l7-681237b959d8f5c6.mp3",
+      "directory": "mandarin",
+      "reused": true,
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?",
+      "kind": "greeting",
+      "prosody": "Existing patient, polite female vendor greeting; reused unchanged."
+    },
+    {
+      "id": "fmv-mei-greeting-v2",
+      "vendorId": "mei",
+      "file": "fmv-mei-greeting-v2.mp3",
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?",
+      "kind": "greeting",
+      "prosody": "A cheerful, playful adult female vendor, with a smile and lively but natural intonation. Warm and curious, never exaggerated, sung or cartoonish. Both forms of address are 您 nin2 with a clearly audible final n. Keep every Mandarin tone clear and the final me in shenme neutral."
+    },
+    {
+      "id": "fmv-chen-greeting-v2",
+      "vendorId": "chen",
+      "voice": "coral",
+      "file": "fmv-chen-greeting-v2.mp3",
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?",
+      "kind": "greeting",
+      "prosody": "A straightforward adult female vendor: concise, clear and practical, easy for beginners to follow. Confident and polite, never harsh. Pause briefly after 您好. Both forms of address MUST be 您 nin2 with a clearly audible final n. Read exactly: nin2 hao3, nin2 yao4 shen2 me. Do not omit, add or change any syllable."
+    },
+    {
+      "id": "fmv-lan-greeting-v2",
+      "vendorId": "lan",
+      "file": "fmv-lan-greeting-v2.mp3",
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?",
+      "kind": "greeting",
+      "prosody": "A calm adult female vendor with a gentle, unhurried and reassuring delivery. Warm and audible, never whispered or breathy. Both forms of address are 您 nin2 with a clearly audible final n; the final me in shenme is neutral."
+    }
+  ]
+}

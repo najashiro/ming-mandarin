@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { arcadeGames } from '@/data/arcade-games';
+import { arcadeGames, getArcadeGame, getArcadeGamePath, isArcadeGameAvailable } from '@/data/arcade-games';
 import { curriculumScopes, getCurriculum } from '@/seed/curriculum';
 import { cleanChinese, gamesContent, sentenceBlocks, storiesForScope } from '@/data/games-curriculum';
 import { gameEventId, parseGameEventId, retryQueue, sessionOrder } from '@/lib/games-session';
@@ -12,6 +12,17 @@ describe('cinco experiencias curriculares', () => {
   it('conserva los juegos históricos e incorpora direcciones y escondites', () => {
     expect(arcadeGames.map(game => game.id)).toEqual(expect.arrayContaining(['direcciones','reto-mixto','vocabulario-mix','hora','conversacion','hanzi-lab','cumpleanos','escondites']));
     expect(new Set(arcadeGames.map(game => game.id)).size).toBe(arcadeGames.length);
+  });
+  it('ofrece el mercado de frutas solo en los ámbitos que incluyen la lección 7', () => {
+    const market = getArcadeGame('l7', 'mercado-frutas');
+    expect(market?.name).toBe('El mercado de frutas de Ming');
+    expect(market?.cover).toBe('/images/games/covers/fruit-market-3d.png');
+    for (const scope of curriculumScopes) {
+      const hasLesson7 = getCurriculum(scope).definition.lessonIds.includes(7);
+      expect(isArcadeGameAvailable(market!, scope)).toBe(hasLesson7);
+      expect(Boolean(getArcadeGame(scope, 'mercado-frutas'))).toBe(hasLesson7);
+      if (hasLesson7) expect(getArcadeGamePath(scope, market!)).toBe(`/study/${scope}/games/fruit-market`);
+    }
   });
   it('conserva los recursos históricos de Reto Mixto', () => {
     // The word-based engine is covered by behavioral tests in reto-mixto.test.ts.
