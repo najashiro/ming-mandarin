@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
 import { dialogueVocabularySegments } from '@/lib/dialogue-vocabulary';
-import { dialogueReturnPath } from '@/lib/dialogue-return';
+import { vocabularyReturnPath } from '@/lib/vocabulary-return';
 import './dialogue-vocabulary.css';
 
 export function DialogueVocabularyText({ text, pinyin, lesson, returnTo, newTab = false }: {
@@ -11,7 +11,7 @@ export function DialogueVocabularyText({ text, pinyin, lesson, returnTo, newTab 
   returnTo: string;
   newTab?: boolean;
 }) {
-  const destination = dialogueReturnPath(returnTo);
+  const destination = vocabularyReturnPath(returnTo);
   return <span className="pinyin-text" lang="zh-Latn-pinyin">{dialogueVocabularySegments(text, pinyin, lesson).map((segment, index) => {
     if (!segment.word) return <Fragment key={index}>{segment.text}</Fragment>;
     const { word } = segment;

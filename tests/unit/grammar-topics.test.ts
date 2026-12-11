@@ -5,9 +5,24 @@ import { getCurriculum } from '@/seed/curriculum';
 import reference from '@/data/lesson4-study-reference.json';
 import type { CurriculumScope, GrammarPoint } from '@/data/types';
 import { grammarAudio, grammarReading } from '@/lib/grammar-language';
-import { getGrammarTopics, grammarFocusTerms } from '@/lib/grammar-topics';
+import { getGrammarTopics, getGrammarTopicLesson, grammarFocusTerms } from '@/lib/grammar-topics';
 
 describe('grammar study topics', () => {
+  it('selects each topic’s source lesson in individual and combined review scopes', () => {
+    const sourceLessons = new Map<string, number>();
+    for (let lesson = 1; lesson <= 7; lesson++) {
+      const points = getCurriculum(`l${lesson}` as CurriculumScope).grammar.map(point =>
+        reference.grammar.find(reviewed => reviewed.id === point.id) as GrammarPoint | undefined ?? point);
+      for (const point of points) sourceLessons.set(point.id, lesson);
+      for (const topic of getGrammarTopics(points)) expect(getGrammarTopicLesson(topic), topic.id).toBe(lesson);
+    }
+    const review = getGrammarTopics(getCurriculum('l1-l2-l3-l4-l5-l6-l7').grammar);
+    for (const topic of review) expect(getGrammarTopicLesson(topic), topic.id).toBe(sourceLessons.get(topic.sourceId));
+    const derived = review.find(topic => topic.id === 'g-l6-gei')!;
+    expect(derived.sourceId).toBe('g-l6-gen-gei');
+    expect(getGrammarTopicLesson(derived)).toBe(6);
+  });
+
   it('keeps the curriculum intact while separating every L6 model by its target', () => {
     const points = getCurriculum('l6').grammar;
     const original = structuredClone(points);

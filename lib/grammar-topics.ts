@@ -1,4 +1,4 @@
-import type { GrammarPoint } from '@/data/types';
+import type { GrammarPoint, LessonNumber } from '@/data/types';
 import { grammarGuides } from '@/data/grammar-guides';
 
 /** Editorial study views. sourceId always points to an unchanged curriculum ID. */
@@ -144,4 +144,11 @@ export function getGrammarTopics(points: GrammarPoint[]): GrammarStudyTopic[] {
 
 export function getGrammarTopicTitle(topic: GrammarPoint): string {
   return grammarGuides[topic.id]?.title ?? topic.title;
+}
+
+/** Keep vocabulary meanings tied to the source lesson, including review scopes. */
+export function getGrammarTopicLesson(topic: Pick<GrammarStudyTopic, 'sourceId'>): LessonNumber {
+  const match = topic.sourceId.match(/^(?:g-l|GR-L)([1-7])-/);
+  // The original L1 grammar IDs predate the explicit lesson prefix.
+  return match ? Number(match[1]) as LessonNumber : 1;
 }

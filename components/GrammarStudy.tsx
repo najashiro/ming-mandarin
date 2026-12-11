@@ -1,21 +1,27 @@
 'use client';
 
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { GrammarPoint } from '@/data/types';
-import { getGrammarTopics, getGrammarTopicTitle, type GrammarStudyTopic } from '@/lib/grammar-topics';
+import type { GrammarPoint, LessonNumber } from '@/data/types';
+import { getGrammarTopics, getGrammarTopicTitle, getGrammarTopicLesson, type GrammarStudyTopic } from '@/lib/grammar-topics';
 import { grammarGuides } from '@/data/grammar-guides';
 import { grammarAudio, grammarReading, grammarTextSegments } from '@/lib/grammar-language';
 import { LinkedChineseText } from './LinkedChineseText';
 import { BookReference, type BookReferenceData } from './BookReference';
-import { PinyinText } from './PinyinText';
+import { DialogueVocabularyText } from './DialogueVocabularyText';
 import { SpeakButton, stopMandarinAudio } from './SpeakButton';
 import './grammar-cards.css';
 import './grammar-study.css';
 
 type ReadingAids = { pinyin: boolean; spanish: boolean };
 const preferenceKey = 'ming-grammar-reading-aids';
-type TopicSupport = Pick<GrammarStudyTopic, 'focusTerms' | 'readingOverrides'>;
-const TopicSupportContext = createContext<TopicSupport>({ focusTerms: [] });
+type TopicSupport = Pick<GrammarStudyTopic, 'focusTerms' | 'readingOverrides'> & { lesson: LessonNumber };
+const TopicSupportContext = createContext<TopicSupport>({ focusTerms: [], lesson: 1 });
+const bookSupport: TopicSupport = { focusTerms: [], lesson: 4 };
+
+function GrammarVocabularyText({ text, pinyin, returnTo }: { text: string; pinyin: string; returnTo: string }) {
+  const { lesson } = useContext(TopicSupportContext);
+  return <DialogueVocabularyText text={text} pinyin={pinyin} lesson={lesson} returnTo={returnTo}/>;
+}
 
 function topicOverride(text: string, support: TopicSupport) {
   const normalized = text.replace(/[\s，。！？、,.!?：:；;]/g, '');
@@ -43,7 +49,7 @@ function SupportedText({ text, aids, returnTo }: { text: string; aids: ReadingAi
     const reading = topicReading(segment.text, support) ?? segment.reading;
     return reading ? <span className="grammar-inline-reading" key={index}>
       <span><FocusedChineseText text={segment.text} returnTo={returnTo}/></span>
-      {aids.pinyin && <span className="grammar-reading-pinyin"><PinyinText>{reading.pinyin}</PinyinText></span>}
+      {aids.pinyin && <span className="grammar-reading-pinyin"><GrammarVocabularyText text={segment.text} pinyin={reading.pinyin} returnTo={returnTo}/></span>}
       {aids.spanish && <span className="grammar-reading-spanish">{reading.spanish}</span>}
     </span> : <FocusedChineseText key={index} text={segment.text} returnTo={returnTo}/>;
   })}</>;
@@ -65,7 +71,7 @@ function GrammarProse({ text, aids, returnTo, className = '' }: { text: string; 
       <dl>{readings.map(reading => <div className="grammar-rule-term" key={reading.hanzi}>
         <dt lang="zh-CN"><FocusedChineseText text={reading.hanzi} returnTo={returnTo}/></dt>
         <dd>
-          {aids.pinyin && <span className="grammar-reading-pinyin"><PinyinText>{reading.pinyin}</PinyinText></span>}
+          {aids.pinyin && <span className="grammar-reading-pinyin"><GrammarVocabularyText text={reading.hanzi} pinyin={reading.pinyin} returnTo={returnTo}/></span>}
           {aids.spanish && <span className="grammar-reading-spanish">{reading.spanish}</span>}
         </dd>
       </div>)}</dl>
@@ -85,7 +91,7 @@ function GrammarExample({ text, index, aids, returnTo, readingAid }: { text: str
         <p className="grammar-example-hanzi" lang="zh-CN"><FocusedChineseText text={text} returnTo={returnTo}/></p>
         {audio && <SpeakButton text={text} audioSrc={audio} reading={reading?.pinyin} rate={1} compact label={segmentedAudio ? 'Escuchar por partes' : 'Escuchar ejemplo'}/>}
       </div>
-      {aids.pinyin && reading && <p className="grammar-reading-pinyin"><PinyinText>{reading.pinyin}</PinyinText></p>}
+      {aids.pinyin && reading && <p className="grammar-reading-pinyin"><GrammarVocabularyText text={text} pinyin={reading.pinyin} returnTo={returnTo}/></p>}
       {aids.spanish && reading && <p className="grammar-reading-spanish">{reading.spanish}</p>}
       {segmentedAudio && <small className="grammar-audio-note">Audio por palabras.</small>}
     </div>
@@ -101,12 +107,16 @@ function GrammarStudyBlocks({ blocks, aids, returnTo }: { blocks: NonNullable<Gr
         <thead><tr>{block.columns?.map((column, index) => <th scope="col" key={index}><SupportedText text={column} aids={aids} returnTo={returnTo}/></th>)}</tr></thead>
         <tbody>{block.rows?.map((row, index) => {
           const aid = topicOverride(row.join(''), support) ?? block.rowAids?.[index] ?? grammarReading(row.join(''));
+          // Number/time tables also contain numeric labels and Spanish notes.
+          // Match the reading to the Chinese cells, keeping the displayed row intact.
+          const readingText = row.map(cell => cell.replace(/[（(][^）)]*\p{Script=Latin}[^）)]*[）)]/gu, '').replace(/\s+o\s+/g, ' / '))
+            .filter(cell => /\p{Script=Han}/u.test(cell) && !/\p{Script=Latin}/u.test(cell)).join(' ') || row.join('');
           return <Fragment key={index}>
             <tr>{row.map((cell, column) => <td key={column}>{aid?.pinyin
               ? <FocusedChineseText text={cell} returnTo={returnTo}/>
               : <SupportedText text={cell} aids={aids} returnTo={returnTo}/>}</td>)}</tr>
             {((aids.pinyin && aid?.pinyin) || (aids.spanish && aid?.spanish)) && <tr className="grammar-row-aid"><td colSpan={block.columns?.length ?? row.length}>
-              {aids.pinyin && aid?.pinyin && <p className="grammar-reading-pinyin"><PinyinText>{aid.pinyin}</PinyinText></p>}
+              {aids.pinyin && aid?.pinyin && <p className="grammar-reading-pinyin"><GrammarVocabularyText text={readingText} pinyin={aid.pinyin} returnTo={returnTo}/></p>}
               {aids.spanish && aid?.spanish && <p className="grammar-reading-spanish">{aid.spanish}</p>}
             </td></tr>}
           </Fragment>;
@@ -209,7 +219,7 @@ export function GrammarStudy({ points, returnTo = '/study/l5/grammar', bookRefer
         </select>
       </div>
 
-      <TopicSupportContext.Provider value={point}><article className="grammar-study-topic" id={point.id} data-testid="grammar-topic" key={point.id}>
+      <TopicSupportContext.Provider value={{ ...point, lesson: getGrammarTopicLesson(point) }}><article className="grammar-study-topic" id={point.id} data-testid="grammar-topic" key={point.id}>
         <header className="grammar-topic-header">
           <p className="eyebrow">TEMA {topicIndex + 1} DE {topics.length}</p>
           <h2 ref={topicHeading} tabIndex={-1}><FocusedChineseText text={getGrammarTopicTitle(point)} returnTo={topicReturnTo}/></h2>
@@ -250,7 +260,8 @@ export function GrammarStudy({ points, returnTo = '/study/l5/grammar', bookRefer
       </article></TopicSupportContext.Provider>
     </div>
 
-    {bookReference && <BookReference reference={bookReference} showPinyin={aids.pinyin} showSpanish={aids.spanish} returnTo={returnTo}
-      renderChinese={(text, alreadyTranslated) => <SupportedText text={text} aids={alreadyTranslated ? { ...aids, spanish: false } : aids} returnTo={returnTo}/>}/>}
+    {bookReference && <TopicSupportContext.Provider value={bookSupport}><BookReference reference={bookReference} showPinyin={aids.pinyin} showSpanish={aids.spanish} returnTo={`${returnTo}#book-reference-heading`}
+      renderChinese={(text, alreadyTranslated) => <SupportedText text={text} aids={alreadyTranslated ? { ...aids, spanish: false } : aids} returnTo={`${returnTo}#book-reference-heading`}/>}
+      renderPinyin={(text, pinyin) => <GrammarVocabularyText text={text} pinyin={pinyin} returnTo={`${returnTo}#book-reference-heading`}/>}/></TopicSupportContext.Provider>}
   </div>;
 }

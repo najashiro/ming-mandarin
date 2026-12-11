@@ -6,7 +6,7 @@ import type { CurriculumScope } from '@/data/types';
 import { getStudyScopeLabel, studyScopeOptions } from '@/lib/study-options';
 import { getVocabularyCard, getVocabularySet, getVocabularyLesson, searchGlobalVocabulary, searchVocabulary } from '@/lib/vocabulary';
 import { vocabularyStyle, vocabularyStyleId } from '@/lib/vocabulary-style';
-import { dialogueReturnPath } from '@/lib/dialogue-return';
+import { vocabularyReturnPath } from '@/lib/vocabulary-return';
 import { hanziInputClass } from '../Hanzi';
 import { PinyinText } from '../PinyinText';
 import { useVocabularyState } from './useVocabularyState';
@@ -23,7 +23,8 @@ export function ActiveVocabulary({ scope, userId = 'guest', mode = 'catalog', me
   const router = useRouter();
   const { data, ready, saved, update } = useVocabularyState(userId);
   const selectedId = mode === 'catalog' ? params.get('card') : null;
-  const returnTo = mode === 'catalog' ? dialogueReturnPath(params.get('returnTo')) : undefined;
+  const returnTo = mode === 'catalog' ? vocabularyReturnPath(params.get('returnTo')) : undefined;
+  const returnToGrammar = returnTo?.split(/[?#]/)[0].endsWith('/grammar');
   const selectedWord = selectedId ? getVocabularyCard(scope, selectedId) : undefined;
   const query = params.get('q') ?? selectedWord?.hanzi ?? '';
   const favoritesOnly = params.get('favorites') === '1';
@@ -116,7 +117,10 @@ export function ActiveVocabulary({ scope, userId = 'guest', mode = 'catalog', me
       <section className="vocabulary-grid" aria-label="Catálogo">{results.slice((page - 1) * 24, page * 24).map((word, index) => <VocabularyCard key={word.id} imagePriority={index === 0} word={word} scope={scope} route={`${route}#word-${encodeURIComponent(word.id)}`} back={Boolean(faces[word.id])} favorite={data.favorites.includes(word.id)} hideTranslation={false} media={media} onFlip={() => setFaces(previous => ({ ...previous, [word.id]: !previous[word.id] }))} onFavorite={() => update(previous => ({ ...previous, favorites: previous.favorites.includes(word.id) ? previous.favorites.filter(id => id !== word.id) : [...previous.favorites, word.id] }))}/>)}</section>
       {pages > 1 && <nav className="vocabulary-pagination" aria-label="Páginas del catálogo"><button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>Anterior</button><span>{page} / {pages}</span><button type="button" disabled={page === pages} onClick={() => changePage(page + 1)}>Siguiente</button></nav>}
     </>}
-    {returnTo && <Link className="vocabulary-games-back" href={returnTo}>← Volver al diálogo</Link>}
+    {/* A document navigation preserves the topic hash on cached grammar pages. */}
+    {returnTo && (returnToGrammar
+      ? <a className="vocabulary-games-back" href={returnTo}>← Volver a gramática</a>
+      : <Link className="vocabulary-games-back" href={returnTo}>← Volver al diálogo</Link>)}
     <p className="vocabulary-count">Voz generada por IA.</p>
   </div>;
 }
