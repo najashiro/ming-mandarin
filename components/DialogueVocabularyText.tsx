@@ -8,7 +8,7 @@ export function DialogueVocabularyText({ text, pinyin, lesson, returnTo, newTab 
   text: string;
   pinyin: string;
   lesson?: number;
-  returnTo: string;
+  returnTo?: string;
   newTab?: boolean;
 }) {
   const destination = vocabularyReturnPath(returnTo);

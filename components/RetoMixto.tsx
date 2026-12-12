@@ -11,6 +11,7 @@ import { retoMixtoTokenAudio } from '@/lib/reto-mixto-token-audio';
 import { useMandarinAudioPlayer } from '@/lib/use-mandarin-audio-player';
 import { buildRetoMixtoDeck, buildRetoMixtoWritingDeck, insertRetry, isSilentRetoMixtoToken, primaryRetoMixtoHanziTarget, retryQuestion, type RetoMixtoQuestion } from '@/lib/reto-mixto';
 import { trackAnalyticsEvent } from '@/lib/analytics/client';
+import { DialogueVocabularyText } from './DialogueVocabularyText';
 import { PinyinText } from './PinyinText';
 import { RetoMixtoVisual } from './RetoMixtoVisual';
 import { HanziWritingSequence, type WritingSummary } from './hanzi/HanziWritingSequence';
@@ -58,6 +59,18 @@ function modePrompt(mode: RetoMixtoMode) {
   if (mode === 'audio-image') return 'Escucha y elige la imagen correcta.';
   if (mode === 'conversation-response') return 'Elige una respuesta natural.';
   return 'Ordena los bloques para reconstruir la respuesta.';
+}
+
+function EntryPinyin({ entry, scope }: { entry: RetoMixtoEntry; scope: CurriculumScope }) {
+  // Catalog words already have an exact card, including readings with Latin
+  // letters or optional syllables. Sentences use the same word links as dialogues.
+  if (!entry.vocabularyId) return <DialogueVocabularyText text={entry.hanzi} pinyin={entry.pinyin} lesson={entry.lesson} newTab/>;
+  const wordId = encodeURIComponent(entry.vocabularyId);
+  return <a className="dialogue-vocabulary-link" href={`/study/${scope}/vocabulary?card=${wordId}#word-${wordId}`}
+    target="_blank" rel="noopener noreferrer" title={`${entry.hanzi} · ${entry.pinyin}`}
+    aria-label={`${entry.pinyin}: abrir vocabulario de ${entry.hanzi} (pestaña nueva)`}>
+    <PinyinText>{entry.pinyin}</PinyinText>
+  </a>;
 }
 
 export function RetoMixto({ scope, onClose, sessionSkill = 'Imágenes · Sonidos · Palabras' }: Props) {
@@ -267,7 +280,7 @@ export function RetoMixto({ scope, onClose, sessionSkill = 'Imágenes · Sonidos
     <p className="eyebrow">RESULTADO · RETO MIXTO</p><div className="mixed-result-score"><strong>{percentage}%</strong><span>{correctCount} de {attempts.length} respuestas correctas</span></div>
     <div className="mixed-kpis"><span><b>{correctCount}</b>Correctas</span><span><b>{incorrectCount}</b>Incorrectas</span><span><b>{maxStreak}</b>Mejor racha</span></div>
     <section><h3>Resultado por tipo</h3><div className="mixed-breakdown">{breakdown.map(([mode, value]) => <div key={mode}><span>{modeLabels[mode]}</span><b>{value.correct}/{value.total}</b></div>)}</div></section>
-    {incorrectEntries.length > 0 && <section><h3>Para repasar</h3><div className="mixed-review-list">{incorrectEntries.map((entry) => <article key={entry.id}><strong><Hanzi>{entry.hanzi}</Hanzi></strong><span><PinyinText>{entry.pinyin}</PinyinText></span><small><Hanzi>{entry.meaningEs}</Hanzi></small></article>)}</div></section>}
+    {incorrectEntries.length > 0 && <section><h3>Para repasar</h3><div className="mixed-review-list">{incorrectEntries.map((entry) => <article key={entry.id}><strong><Hanzi>{entry.hanzi}</Hanzi></strong><span><EntryPinyin entry={entry} scope={selection}/></span><small><Hanzi>{entry.meaningEs}</Hanzi></small></article>)}</div></section>}
     <div className="arena-actions">{incorrectEntries.length > 0 && <button className="button button-primary" type="button" onClick={reviewErrors}>Revisar errores</button>}<button type="button" onClick={() => start()}>Nueva sesión</button><button type="button" onClick={onClose}>Cerrar</button></div>
   </div>;
 
@@ -319,7 +332,7 @@ export function RetoMixto({ scope, onClose, sessionSkill = 'Imágenes · Sonidos
     {isConversation && currentConversation && <div className="mixed-dialogue" lang="zh-Hans"><span>Míng</span><div className="mixed-dialogue-bubble"><p><Hanzi>{currentConversation.promptHanzi}</Hanzi></p><button className={`mixed-question-audio ${questionAudioActive ? 'playing' : ''}`} disabled={feedback === 'correct'} type="button" onClick={playQuestionAudio} aria-label={`Escuchar pregunta: ${currentConversation.promptHanzi}`} title="Escuchar pregunta"><span aria-hidden="true">{questionAudioActive ? '■' : '🔊'}</span></button></div><strong><Hanzi>你</Hanzi></strong><p>……</p></div>}
     {isConstruction && !currentConversation && <p className="mixed-sentence-cue" lang="es">{currentEntry.meaningEs}</p>}
 
-    {isWriting && !feedback && <HanziWritingSequence key={currentQuestion.id} expected={normalizeChinese(currentEntry.hanzi)} pinyin={currentEntry.pinyin} meaning={currentEntry.meaningEs} onComplete={(correct, summary) => { register(correct, summary); }} />}
+    {isWriting && !feedback && <HanziWritingSequence key={currentQuestion.id} expected={normalizeChinese(currentEntry.hanzi)} pinyin={currentEntry.pinyin} pinyinContent={<EntryPinyin entry={currentEntry} scope={selection}/>} meaning={currentEntry.meaningEs} onComplete={(correct, summary) => { register(correct, summary); }} />}
     {!isWriting && !isConstruction && <div className={isImageAnswer ? 'mixed-image-options' : 'mixed-text-options'}>{options.map((entry, optionIndex) => {
       const answerState = feedback && entry.id === currentEntry.id
         ? 'correct'
@@ -340,14 +353,14 @@ export function RetoMixto({ scope, onClose, sessionSkill = 'Imágenes · Sonidos
       {feedback && <div className={`mixed-feedback answer-card ${feedback}`} ref={feedbackRef}>
         <b className={feedback === 'correct' ? 'mixed-correct-title' : 'mixed-incorrect-title'}>{feedback === 'correct' ? '✓ Correcto' : completedWithHelp ? 'Completado con ayuda · vuelve a practicarlo' : '✕ Revisa esta respuesta'}</b>
         <strong lang="zh-Hans"><Hanzi>{currentEntry.hanzi}</Hanzi></strong>
-        <h3><PinyinText>{currentEntry.pinyin}</PinyinText></h3>
+        <h3><EntryPinyin entry={currentEntry} scope={selection}/></h3>
         <p className="mixed-correction-meaning"><Hanzi>{currentEntry.meaningEs}</Hanzi></p>
         <div className="mixed-correction-actions">
           <button className={`audio-button${answerAudioActive ? ' playing' : ''}`} type="button" onClick={() => playEntryAudio(currentEntry)} aria-label={`Escuchar pronunciación de ${currentEntry.hanzi}`} title={`Escuchar ${currentEntry.hanzi}`}><span aria-hidden="true">🔊</span> {answerAudioActive ? 'Sonando…' : 'Escuchar'}</button>
           {vocabularyHref ? <a href={vocabularyHref} target="_blank" rel="noopener noreferrer">Ver tarjeta ↗</a> : hanziTarget && <a href={hanziGlyphHref(hanziTarget)} target="_blank" rel="noopener noreferrer">Hanzi ↗</a>}
           <button className="button button-primary mixed-continue" type="button" onClick={continueAfterFeedback}>Continuar →</button>
         </div>
-        {usageExample && <div className="mixed-usage-example"><div><span lang="zh-Hans"><Hanzi>{usageExample.hanzi}</Hanzi></span><span aria-hidden="true"> · </span><PinyinText>{usageExample.pinyin}</PinyinText>{usageExample.audioSrc && <button type="button" onClick={() => playAudioSource(usageExample.audioSrc, 'example')} aria-label={`Escuchar ejemplo: ${usageExample.hanzi}`} title="Escuchar ejemplo"><span aria-hidden="true">🔊</span></button>}</div><small><Hanzi>{usageExample.meaningEs}</Hanzi></small></div>}
+        {usageExample && <div className="mixed-usage-example"><div><span lang="zh-Hans"><Hanzi>{usageExample.hanzi}</Hanzi></span><span aria-hidden="true"> · </span><DialogueVocabularyText text={usageExample.hanzi} pinyin={usageExample.pinyin} lesson={currentEntry.lesson} newTab/>{usageExample.audioSrc && <button type="button" onClick={() => playAudioSource(usageExample.audioSrc, 'example')} aria-label={`Escuchar ejemplo: ${usageExample.hanzi}`} title="Escuchar ejemplo"><span aria-hidden="true">🔊</span></button>}</div><small><Hanzi>{usageExample.meaningEs}</Hanzi></small></div>}
         {supportImage && !supportImageAlreadyVisible && <div className="mixed-prompt-image"><RetoMixtoVisual entry={{ ...currentEntry, imageSrc: supportImage }} alt={`Apoyo visual de ${currentEntry.meaningEs}`} /></div>}
       </div>}
     </div>

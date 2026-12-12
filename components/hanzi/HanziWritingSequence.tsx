@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Hanzi } from '@/components/Hanzi';
 import { PinyinText } from '@/components/PinyinText';
 import { recognizeHanzi, type WritingStroke } from '@/lib/hanzi/recognition';
@@ -8,9 +8,9 @@ import { HanziWritingCanvas } from './HanziWritingCanvas';
 import { hanziGlyphHref } from '@/lib/hanzi/navigation';
 
 export type WritingSummary = { expected: string; completedCharacters: number; attempts: number; failedCharacters: string[] };
-type Props = { expected: string; pinyin: string; meaning: string; onComplete: (correct: boolean, summary: WritingSummary) => void; showExpectedLength?: boolean };
+type Props = { expected: string; pinyin: string; pinyinContent?: ReactNode; meaning: string; onComplete: (correct: boolean, summary: WritingSummary) => void; showExpectedLength?: boolean };
 
-export function HanziWritingSequence({ expected, pinyin, meaning, onComplete, showExpectedLength = true }: Props) {
+export function HanziWritingSequence({ expected, pinyin, pinyinContent, meaning, onComplete, showExpectedLength = true }: Props) {
   const characters = [...expected];
   const [index, setIndex] = useState(0);
   const [strokes, setStrokes] = useState<WritingStroke[]>([]);
@@ -83,7 +83,7 @@ export function HanziWritingSequence({ expected, pinyin, meaning, onComplete, sh
     {status === 'incorrect' && <div className="hanzi-writing-correction">
       <b>❌ Revisa este carácter</b>
       <p>Respuesta correcta: <strong><Hanzi>{characters[index]}</Hanzi></strong></p>
-      <p>Palabra o frase: <PinyinText>{pinyin}</PinyinText> · <Hanzi>{meaning}</Hanzi></p>
+      <p>Palabra o frase: {pinyinContent ?? <PinyinText>{pinyin}</PinyinText>} · <Hanzi>{meaning}</Hanzi></p>
       <div>
         <button type="button" onClick={() => { setStrokes([]); setStatus('drawing'); setMessage(''); }}>↻ Intentar nuevamente</button>
         <a href={hanziGlyphHref(characters[index])} target="_blank" rel="noopener noreferrer">Ver Hanzi →</a>
