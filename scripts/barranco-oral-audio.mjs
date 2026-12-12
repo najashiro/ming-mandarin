@@ -34,7 +34,10 @@ const baseInstructions = [
   'Do not read the pinyin guidance as letters.'
 ].join(' ');
 const plans = data.turns.map(turn => {
-  const instructions = baseInstructions + ' Expected pronunciation (guidance only): ' + turn.pinyin;
+  const placeNameRepair = ['barranco-04', 'barranco-05'].includes(turn.id)
+    ? ' Pronunciation repair for this sentence only: articulate the initial place name 叹息桥 very clearly as tàn xī qiáo. 叹 starts with the aspirated Mandarin t sound, never k or h; give tàn a clear fourth-tone fall, xī a high first tone, and qiáo a rising second tone. Keep a short natural boundary after the complete name before continuing. Read only the supplied sentence, never this guidance.'
+    : '';
+  const instructions = baseInstructions + ' Expected pronunciation (guidance only): ' + turn.pinyin + placeNameRepair;
   const hash = sha256(JSON.stringify({ model, voice, input: turn.hanzi, instructions }));
   return { ...turn, instructions, hash, file: path.join(directory, hash + '.mp3'), src: '/audio/barranco-oral/' + hash + '.mp3' };
 });
