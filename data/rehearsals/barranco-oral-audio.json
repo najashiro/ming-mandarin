@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "model": "gpt-4o-mini-tts",
+  "voice": "marin",
+  "textFingerprint": "7fd871223fe8bb6773a65fe7490c6de8a716382e6ab8ab2c8784c962a5fda2a9",
+  "clips": {
+    "barranco-01": {
+      "src": "/audio/barranco-oral/7df33826be0818d729ec542a7e1f71404ef954241b0ee2722de8d3745bf3b317.mp3",
+      "hanzi": "Barranco 是利马的一个区，在 Miraflores 旁边。",
+      "pinyin": "Barranco shì Lìmǎ de yí ge qū, zài Miraflores pángbiān.",
+      "sha256": "dfcd1b542525f7a0177d54b4c8bf5249c40392135260f2866aefa1019cdfb5b0",
+      "durationSeconds": 4.8
+    },
+    "barranco-02": {
+      "src": "/audio/barranco-oral/27f88c1d1b33f32d88bc5e446fe833c96563518ff81adab5f5875e9171060d26.mp3",
+      "hanzi": "这是叹息桥。",
+      "pinyin": "Zhè shì Tànxī Qiáo.",
+      "sha256": "9908b244a603772f92e69f79101583a510b8ae1c0f3d71127adee45625fc0f9d",
+      "durationSeconds": 2.256
+    },
+    "barranco-03": {
+      "src": "/audio/barranco-oral/2dc93ef6ae0a5a3b0e84238bde43ab86164a6233464e1fa77594454e7988d442.mp3",
+      "hanzi": "它在 Barranco。",
+      "pinyin": "Tā zài Barranco.",
+      "sha256": "a65a5112bb8171568cb08064eec9311c527df96b28b79f6e543b3b5c4b2837bb",
+      "durationSeconds": 2.4
+    },
+    "barranco-04": {
+      "src": "/audio/barranco-oral/c0d61821e27d3631d1f148cf10cb69d6653d3cfc7adfd8984bcccfe6fd0f9e9c.mp3",
+      "hanzi": "桥旁边有一个公园。",
+      "pinyin": "Qiáo pángbiān yǒu yí ge gōngyuán.",
+      "sha256": "6e59c2f6123bd7caddd53c3d3f5bd0d3f950bea125627fd87d879d8ad15a1b11",
+      "durationSeconds": 3
+    },
+    "barranco-05": {
+      "src": "/audio/barranco-oral/6e3ce3f0896d99da482550e9a4f660c49c715802822949b090ab5b4b01bb40aa.mp3",
+      "hanzi": "桥下边有一条路。",
+      "pinyin": "Qiáo xiàbian yǒu yì tiáo lù.",
+      "sha256": "67b71e63a547f533aa340ea89db9c12f5c50a3983781b0060af709995bef0ffc",
+      "durationSeconds": 2.952
+    },
+    "barranco-06": {
+      "src": "/audio/barranco-oral/e183db83187fc1eb6f2bfe19e22a74214dc42dc85745bafe4d3b9545a6cf712c.mp3",
+      "hanzi": "路旁边有很多饭馆。",
+      "pinyin": "Lù pángbiān yǒu hěn duō fànguǎn.",
+      "sha256": "b0e8256ce536a292232a49c8b365cdf6a73d6f00f8d6f2c83e41cb452cec3994",
+      "durationSeconds": 3.048
+    }
+  }
+}

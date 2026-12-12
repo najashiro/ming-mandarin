@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "method": "MP3 browser decoding and signal validation; independent transcription where present. Not independent human listening or tone certification.",
+  "textFingerprint": "7fd871223fe8bb6773a65fe7490c6de8a716382e6ab8ab2c8784c962a5fda2a9",
+  "clips": {
+    "barranco-01": {
+      "sha256": "dfcd1b542525f7a0177d54b4c8bf5249c40392135260f2866aefa1019cdfb5b0",
+      "bytes": 76800,
+      "durationSeconds": 4.8,
+      "rms": 0.08798539224899564,
+      "peak": 0.45956411957740784,
+      "activeRatio": 0.6537630208333334,
+      "audible": true,
+      "transcript": "Barranco是利马的一个区，在Miraflores旁边。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": true,
+      "speechContentMatch": true
+    },
+    "barranco-02": {
+      "sha256": "9908b244a603772f92e69f79101583a510b8ae1c0f3d71127adee45625fc0f9d",
+      "bytes": 36096,
+      "durationSeconds": 2.256,
+      "rms": 0.07231842187943907,
+      "peak": 0.3618137836456299,
+      "activeRatio": 0.5977301270685579,
+      "audible": true,
+      "transcript": "这是叹息桥。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": true,
+      "speechContentMatch": true
+    },
+    "barranco-03": {
+      "sha256": "a65a5112bb8171568cb08064eec9311c527df96b28b79f6e543b3b5c4b2837bb",
+      "bytes": 38400,
+      "durationSeconds": 2.4,
+      "rms": 0.06450321294416457,
+      "peak": 0.4052797555923462,
+      "activeRatio": 0.4172048611111111,
+      "audible": true,
+      "transcript": "他在Barranco。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": false,
+      "speechContentMatch": true,
+      "reviewNote": "ASR selected 他 instead of written 它. Both are pronounced tā; the recorded spoken sentence matches. The learner text correctly retains 它 for the bridge."
+    },
+    "barranco-04": {
+      "sha256": "6e59c2f6123bd7caddd53c3d3f5bd0d3f950bea125627fd87d879d8ad15a1b11",
+      "bytes": 48000,
+      "durationSeconds": 3,
+      "rms": 0.08314295055328644,
+      "peak": 0.35821986198425293,
+      "activeRatio": 0.5594236111111112,
+      "audible": true,
+      "transcript": "桥旁边有一个公园。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": true,
+      "speechContentMatch": true
+    },
+    "barranco-05": {
+      "sha256": "67b71e63a547f533aa340ea89db9c12f5c50a3983781b0060af709995bef0ffc",
+      "bytes": 47232,
+      "durationSeconds": 2.952,
+      "rms": 0.0832475738183821,
+      "peak": 0.5565159320831299,
+      "activeRatio": 0.542040706865402,
+      "audible": true,
+      "transcript": "桥下边有一条路。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": true,
+      "speechContentMatch": true
+    },
+    "barranco-06": {
+      "sha256": "b0e8256ce536a292232a49c8b365cdf6a73d6f00f8d6f2c83e41cb452cec3994",
+      "bytes": 48768,
+      "durationSeconds": 3.048,
+      "rms": 0.06751430182051803,
+      "peak": 0.34899666905403137,
+      "activeRatio": 0.5394452646544182,
+      "audible": true,
+      "transcript": "路旁边有很多饭馆。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": true,
+      "speechContentMatch": true
+    }
+  }
+}

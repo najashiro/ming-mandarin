@@ -1,0 +1,57 @@
+{
+  "id": "barranco-oral-basico3-20261212",
+  "slug": "barranco-d98ff19426d15c00f5c21382b830aa30",
+  "title": "Puente de los Suspiros · Examen oral",
+  "speakers": [
+    {
+      "id": "you",
+      "label": "Tu presentación",
+      "hanzi": null,
+      "pinyin": null
+    }
+  ],
+  "turns": [
+    {
+      "id": "barranco-01",
+      "speaker": "you",
+      "hanzi": "Barranco 是利马的一个区，在 Miraflores 旁边。",
+      "pinyin": "Barranco shì Lìmǎ de yí ge qū, zài Miraflores pángbiān.",
+      "spanish": "Barranco es un distrito de Lima y está al lado de Miraflores."
+    },
+    {
+      "id": "barranco-02",
+      "speaker": "you",
+      "hanzi": "这是叹息桥。",
+      "pinyin": "Zhè shì Tànxī Qiáo.",
+      "spanish": "Este es el Puente de los Suspiros."
+    },
+    {
+      "id": "barranco-03",
+      "speaker": "you",
+      "hanzi": "它在 Barranco。",
+      "pinyin": "Tā zài Barranco.",
+      "spanish": "Está en Barranco."
+    },
+    {
+      "id": "barranco-04",
+      "speaker": "you",
+      "hanzi": "桥旁边有一个公园。",
+      "pinyin": "Qiáo pángbiān yǒu yí ge gōngyuán.",
+      "spanish": "Al lado del puente hay un parque."
+    },
+    {
+      "id": "barranco-05",
+      "speaker": "you",
+      "hanzi": "桥下边有一条路。",
+      "pinyin": "Qiáo xiàbian yǒu yì tiáo lù.",
+      "spanish": "Debajo del puente hay un camino."
+    },
+    {
+      "id": "barranco-06",
+      "speaker": "you",
+      "hanzi": "路旁边有很多饭馆。",
+      "pinyin": "Lù pángbiān yǒu hěn duō fànguǎn.",
+      "spanish": "Al lado del camino hay muchos restaurantes."
+    }
+  ]
+}

@@ -4,8 +4,11 @@ import '@/app/dialogue-speakers.css';
 import './oral-rehearsal.css';
 import { SiteShell, LessonHeader } from '@/components/SiteShell';
 import { OralRehearsal } from '@/components/rehearsals/OralRehearsal';
+import { PlaceRehearsal } from '@/components/rehearsals/PlaceRehearsal';
 import dialogue from '@/data/rehearsals/oral-final.json';
 import audioManifest from '@/data/rehearsals/oral-final-audio.json';
+import barranco from '@/data/rehearsals/barranco-oral.json';
+import barrancoAudio from '@/data/rehearsals/barranco-oral-audio.json';
 
 // Unlisted, not authenticated. Never add this dataset to curriculum/search/sitemap exports.
 export const dynamic = 'force-dynamic';
@@ -20,6 +23,18 @@ type AudioEntry = { src: string; hanzi: string; pinyin: string };
 
 export default async function OralRehearsalPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (slug === barranco.slug) {
+    const clips = barrancoAudio.clips as Record<string, AudioEntry>;
+    const turns = barranco.turns.map(turn => {
+      const clip = clips[turn.id];
+      const audioSrc = clip?.hanzi === turn.hanzi && clip.pinyin === turn.pinyin && /^\/audio\/barranco-oral\/[a-f0-9]{64}\.mp3$/.test(clip.src) ? clip.src : undefined;
+      return { ...turn, audioSrc };
+    });
+    return <SiteShell><main>
+      <LessonHeader eyebrow="EXAMEN ORAL · BÁSICO 3" title="Puente de los Suspiros" description="Seis oraciones para practicar tu presentación de Barranco, en el orden que elegiste." />
+      <PlaceRehearsal turns={turns} returnPath={`/ensayo/${slug}`} />
+    </main></SiteShell>;
+  }
   if (slug !== dialogue.slug) notFound();
   const audioByTurn = audioManifest.clips as Record<string, AudioEntry>;
   const turns = dialogue.turns.map(turn => {
