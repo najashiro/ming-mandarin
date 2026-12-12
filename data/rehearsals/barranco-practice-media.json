@@ -1,0 +1,35 @@
+{
+  "fullAudio": {
+    "src": "/audio/barranco-oral/e85e22922a10b86b5e3d2c560386d8245c97f3f119bfc9e4a0152fd27cd8285f.mp3",
+    "durationSeconds": 21.594,
+    "sha256": "e85e22922a10b86b5e3d2c560386d8245c97f3f119bfc9e4a0152fd27cd8285f",
+    "textFingerprint": "dbf269f8c7612581ee13b1d0de5e825416515ca829a66b8a627bf07765478b68",
+    "sourceSentenceIds": [
+      "barranco-02",
+      "barranco-03",
+      "barranco-01",
+      "barranco-04",
+      "barranco-05",
+      "barranco-06"
+    ]
+  },
+  "song": {
+    "src": "/audio/barranco-oral/33e7e37be30aede91647b63dac50b93f98bd9a5dc723b9cbf0f3074bbe4d31b2.mp3",
+    "title": "Barranco · Rap para memorizar",
+    "durationSeconds": 117.333,
+    "sha256": "33e7e37be30aede91647b63dac50b93f98bd9a5dc723b9cbf0f3074bbe4d31b2",
+    "textFingerprint": "dbf269f8c7612581ee13b1d0de5e825416515ca829a66b8a627bf07765478b68",
+    "bpm": 90,
+    "rounds": 3,
+    "sourceSentenceIds": [
+      "barranco-02",
+      "barranco-03",
+      "barranco-01",
+      "barranco-04",
+      "barranco-05",
+      "barranco-06"
+    ],
+    "kind": "original_soft_rap",
+    "origin": "API-generated rhythmic vocals with an original locally synthesized musical arrangement"
+  }
+}

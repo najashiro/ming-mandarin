@@ -9,6 +9,7 @@ import dialogue from '@/data/rehearsals/oral-final.json';
 import audioManifest from '@/data/rehearsals/oral-final-audio.json';
 import barranco from '@/data/rehearsals/barranco-oral.json';
 import barrancoAudio from '@/data/rehearsals/barranco-oral-audio.json';
+import barrancoMedia from '@/data/rehearsals/barranco-practice-media.json';
 
 // Unlisted, not authenticated. Never add this dataset to curriculum/search/sitemap exports.
 export const dynamic = 'force-dynamic';
@@ -20,10 +21,19 @@ export const metadata: Metadata = {
 };
 
 type AudioEntry = { src: string; hanzi: string; pinyin: string };
+type PracticeMedia = {
+  fullAudio: { src: string; textFingerprint: string };
+  song?: { src: string; title: string; durationSeconds?: number; textFingerprint: string };
+};
 
 export default async function OralRehearsalPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (slug === barranco.slug) {
+    const media = barrancoMedia as PracticeMedia;
+    const validMedia = (clip: { src: string; textFingerprint: string }) =>
+      clip.textFingerprint === barrancoAudio.textFingerprint && /^\/audio\/barranco-oral\/[a-f0-9]{64}\.mp3$/.test(clip.src);
+    const fullAudioSrc = validMedia(media.fullAudio) ? media.fullAudio.src : undefined;
+    const song = media.song && validMedia(media.song) ? media.song : undefined;
     const clips = barrancoAudio.clips as Record<string, AudioEntry>;
     const turns = barranco.turns.map(turn => {
       const clip = clips[turn.id];
@@ -32,7 +42,7 @@ export default async function OralRehearsalPage({ params }: { params: Promise<{ 
     });
     return <SiteShell><main>
       <LessonHeader eyebrow="EXAMEN ORAL · BÁSICO 3" title="Puente de los Suspiros" description="Seis oraciones para practicar tu presentación de Barranco, en el orden que elegiste." />
-      <PlaceRehearsal turns={turns} returnPath={`/ensayo/${slug}`} />
+      <PlaceRehearsal turns={turns} returnPath={`/ensayo/${slug}`} fullAudioSrc={fullAudioSrc} song={song} />
     </main></SiteShell>;
   }
   if (slug !== dialogue.slug) notFound();

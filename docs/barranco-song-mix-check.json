@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "method": "Independent final MP3 decode, integrated loudness and true-peak measurement, plus independent ASR of the first full vocal round. Proper-name vocabulary supplied to ASR, but not the expected sentences. No human listening or phonetic certification claimed.",
+  "audio": {
+    "file": "tmp/barranco-song/barranco-rap.mp3",
+    "sha256": "33e7e37be30aede91647b63dac50b93f98bd9a5dc723b9cbf0f3074bbe4d31b2",
+    "durationSeconds": 117.33333333333333,
+    "sampleRate": 44100,
+    "channels": 2,
+    "rms": 0.10678520666476368,
+    "samplePeak": 0.8086832761764526,
+    "samplePeakDbfs": -1.844430762849718,
+    "clippedSamples": 0,
+    "integratedLufs": -16.45,
+    "truePeakDbtp": -1.83,
+    "loudnessRangeLu": 7.5
+  },
+  "checks": {
+    "durationMatches": true,
+    "noClipping": true,
+    "loudnessWithinTarget": true,
+    "truePeakWithinHeadroom": true,
+    "orderedSourceIdsMatch": true,
+    "threePlacementsPerSentence": true,
+    "firstRoundExactTranscript": true
+  },
+  "firstRound": {
+    "startSeconds": 5.3,
+    "endSeconds": 37.3,
+    "sourceSentenceIds": [
+      "barranco-02",
+      "barranco-03",
+      "barranco-01",
+      "barranco-04",
+      "barranco-05",
+      "barranco-06"
+    ],
+    "expectedText": "这是叹息桥。\n叹息桥在 Barranco。\nBarranco 在 Miraflores 南边。\n叹息桥旁边有一个公园。\n叹息桥下边有一条路。\n路旁边有很多饭馆。",
+    "transcriptionModel": "gpt-4o-transcribe",
+    "transcript": "这是叹息桥。叹息桥在Barranco。Barranco在Miraflores南边。叹息桥旁边有一个公园。叹息桥下边有一条路。路旁边有很多饭馆。",
+    "exactTranscript": true
+  }
+}

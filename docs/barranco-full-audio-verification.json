@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "method": "Existing validated clips decoded and concatenated in current JSON order, with 0.45 seconds of silence between clips. MP3 output decoded and each source segment correlated against its matching output position; browser decoding and signal checked. No new speech generated.",
+  "textFingerprint": "dbf269f8c7612581ee13b1d0de5e825416515ca829a66b8a627bf07765478b68",
+  "sampleRate": 24000,
+  "pauseSeconds": 0.45,
+  "expectedDurationSeconds": 21.594,
+  "fullAudio": {
+    "src": "/audio/barranco-oral/e85e22922a10b86b5e3d2c560386d8245c97f3f119bfc9e4a0152fd27cd8285f.mp3",
+    "durationSeconds": 21.594,
+    "sha256": "e85e22922a10b86b5e3d2c560386d8245c97f3f119bfc9e4a0152fd27cd8285f",
+    "textFingerprint": "dbf269f8c7612581ee13b1d0de5e825416515ca829a66b8a627bf07765478b68",
+    "sourceSentenceIds": [
+      "barranco-02",
+      "barranco-03",
+      "barranco-01",
+      "barranco-04",
+      "barranco-05",
+      "barranco-06"
+    ]
+  },
+  "browserSignal": {
+    "durationSeconds": 21.594,
+    "rms": 0.07102027283752156,
+    "peak": 0.6807011365890503
+  },
+  "plan": [
+    {
+      "id": "barranco-02",
+      "hanzi": "这是叹息桥。",
+      "src": "/audio/barranco-oral/27f88c1d1b33f32d88bc5e446fe833c96563518ff81adab5f5875e9171060d26.mp3",
+      "sourceSha256": "9908b244a603772f92e69f79101583a510b8ae1c0f3d71127adee45625fc0f9d",
+      "startSeconds": 0,
+      "durationSeconds": 2.256,
+      "pauseAfterSeconds": 0.45
+    },
+    {
+      "id": "barranco-03",
+      "hanzi": "叹息桥在 Barranco。",
+      "src": "/audio/barranco-oral/4e1a27c292599e0adee22e421b05edf558af71b7025d0667a95167cb271611a2.mp3",
+      "sourceSha256": "aa9d3f3917f32b720a8e44478840b58048346daa0af104d32c8ab77b274c9f15",
+      "startSeconds": 2.706,
+      "durationSeconds": 3.312,
+      "pauseAfterSeconds": 0.45
+    },
+    {
+      "id": "barranco-01",
+      "hanzi": "Barranco 在 Miraflores 南边。",
+      "src": "/audio/barranco-oral/1db0ac9b72dfdcbea574d27a1f11e1b277e80f79962a33fd79698dae2ae7f371.mp3",
+      "sourceSha256": "aac2d15d947cbe2361112dac74b5660fbcec80db950edbffa7495d78bd59775e",
+      "startSeconds": 6.468,
+      "durationSeconds": 3.96,
+      "pauseAfterSeconds": 0.45
+    },
+    {
+      "id": "barranco-04",
+      "hanzi": "叹息桥旁边有一个公园。",
+      "src": "/audio/barranco-oral/5e6bcc32a80920d7e8552053712ef3f6a28922e5b3edd6044231e3881994e76e.mp3",
+      "sourceSha256": "85656f114a265afb44cb760b975d7a3fa33c900080a95119cebef4985b7e2ef0",
+      "startSeconds": 10.878,
+      "durationSeconds": 3.6,
+      "pauseAfterSeconds": 0.45
+    },
+    {
+      "id": "barranco-05",
+      "hanzi": "叹息桥下边有一条路。",
+      "src": "/audio/barranco-oral/647fbde98eca0638735162b880c24ba7599526db27cc7dc92c575f0c3a73ffd4.mp3",
+      "sourceSha256": "e26579aa7211378acc79c89e8c6b1affc579a138cf06eae247c50e4c813d8b68",
+      "startSeconds": 14.928,
+      "durationSeconds": 3.168,
+      "pauseAfterSeconds": 0.45
+    },
+    {
+      "id": "barranco-06",
+      "hanzi": "路旁边有很多饭馆。",
+      "src": "/audio/barranco-oral/e183db83187fc1eb6f2bfe19e22a74214dc42dc85745bafe4d3b9545a6cf712c.mp3",
+      "sourceSha256": "b0e8256ce536a292232a49c8b365cdf6a73d6f00f8d6f2c83e41cb452cec3994",
+      "startSeconds": 18.546,
+      "durationSeconds": 3.048,
+      "pauseAfterSeconds": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "barranco-02",
+      "sourceCorrelation": 0.9999608802283205
+    },
+    {
+      "id": "barranco-03",
+      "sourceCorrelation": 0.9999728988679191
+    },
+    {
+      "id": "barranco-01",
+      "sourceCorrelation": 0.9999792849311134
+    },
+    {
+      "id": "barranco-04",
+      "sourceCorrelation": 0.9999813292526234
+    },
+    {
+      "id": "barranco-05",
+      "sourceCorrelation": 0.9999675825884957
+    },
+    {
+      "id": "barranco-06",
+      "sourceCorrelation": 0.9999899571195937
+    }
+  ]
+}

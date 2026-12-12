@@ -1,0 +1,113 @@
+{
+  "method": "Six API-generated rhythmic vocal clips repeated in their original sentence order in three passes. Original synthesized 90 BPM instrumental arrangement; no third-party music samples. Song uses melodic accompaniment and rhythmic rap vocals, not a replacement for the spoken tone exercises.",
+  "sampleRate": 44100,
+  "durationSeconds": 117.33333333333333,
+  "bpm": 90,
+  "barCount": 44,
+  "song": {
+    "src": "/audio/barranco-oral/33e7e37be30aede91647b63dac50b93f98bd9a5dc723b9cbf0f3074bbe4d31b2.mp3",
+    "title": "Barranco · Rap para memorizar",
+    "durationSeconds": 117.333,
+    "sha256": "33e7e37be30aede91647b63dac50b93f98bd9a5dc723b9cbf0f3074bbe4d31b2",
+    "textFingerprint": "dbf269f8c7612581ee13b1d0de5e825416515ca829a66b8a627bf07765478b68",
+    "bpm": 90,
+    "rounds": 3,
+    "sourceSentenceIds": [
+      "barranco-02",
+      "barranco-03",
+      "barranco-01",
+      "barranco-04",
+      "barranco-05",
+      "barranco-06"
+    ],
+    "kind": "original_soft_rap",
+    "origin": "API-generated rhythmic vocals with an original locally synthesized musical arrangement"
+  },
+  "vocals": [
+    {
+      "index": 1,
+      "sourceId": "barranco-02",
+      "hanzi": "这是叹息桥。",
+      "sourceFile": "vocal-01.mp3",
+      "sourceSha256": "cf522f746d9b19b4c63661cb9c483c31eec191d793f23ae38905db6c1034ed87",
+      "trimmedDurationSeconds": 1.9648,
+      "gain": 1.7431,
+      "startsSeconds": [
+        5.473,
+        42.807,
+        80.14
+      ]
+    },
+    {
+      "index": 2,
+      "sourceId": "barranco-03",
+      "hanzi": "叹息桥在 Barranco。",
+      "sourceFile": "vocal-02.mp3",
+      "sourceSha256": "4292b43c9c0cb1915fd47606a61af67f56815ea2911bd540de9fbed3c5a924b4",
+      "trimmedDurationSeconds": 2.4517,
+      "gain": 1.5382,
+      "startsSeconds": [
+        10.807,
+        48.14,
+        85.473
+      ]
+    },
+    {
+      "index": 3,
+      "sourceId": "barranco-01",
+      "hanzi": "Barranco 在 Miraflores 南边。",
+      "sourceFile": "vocal-03.mp3",
+      "sourceSha256": "d1cb64858bb54f97996ab31e0d61509030957cc6332c5238a8dcb9ebf279b31d",
+      "trimmedDurationSeconds": 4.0544,
+      "gain": 1.5804,
+      "startsSeconds": [
+        16.14,
+        53.473,
+        90.807
+      ]
+    },
+    {
+      "index": 4,
+      "sourceId": "barranco-04",
+      "hanzi": "叹息桥旁边有一个公园。",
+      "sourceFile": "vocal-04.mp3",
+      "sourceSha256": "32695a460fb7bebd44a68895fd36ed0db80d5007efab7283f5aa293ddb11c51e",
+      "trimmedDurationSeconds": 3.0379,
+      "gain": 1.3093,
+      "startsSeconds": [
+        21.473,
+        58.807,
+        96.14
+      ]
+    },
+    {
+      "index": 5,
+      "sourceId": "barranco-05",
+      "hanzi": "叹息桥下边有一条路。",
+      "sourceFile": "vocal-05.mp3",
+      "sourceSha256": "f88e4a8f49c991c2bcef5d465fee3f3df7c66fbceaf77e9183191425c38c609c",
+      "trimmedDurationSeconds": 2.8437,
+      "gain": 1.8034,
+      "startsSeconds": [
+        26.807,
+        64.14,
+        101.473
+      ]
+    },
+    {
+      "index": 6,
+      "sourceId": "barranco-06",
+      "hanzi": "路旁边有很多饭馆。",
+      "sourceFile": "vocal-06.mp3",
+      "sourceSha256": "8290878f68a9a1227fd7c66dcb6305fc44814dcc3e12206c5727b4fd115427ca",
+      "trimmedDurationSeconds": 2.8945,
+      "gain": 1.514,
+      "startsSeconds": [
+        32.14,
+        69.473,
+        106.807
+      ]
+    }
+  ],
+  "preEncodingPeak": 0.5652198791503906
+}
