@@ -1,13 +1,13 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Hanzi } from '@/components/Hanzi';
 import { LinkedChineseText } from '@/components/LinkedChineseText';
 import { PinyinText } from '@/components/PinyinText';
 import { SpeakButton } from '@/components/SpeakButton';
 import './reinforcement.css';
 
-export function PhraseReinforcement({ hanzi, pinyin, translation, linked = false }: { hanzi: string; pinyin?: string; translation?: string; linked?: boolean }) {
+export function PhraseReinforcement({ hanzi, pinyin, pinyinContent, translation, linked = false }: { hanzi: string; pinyin?: string; pinyinContent?: ReactNode; translation?: string; linked?: boolean }) {
   const [showPinyin, setShowPinyin] = useState(false);
   const [showTranslation, setShowTranslation] = useState(false);
   const id = useId();
@@ -17,7 +17,7 @@ export function PhraseReinforcement({ hanzi, pinyin, translation, linked = false
       {pinyin && <button type="button" aria-expanded={showPinyin} aria-controls={`${id}-pinyin`} onClick={() => setShowPinyin(value => !value)}>{showPinyin ? 'Ocultar pinyin' : 'Mostrar pinyin'}</button>}
       {translation && <button type="button" aria-expanded={showTranslation} aria-controls={`${id}-translation`} onClick={() => setShowTranslation(value => !value)}>{showTranslation ? 'Ocultar traducción' : 'Mostrar traducción'}</button>}
     </div>
-    {pinyin && <p id={`${id}-pinyin`} hidden={!showPinyin} className="reinforcement-pinyin workbook-model-pinyin"><PinyinText>{pinyin}</PinyinText></p>}
+    {pinyin && <p id={`${id}-pinyin`} hidden={!showPinyin} className="reinforcement-pinyin workbook-model-pinyin">{pinyinContent ?? <PinyinText>{pinyin}</PinyinText>}</p>}
     {translation && <p id={`${id}-translation`} hidden={!showTranslation} className="reinforcement-translation workbook-model-meaning">{translation}</p>}
   </div>;
 }

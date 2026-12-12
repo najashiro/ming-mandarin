@@ -12,6 +12,7 @@ import { ScopeSelect } from '@/components/ScopeSelect';
 import { Hanzi } from '@/components/Hanzi';
 import { MingIcon } from '@/components/MingIcon';
 import { SpeakButton } from '@/components/SpeakButton';
+import { DialogueVocabularyText } from '@/components/DialogueVocabularyText';
 import { useGameAudio } from '../shared/useGameAudio';
 import { PhraseReinforcement, GameAudioRetry } from '../shared/PhraseReinforcement';
 import './workbook.css';
@@ -257,7 +258,7 @@ function WorkbookRound({ question, result, onCheck, onNext, last, retry, lastOfM
     {answered && <div className={`workbook-feedback ${result ? 'correct' : 'incorrect'}`} ref={feedbackRef} tabIndex={-1} role="status">
       <strong className="workbook-feedback-title">{result ? '¡Bien pensado!' : 'Vamos a entenderlo'}</strong>
       {!result && <p className="workbook-feedback-lead">Esta es la respuesta esperada. La practicarás de nuevo{retry ? ' en otra sesión' : ' al final'}.</p>}
-      <PhraseReinforcement hanzi={model} pinyin={question.pinyin} translation={question.translation}/>
+      <PhraseReinforcement hanzi={model} pinyin={question.pinyin} pinyinContent={question.pinyin ? <DialogueVocabularyText text={model} pinyin={question.pinyin} lesson={question.lesson} newTab/> : undefined} translation={question.translation}/>
       <div className="workbook-explanation"><span>¿Por qué?</span><p><Hanzi>{question.explanation}</Hanzi></p></div>
       <button className="workbook-primary" type="button" onClick={onNext}>{last ? 'Ver mi resultado' : lastOfMode ? 'Completar reto' : 'Continuar'}<MingIcon name="arrow" width="19" height="19"/></button>
     </div>}
