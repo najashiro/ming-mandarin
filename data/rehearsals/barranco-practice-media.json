@@ -31,5 +31,25 @@
     ],
     "kind": "original_soft_rap",
     "origin": "API-generated rhythmic vocals with an original locally synthesized musical arrangement"
+  },
+  "popSong": {
+    "src": "/audio/barranco-oral/5f1e4f7bf4ec169261678d60479fcec1e865ec082f8c2a535e2ac055dab6408c.mp3",
+    "title": "Un paseo por Barranco",
+    "description": "Pop acústico · Voz masculina · 3 vueltas",
+    "durationSeconds": 118,
+    "sha256": "5f1e4f7bf4ec169261678d60479fcec1e865ec082f8c2a535e2ac055dab6408c",
+    "textFingerprint": "dbf269f8c7612581ee13b1d0de5e825416515ca829a66b8a627bf07765478b68",
+    "bpm": 90,
+    "rounds": 3,
+    "sourceSentenceIds": [
+      "barranco-02",
+      "barranco-03",
+      "barranco-01",
+      "barranco-04",
+      "barranco-05",
+      "barranco-06"
+    ],
+    "kind": "acoustic_latin_pop",
+    "origin": "Higgsfield · ElevenLabs Music v2. One male vocal take arranged in three identical passes with an instrumental introduction, interlude and ending."
   }
 }

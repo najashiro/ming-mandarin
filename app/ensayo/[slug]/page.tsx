@@ -21,9 +21,11 @@ export const metadata: Metadata = {
 };
 
 type AudioEntry = { src: string; hanzi: string; pinyin: string };
+type SongMedia = { src: string; title: string; durationSeconds?: number; textFingerprint: string; description?: string };
 type PracticeMedia = {
   fullAudio: { src: string; textFingerprint: string };
-  song?: { src: string; title: string; durationSeconds?: number; textFingerprint: string };
+  song?: SongMedia;
+  popSong?: SongMedia;
 };
 
 export default async function OralRehearsalPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -33,7 +35,9 @@ export default async function OralRehearsalPage({ params }: { params: Promise<{ 
     const validMedia = (clip: { src: string; textFingerprint: string }) =>
       clip.textFingerprint === barrancoAudio.textFingerprint && /^\/audio\/barranco-oral\/[a-f0-9]{64}\.mp3$/.test(clip.src);
     const fullAudioSrc = validMedia(media.fullAudio) ? media.fullAudio.src : undefined;
-    const song = media.song && validMedia(media.song) ? media.song : undefined;
+    const songs = [media.popSong, media.song].filter(
+      (clip): clip is SongMedia => Boolean(clip && validMedia(clip)),
+    );
     const clips = barrancoAudio.clips as Record<string, AudioEntry>;
     const turns = barranco.turns.map(turn => {
       const clip = clips[turn.id];
@@ -42,7 +46,7 @@ export default async function OralRehearsalPage({ params }: { params: Promise<{ 
     });
     return <SiteShell><main>
       <LessonHeader eyebrow="EXAMEN ORAL · BÁSICO 3" title="Puente de los Suspiros" description="Seis oraciones para practicar tu presentación de Barranco, en el orden que elegiste." />
-      <PlaceRehearsal turns={turns} returnPath={`/ensayo/${slug}`} fullAudioSrc={fullAudioSrc} song={song} />
+      <PlaceRehearsal turns={turns} returnPath={`/ensayo/${slug}`} fullAudioSrc={fullAudioSrc} songs={songs} />
     </main></SiteShell>;
   }
   if (slug !== dialogue.slug) notFound();

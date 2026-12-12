@@ -7,9 +7,11 @@ import { claimMandarinAudio, SpeakButton, stopMandarinAudio } from '@/components
 import type { OralTurn } from '@/components/rehearsals/OralRehearsal';
 import './place-rehearsal.css';
 
-type PracticeSong = { src: string; title: string; durationSeconds?: number };
+type PracticeSong = { src: string; title: string; durationSeconds?: number; description?: string };
 
-function SongPractice({ song }: { song: PracticeSong }) {
+function SongPractice({ songs }: { songs: PracticeSong[] }) {
+  const [selectedSrc, setSelectedSrc] = useState('');
+  const song = songs.find(item => item.src === selectedSrc) ?? songs[0];
   const audioRef = useRef<HTMLAudioElement>(null);
   const [loop, setLoop] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -43,7 +45,7 @@ function SongPractice({ song }: { song: PracticeSong }) {
     };
   }, [song.src]);
 
-  return <section className="place-rehearsal-song" aria-labelledby={titleId}>
+  return <section id="cancion" className="place-rehearsal-song" aria-labelledby={titleId}>
     <div className="place-rehearsal-song-heading">
       <div>
         <p className="place-rehearsal-eyebrow">La presentación en canción</p>
@@ -51,8 +53,20 @@ function SongPractice({ song }: { song: PracticeSong }) {
       </div>
       {duration !== undefined && <span className="place-rehearsal-song-duration" aria-label={`Duración: ${duration} segundos`}>{Math.floor(duration / 60)}:{String(duration % 60).padStart(2, '0')}</span>}
     </div>
-    <p className="place-rehearsal-song-title">{song.title}</p>
-    <audio ref={audioRef} src={song.src} controls preload="none" loop={loop} aria-label={`Escuchar canción: ${song.title}`}>
+    {songs.length > 1 ? (
+      <label className="place-rehearsal-version">
+        <span>Versión</span>
+        <select value={song.src} onChange={event => {
+          audioRef.current?.pause();
+          setHasError(false);
+          setSelectedSrc(event.target.value);
+        }}>
+          {songs.map(item => <option key={item.src} value={item.src}>{item.title}</option>)}
+        </select>
+      </label>
+    ) : <p className="place-rehearsal-song-title">{song.title}</p>}
+    {song.description && <p className="place-rehearsal-song-title">{song.description}</p>}
+    <audio key={song.src} ref={audioRef} src={song.src} controls preload="none" loop={loop} aria-label={`Escuchar canción: ${song.title}`}>
       Tu navegador no puede reproducir este audio. Puedes descargar la canción.
     </audio>
     <div className="place-rehearsal-song-actions">
@@ -60,18 +74,18 @@ function SongPractice({ song }: { song: PracticeSong }) {
         <input type="checkbox" checked={loop} onChange={event => setLoop(event.target.checked)} />
         <span>Repetir canción</span>
       </label>
-      <a className="place-rehearsal-download" href={song.src} download>Descargar canción</a>
+      <a className="place-rehearsal-download" href={song.src} download={`${song.title}.mp3`}>Descargar canción</a>
     </div>
     {hasError && <p className="place-rehearsal-song-error" role="status">No se pudo cargar la canción. Vuelve a intentarlo o usa la descarga.</p>}
-    <p className="place-rehearsal-help">Sigue las frases de abajo para cantar. La melodía te ayuda a memorizar; usa la versión hablada para practicar los tonos.</p>
+    <p className="place-rehearsal-help">Sigue las frases de abajo para cantar. La melodía te ayuda a memorizar. Usa la versión hablada para practicar los tonos.</p>
   </section>;
 }
 
-export function PlaceRehearsal({ turns, returnPath, fullAudioSrc, song }: {
+export function PlaceRehearsal({ turns, returnPath, fullAudioSrc, songs = [] }: {
   turns: OralTurn[];
   returnPath: string;
   fullAudioSrc?: string;
-  song?: PracticeSong;
+  songs?: PracticeSong[];
 }) {
   const [showPinyin, setShowPinyin] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
@@ -120,7 +134,7 @@ export function PlaceRehearsal({ turns, returnPath, fullAudioSrc, song }: {
       <p className="place-rehearsal-help">Escucha una frase y repítela en voz alta. Después, oculta los apoyos para practicar de memoria.</p>
     </div>
 
-    {song && <SongPractice song={song} key={song.src} />}
+    {songs.length > 0 && <SongPractice songs={songs} />}
 
     <p className="place-rehearsal-names">Pronuncia <strong>Barranco</strong> y <strong>Miraflores</strong> en español.</p>
 
