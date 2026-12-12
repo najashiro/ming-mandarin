@@ -12,13 +12,6 @@
   ],
   "turns": [
     {
-      "id": "barranco-01",
-      "speaker": "you",
-      "hanzi": "Barranco 是利马的一个区，在 Miraflores 旁边。",
-      "pinyin": "Barranco shì Lìmǎ de yí ge qū, zài Miraflores pángbiān.",
-      "spanish": "Barranco es un distrito de Lima y está al lado de Miraflores."
-    },
-    {
       "id": "barranco-02",
       "speaker": "you",
       "hanzi": "这是叹息桥。",
@@ -31,6 +24,13 @@
       "hanzi": "它在 Barranco。",
       "pinyin": "Tā zài Barranco.",
       "spanish": "Está en Barranco."
+    },
+    {
+      "id": "barranco-01",
+      "speaker": "you",
+      "hanzi": "Barranco 是利马的一个区，在 Miraflores 旁边。",
+      "pinyin": "Barranco shì Lìmǎ de yí ge qū, zài Miraflores pángbiān.",
+      "spanish": "Barranco es un distrito de Lima y está al lado de Miraflores."
     },
     {
       "id": "barranco-04",

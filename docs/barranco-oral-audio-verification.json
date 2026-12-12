@@ -1,21 +1,8 @@
 {
   "schemaVersion": 1,
   "method": "MP3 browser decoding and signal validation; independent transcription where present. Not independent human listening or tone certification.",
-  "textFingerprint": "7fd871223fe8bb6773a65fe7490c6de8a716382e6ab8ab2c8784c962a5fda2a9",
+  "textFingerprint": "255838d7f5377bfe64bf16fc0a6c6c4ae8a3e94263766a18a68a3844e5dc4c62",
   "clips": {
-    "barranco-01": {
-      "sha256": "dfcd1b542525f7a0177d54b4c8bf5249c40392135260f2866aefa1019cdfb5b0",
-      "bytes": 76800,
-      "durationSeconds": 4.8,
-      "rms": 0.08798539224899564,
-      "peak": 0.45956411957740784,
-      "activeRatio": 0.6537630208333334,
-      "audible": true,
-      "transcript": "Barranco是利马的一个区，在Miraflores旁边。",
-      "transcriptionModel": "gpt-4o-transcribe",
-      "exactTranscript": true,
-      "speechContentMatch": true
-    },
     "barranco-02": {
       "sha256": "9908b244a603772f92e69f79101583a510b8ae1c0f3d71127adee45625fc0f9d",
       "bytes": 36096,
@@ -42,6 +29,19 @@
       "exactTranscript": false,
       "speechContentMatch": true,
       "reviewNote": "ASR selected 他 instead of written 它. Both are pronounced tā; the recorded spoken sentence matches. The learner text correctly retains 它 for the bridge."
+    },
+    "barranco-01": {
+      "sha256": "dfcd1b542525f7a0177d54b4c8bf5249c40392135260f2866aefa1019cdfb5b0",
+      "bytes": 76800,
+      "durationSeconds": 4.8,
+      "rms": 0.08798539224899564,
+      "peak": 0.45956411957740784,
+      "activeRatio": 0.6537630208333334,
+      "audible": true,
+      "transcript": "Barranco是利马的一个区，在Miraflores旁边。",
+      "transcriptionModel": "gpt-4o-transcribe",
+      "exactTranscript": true,
+      "speechContentMatch": true
     },
     "barranco-04": {
       "sha256": "6e59c2f6123bd7caddd53c3d3f5bd0d3f950bea125627fd87d879d8ad15a1b11",
