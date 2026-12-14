@@ -138,3 +138,5 @@
 
 .dc-game .dc-alternate { border:0; background:transparent; padding:5px 0; color:#4f594a; font-size:12px; text-underline-offset:3px; text-decoration:underline; }
 @media(max-width:730px) { .dc-paper h1 em { margin-left:.04em; } }
+
+.dc-game .dc-recall { min-height:44px; padding-inline:4px; }

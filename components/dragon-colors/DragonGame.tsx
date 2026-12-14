@@ -50,7 +50,8 @@ export function DragonGame({ scope }: { scope: string }) {
       <Link href={`/study/${scope}/games`} className="dc-brand" aria-label="Míng · Volver a juegos"><span lang="zh-CN">明</span><b>Míng</b><i/>Juegos</Link>
       <button className="dc-sound" disabled={!interactive} onClick={toggleMusic} aria-pressed={music} aria-label={music ? 'Silenciar música' : 'Activar música'}><span aria-hidden="true">♫</span> Música {music ? 'activada' : 'apagada'}</button>
     </header>
-    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu} speak={clips => audio().speakLine(clips)}/> :
+    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu}
+      speak={clips => audio().speakLine(clips)} stopVoice={() => sound.current?.stopVoice()}/> :
       <div className="dc-landing">
         <div className="dc-illustration" role="img" aria-label="Un dragón de jade se alza sobre las casas y montañas de una antigua aldea china"/>
         <section className="dc-paper">

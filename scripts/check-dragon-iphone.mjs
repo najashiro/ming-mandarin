@@ -25,8 +25,13 @@ const legacy = {
   paints: ["#123456", "#234567", "#345678", "#456789", "#56789a", "#6789ab"],
 };
 const key = "ming.dragon-colors.gallery.v1";
-const errors = [],
-  report = { url: url.href, device: "Emulación iPhone 13 · WebKit", levels: [], audio: [], screenshots: [] };
+const colorHint = /(?:红|绿|白|黑|蓝)色|\b(?:rojo|verde|blanco|negro|azul|hóngsè|lǜsè|báisè|hēisè|lánsè)\b/iu;
+const orderClip = /\/(?:order|wrong)-[^/]+\.mp3$/;
+const errors = [];
+const report = {
+  url: url.href, device: "Emulación iPhone 13 · WebKit", levels: [], audio: [], screenshots: [],
+  market: { recalledOrders: 0, recalledCorrections: 0, unaidedChoices: 0, returnsWithoutHints: 0 },
+};
 await mkdir(output, { recursive: true });
 const browser = await webkit.launch();
 const context = await browser.newContext({
@@ -58,6 +63,14 @@ await context.addInitScript(() => {
     );
     return result;
   };
+  const activeSources = new WeakMap();
+  const stop = AudioBufferSourceNode.prototype.stop;
+  AudioBufferSourceNode.prototype.stop = function (...args) {
+    const result = stop.apply(this, args);
+    const entry = activeSources.get(this);
+    if (entry && (!args[0] || args[0] <= this.context.currentTime)) entry.finished = true;
+    return result;
+  };
   const start = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (...args) {
     const result = start.apply(this, args);
@@ -65,12 +78,23 @@ await context.addInitScript(() => {
       const samples = this.buffer.getChannelData(0);
       let peak = 0;
       for (let i = 0; i < samples.length; i += 79) peak = Math.max(peak, Math.abs(samples[i]));
-      probe.voices.push({
+      const startsAt = Math.max(this.context.currentTime, args[0] || 0);
+      const entry = {
+        finished: false,
+        startsAt,
+        endsAt: startsAt + this.buffer.duration,
         path: buffers.get(this.buffer),
         duration: this.buffer.duration,
         peak,
         state: this.context.state,
-      });
+      };
+      probe.voices.push(entry);
+      activeSources.set(this, entry);
+      this.addEventListener(
+        "ended",
+        () => { entry.finished = true; },
+        { once: true },
+      );
     }
     return result;
   };
@@ -102,7 +126,10 @@ const street = page.locator(".dc-street-speech");
 const comic = (root, speaker, mood) =>
   root.locator('.dc-comic[data-speaker="' + speaker + '"][data-mood="' + mood + '"] [lang="zh-CN"]');
 async function capture(name) {
-  await page.screenshot({ path: join(output, name + ".png") });
+  await page.screenshot({
+    path: join(output, name + ".png"),
+    style: "nextjs-portal {display:none!important;}",
+  });
   report.screenshots.push(name + ".png");
 }
 async function checkJoystick() {
@@ -131,14 +158,53 @@ async function checkJoystick() {
     return returned ? Math.hypot(returned.x - rest.x, returned.y - rest.y) : Infinity;
   }).toBeLessThan(1);
 }
-async function voice(file) {
+function voiceCount() {
+  return page.evaluate(() => window.dragonAudioProbe.voices.length);
+}
+function heardSince(since) {
+  return page.evaluate((start) => window.dragonAudioProbe.voices.slice(start), since);
+}
+async function voice(file, since = 0) {
   await page.waitForFunction(
-    (file) =>
-      window.dragonAudioProbe.voices.some(
-        (v) => v.path?.endsWith("/" + file) && v.duration > 0.1 && v.peak > 0.003 && v.state === "running",
-      ),
-    file,
+    ({ file, since }) =>
+      window.dragonAudioProbe.voices
+        .slice(since)
+        .some(
+          (v) => v.path?.endsWith("/" + file) && v.duration > 0.1 && v.peak > 0.003 && v.state === "running",
+        ),
+    { file, since },
   );
+}
+async function memoryChoice(count) {
+  const thought = dialog.getByRole("group", { name: "Pensamiento del aprendiz" });
+  await expect(thought).toBeVisible();
+  await expect(thought).toContainText("老师要什么？");
+  await expect(dialog).not.toContainText(colorHint);
+  await expect(dialog.locator('.dc-market-memory, [data-speaker="master"], [data-speaker="vendor"]')).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Tomar cuenco/ })).toHaveCount(count);
+  await expect(button("Recordar al maestro", dialog)).toBeVisible();
+}
+async function checkMemory({ sentence, clip, count, correction }) {
+  const before = await voiceCount();
+  await button("Recordar al maestro", dialog).tap();
+  const memory = dialog.locator(".dc-market-memory");
+  await expect(memory).toBeVisible();
+  await expect(memory.locator('.dc-comic[data-speaker="master"] [lang="zh-CN"]')).toHaveText(sentence);
+  await expect(dialog.getByRole("group", { name: "Pensamiento del aprendiz" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Tomar cuenco/ })).toHaveCount(0);
+  await voice(clip, before);
+  await capture(correction ? "puesto-recuerdo-correccion" : "puesto-recuerdo-encargo");
+  await button("Volver a los pigmentos", dialog).tap();
+  await memoryChoice(count);
+  await page.waitForFunction(
+    ({ before, clip }) => window.dragonAudioProbe.voices.slice(before)
+      .filter((line) => line.path?.endsWith("/" + clip))
+      .every((line) => line.finished),
+    { before, clip },
+    { timeout: 500 },
+  );
+  if (correction) report.market.recalledCorrections++;
+  else report.market.recalledOrders++;
 }
 function countPigment(canvas, hex) {
   return canvas.evaluate((el, hex) => {
@@ -172,6 +238,7 @@ async function play(level, first) {
   const levelButton = button(new RegExp("^" + stage.label));
   await expect(levelButton).toContainText(stage.count + " colores");
   await levelButton.tap();
+  let instructionFrom = await voiceCount();
   await button(/Entrar en la aldea/).tap();
   await expect(page.locator(".dc-session strong")).toContainText("Dragón " + stage.name);
   await expect(street.locator('[lang="zh-CN"]')).toBeVisible();
@@ -179,7 +246,8 @@ async function play(level, first) {
   let wrong,
     wrongPixels = 0,
     lives = 3,
-    repeatMove = false;
+    repeatMove = false,
+    previousColor;
   const seen = new Set();
   for (let round = 0; round < 6; ) {
     const speech = comic(street, "master", repeatMove ? "annoyed" : "stern");
@@ -189,11 +257,14 @@ async function play(level, first) {
     const word = Object.keys(colors).find((word) => request.includes(word));
     assert(word, "Sin encargo en " + request);
     const [id, hex] = colors[word];
+    const clip = (repeatMove ? "wrong-" : "order-") + id + ".mp3";
     seen.add(id);
     if (!repeatMove) {
+      assert.notEqual(id, previousColor, "Dos zonas seguidas recibieron el mismo encargo");
+      previousColor = id;
       await expect(comic(street, "master", "stern")).toHaveText("请去买" + word + "的。");
-      await voice("order-" + id + ".mp3");
     }
+    await voice(clip, instructionFrom);
     if (round === 0 && !repeatMove) {
       await capture(level + "-maestro");
       if (first) {
@@ -207,24 +278,39 @@ async function play(level, first) {
         await page.waitForFunction((count) => window.dragonAudioProbe.voices.length > count, initialCount);
       }
     }
-    await button(/Caminar al mercado/).tap();
+    const departureFrom = await voiceCount();
+    const utterances = await heardSince(instructionFrom);
+    const lastInstruction = utterances.filter((line) => line.path?.endsWith("/" + clip)).at(-1);
+    await button(/Voy al mercado/).tap();
     await expect(comic(street, "vendor", "welcoming")).toHaveText("您好，您要什么？", { timeout: 15000 });
     await expect(comic(street, "vendor", "welcoming")).toBeVisible({ timeout: 15000 });
-    await voice("fmv-chen-greeting-v2.mp3");
+    const greetingFile = "fmv-chen-greeting-v2.mp3";
+    await voice(greetingFile, departureFrom);
+    const duringTrip = await heardSince(departureFrom);
+    assert(
+      !duringTrip.some((line) => orderClip.test(line.path)),
+      "La partida volvió a decir el color al salir",
+    );
+    const greeting = duringTrip.find((line) => line.path?.endsWith("/" + greetingFile));
+    assert(greeting.startsAt >= lastInstruction.endsAt - 0.08, "El saludo interrumpió al maestro");
     if (first && round === 0 && !repeatMove) {
       // Allow the last steps and the follow camera to settle in the market.
       await page.waitForTimeout(850);
       await expect(comic(street, "vendor", "welcoming")).toBeInViewport({ ratio: 0.96 });
       await capture("calle-vendedora");
     }
+    const openedFrom = await voiceCount();
     await button(/Elegir pigmento/).tap();
-    await expect(dialog.locator("[data-pigment]")).toHaveCount(stage.count);
-    if (first && round === 0 && !repeatMove) {
-      await capture("puesto-vendedora");
-      await button("Escuchar el encargo del maestro", dialog).tap();
-      await expect(comic(dialog, "master", "stern")).toHaveText("请去买" + word + "的。");
-      await button("Escuchar a la vendedora", dialog).tap();
-      await expect(comic(dialog, "vendor", "welcoming")).toBeVisible();
+    await memoryChoice(stage.count);
+    assert(
+      !(await heardSince(openedFrom)).some((line) => orderClip.test(line.path)),
+      "El puesto dio una pista al abrirse",
+    );
+    if (first && round === 0) {
+      if (!repeatMove) await capture("puesto-pensamiento");
+      await checkMemory({ sentence: request, clip, count: stage.count, correction: repeatMove });
+    } else {
+      report.market.unaidedChoices++;
     }
     const fail = first && round === 0 && !repeatMove;
     const bowl = dialog
@@ -235,10 +321,21 @@ async function play(level, first) {
       wrong = Object.values(colors).find(([name]) => name === picked);
       assert(wrong);
     }
+    const returnFrom = await voiceCount();
     await bowl.tap();
     await expect(page.locator('.dc-life [data-lit="true"]')).toHaveCount(lives);
+    await expect(page.locator(".dc-session .dc-small")).toContainText(round + "/6");
     await button(/Caminar al mural/).tap();
-    await button(/Acercarse a pintar/).tap();
+    const paintButton = button(/Acercarse a pintar/);
+    await expect(paintButton).toBeVisible({ timeout: 15000 });
+    await expect(page.locator(".dc-adventure")).not.toContainText(colorHint);
+    await paintButton.tap();
+    await expect(dialog).not.toContainText(colorHint);
+    assert(
+      !(await heardSince(returnFrom)).some((line) => orderClip.test(line.path)),
+      "Se reveló el color antes de pintar",
+    );
+    report.market.returnsWithoutHints++;
     if (repeatMove)
       assert.equal(
         await countPigment(canvas, wrong[1]),
@@ -246,11 +343,13 @@ async function play(level, first) {
         "La pincelada equivocada debe seguir al regresar",
       );
     const before = await countPigment(canvas, fail ? wrong[1] : hex);
+    const brushFrom = await voiceCount();
     await dialog.locator(".dc-stroke").tap();
     if (fail) {
       lives--;
       await expect(comic(dialog, "master", "annoyed")).toHaveText("不是这个。我要" + word + "的。");
-      await voice("wrong-" + id + ".mp3");
+      instructionFrom = brushFrom;
+      await voice("wrong-" + id + ".mp3", brushFrom);
       await expect(dialog.locator('[data-lit="true"]')).toHaveCount(lives);
       wrongPixels = await countPigment(canvas, wrong[1]);
       assert(wrongPixels > before + 50, "Falta el pigmento equivocado en el mural");
@@ -261,7 +360,7 @@ async function play(level, first) {
       continue;
     }
     await expect(comic(dialog, "master", "pleased")).toHaveText("对，很好！");
-    await voice("right.mp3");
+    await voice("right.mp3", brushFrom);
     await expect(dialog.locator('[data-lit="true"]')).toHaveCount(lives);
     assert(
       (await countPigment(canvas, hex)) > before + 6,
@@ -276,6 +375,7 @@ async function play(level, first) {
       repeatMove = false;
     }
     round++;
+    instructionFrom = await voiceCount();
     await button(round === 6 ? "Preparar la última pincelada" : "Siguiente encargo", dialog).tap();
   }
   assert.equal(seen.size, stage.count);
