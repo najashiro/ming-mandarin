@@ -1,0 +1,122 @@
+.dc-comic {
+  --actor-size: 96px;
+  --line-size: clamp(28px, 3vw, 39px);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: min(100%, 570px);
+  padding: 3px 4px 5px 1px;
+  vertical-align: middle;
+  isolation: isolate;
+  color: #263a32;
+}
+.dc-comic[data-length="long"] { --line-size: clamp(23px, 2.45vw, 32px); }
+.dc-comic[data-compact="true"] { --actor-size: 72px; --line-size: 28px; max-width: min(100%, 440px); }
+.dc-comic[data-compact="true"][data-length="long"] { --line-size: 22px; }
+.dc-comic__actor {
+  position: relative;
+  z-index: 1;
+  width: var(--actor-size);
+  flex: 0 0 var(--actor-size);
+  transform-origin: center 93%;
+  filter: drop-shadow(0 2px 0 #f4e9cb) drop-shadow(0 2px 2px #1a2a213f);
+}
+.dc-comic__portrait { display: block; width: 100%; height: auto; overflow: visible; }
+.dc-comic__bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 8px 10px 9px 22px;
+  margin-bottom: 2px;
+  isolation: isolate;
+}
+.dc-comic__outline {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #fff9e9;
+  border: 2px solid #3b4236;
+  border-radius: 29px 38px 33px 25px / 30px 27px 29px 26px;
+  filter: drop-shadow(0 3px 0 #6c694e90) drop-shadow(0 2px 3px #272b1d28);
+  transform-origin: 2% 72%;
+}
+.dc-comic__tail { position: absolute; left: -16px; top: 55%; width: 18px; height: 17px; transform: translateY(-25%); }
+.dc-comic__hanzi {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 2px 0;
+  color: #25372f;
+  font: 650 var(--line-size)/1.36 var(--font-hanzi, "Songti SC"), "Noto Serif CJK SC", "PingFang SC", serif;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.dc-comic__hanzi > span { display: inline-block; max-width: 100%; }
+.dc-comic .dc-comic__replay {
+  position: relative;
+  display: grid;
+  flex: 0 0 44px;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #38554a;
+  cursor: pointer;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+.dc-comic__replay::before {
+  position: absolute;
+  inset: 7px;
+  content: '';
+  background: #e7ead9;
+  border: 1px solid #a6b2a1;
+  border-radius: 50%;
+}
+.dc-comic__replay svg { position: relative; width: 17px; height: 17px; }
+.dc-comic__replay:hover::before { background: #ccddc9; border-color: #829881; }
+.dc-comic__replay:focus-visible { outline: 3px solid #007a8e; outline-offset: 1px; }
+.dc-comic[data-compact="true"] .dc-comic__bubble { min-height: 52px; gap: 2px; padding: 4px 5px 4px 15px; }
+
+@media (max-width: 540px) {
+  .dc-comic { --actor-size: 72px; --line-size: 29px; gap: 5px; }
+  .dc-comic[data-length="long"] { --line-size: 23px; }
+  .dc-comic[data-compact="true"] { --actor-size: 55px; --line-size: 24px; }
+  .dc-comic[data-compact="true"][data-length="long"] { --line-size: 19px; }
+  .dc-comic__bubble { min-height: 52px; gap: 0; padding: 5px 4px 5px 15px; }
+  .dc-comic__tail { width: 16px; left: -14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dc-comic__outline, .dc-comic__hanzi > span { animation: dc-comic-say .34s ease-out both; }
+  .dc-comic__actor { animation: dc-comic-lift .38s ease-out both; }
+  .dc-comic[data-mood="annoyed"] .dc-comic__actor { animation-name: dc-comic-scold; }
+  .dc-comic[data-mood="pleased"] .dc-comic__head { transform-origin: 58px 76px; animation: dc-comic-nod .6s ease-in-out; }
+}
+@keyframes dc-comic-say {
+  0% { transform: translateY(2px) scale(.93); }
+  48% { transform: translateY(-3px) scale(1.025); }
+  100% { transform: none; }
+}
+@keyframes dc-comic-lift {
+  0% { transform: translateY(1px) scale(.985); }
+  48% { transform: translateY(-4px) rotate(-1deg); }
+  100% { transform: none; }
+}
+@keyframes dc-comic-scold {
+  0%, 100% { transform: none; }
+  38% { transform: translateY(-3px) rotate(-4deg); }
+  70% { transform: rotate(2.2deg); }
+}
+@keyframes dc-comic-nod {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(2px) rotate(5deg); }
+}

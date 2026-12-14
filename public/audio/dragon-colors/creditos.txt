@@ -2,7 +2,10 @@ Míng · El ojo del dragón
 
 La música instrumental «Sobre los tejados» es una composición original para este juego, con una melodía pentatónica, una flauta y cuerdas pulsadas sintetizadas.
 
-Cuatro pronunciaciones proceden del vocabulario de la lección 7 de Míng. Las dos grabaciones adicionales se distribuyen bajo las licencias que siguen, también tras su conversión a MP3 y el ajuste de silencios y volumen.
+La vendedora dice 您好，您要什么？, primer turno del diálogo DLG-L7-1 del libro. La voz de práctica de Chen se reutiliza del mercado de frutas de Míng. Los encargos y respuestas del maestro son adaptaciones del juego con palabras y estructuras de las lecciones 1–7. Su voz se sintetizó localmente con Kokoro v1.0 (voz de mandarín zm_yunjian) mediante sherpa-onnx.
+https://huggingface.co/hexgrad/Kokoro-82M
+
+Las pronunciaciones individuales de cuatro colores proceden del vocabulario de la lección 7 de Míng. 蓝色 también aparece en su práctica de escucha. Se conservan los créditos de las dos grabaciones adicionales de la edición original, distribuidas bajo las licencias que siguen, también tras su conversión a MP3 y el ajuste de silencios y volumen.
 
 lapis.mp3 — 蓝色
 «Zh-lan2se4.ogg», de Enchinois. CC BY-SA 3.0.

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { MingIcon } from '@/components/MingIcon';
 import { LEVEL_COUNTS } from './colors';
-import { startRound, type Level, type Round, type Variant } from './game';
+import { STAGE_BY_LEVEL, STAGE_NAMES, startRound, type Level, type Round, type Variant } from './game';
 import { DragonGallery } from './Gallery';
 import { createDragonSound } from './sound';
 import './dragon.css';
@@ -27,8 +27,8 @@ export function DragonGame({ scope }: { scope: string }) {
   function start() {
     const next = startRound(level, last.current);
     last.current = next.mural.variant;
+    audio().unlock();
     audio().setMusic(music);
-    void audio().speak(next.orders[0].audio).catch(() => {});
     setRound(next);
     setSerial(s => s + 1);
   }
@@ -47,7 +47,7 @@ export function DragonGame({ scope }: { scope: string }) {
       <Link href={`/study/${scope}/games`} className="dc-brand" aria-label="Míng · Volver a juegos"><span lang="zh-CN">明</span><b>Míng</b><i/>Juegos</Link>
       <button className="dc-sound" onClick={toggleMusic} aria-pressed={music} aria-label={music ? 'Silenciar música' : 'Activar música'}><span aria-hidden="true">♫</span> Música {music ? 'activada' : 'apagada'}</button>
     </header>
-    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu} speak={url => audio().speak(url)}/> :
+    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu} speak={clips => audio().speakLine(clips)}/> :
       <div className="dc-landing">
         <div className="dc-illustration" role="img" aria-label="Un dragón de jade se alza sobre las casas y montañas de una antigua aldea china"/>
         <section className="dc-paper">
@@ -56,7 +56,7 @@ export function DragonGame({ scope }: { scope: string }) {
           <p className="dc-story">Un dragón duerme en el muro del templo. Escucha al maestro, busca los pigmentos en la aldea y despiértalo con la última pincelada.</p>
           <fieldset className="dc-levels"><legend>Elige la dificultad</legend>
             <div>{(Object.keys(LEVEL_COUNTS) as Level[]).map(key => <button type="button" key={key} aria-pressed={level === key} onClick={() => setLevel(key)}>
-              <strong>{LEVEL_LABELS[key]}</strong><small>{LEVEL_COUNTS[key]} colores</small>
+              <strong>{LEVEL_LABELS[key]}</strong><span>{STAGE_NAMES[STAGE_BY_LEVEL[key]]}</span><small>{LEVEL_COUNTS[key]} colores</small>
             </button>)}</div>
           </fieldset>
           <button className="dc-primary dc-enter" onClick={start}>Entrar en la aldea <MingIcon name="arrow"/></button>

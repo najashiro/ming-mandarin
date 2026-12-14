@@ -1,8 +1,10 @@
 import * as THREE from "three";
-import { type Art, group, house, lantern, painter, palette, roof } from "./world-models";
+import { type Art, group, house, lantern, palette, roof } from "./world-models";
 
 export const muralX = -4.5,
   marketX = 5.8;
+export const teacherLocation = new THREE.Vector3(muralX - 3.31, 0, 0.53);
+export const vendorLocation = new THREE.Vector3(marketX + 0.79, 0.04, -1.97);
 export const spawn = { x: muralX, z: 1.8 };
 const wallZ = -0.93;
 export const muralPosition = new THREE.Vector3(muralX, 2.05, wallZ + 0.29);
@@ -11,7 +13,7 @@ export const obstacles = [
   { x: marketX, z: -2.5, w: 4.7, d: 2.6 },
   { x: -12.0, z: -4.2, w: 4.6, d: 4.35 },
   { x: 12.4, z: -3.5, w: 4.5, d: 4.1 },
-  { x: -8.59, z: -0.2, w: 0.76, d: 0.95 },
+  { x: teacherLocation.x, z: teacherLocation.z + 0.1, w: 0.8, d: 0.96 },
   { x: 1.1, z: -6.25, w: 1.2, d: 1.2 },
 ];
 function randomSource(initial: number) {
@@ -91,14 +93,19 @@ function market(a: Art, base: THREE.Object3D) {
   a.box(g, "#764b35", 0, 0.85, 0.96, 4.24, 0.2, 0.85);
   a.box(g, "#ad784f", 0, 0.41, 1.02, 4.05, 0.72, 0.55);
   for (const i of [-1.5, -0.5, 0.5, 1.5]) a.box(g, "#805437", i, 0.41, 1.31, 0.08, 0.75, 0.06);
-  a.box(g, "#283f42", 0, 2.4, 1.14, 4, 0.12, 0.12);
+  a.box(g, "#283f42", 0, 2.56, 1.14, 4, 0.12, 0.12);
+  // Indigo shop curtain behind the merchant separates her silhouette from the houses.
+  a.box(g, "#4a5e58", 0, 1.54, -0.84, 3.91, 1.78, 0.05);
+  for (const side of [-1, 1]) {
+    a.box(g, "#756d50", side * 1.79, 1.54, -0.8, 0.072, 1.74, 0.025);
+  }
   const pigments = ["#bb493c", "#236d59", "#e2d5ab", "#303e43", "#cc9d48", "#67899d"];
   for (let i = 0; i < 6; i++) {
     const px = (i - 2.5) * 0.62;
     a.cone(g, "#7c5744", px, 1.03, 1.05, 0.22, 0.155, 0.2);
     a.cone(g, "#c49f71", px, 1.145, 1.05, 0.22, 0.22, 0.035);
     a.oval(g, pigments[i], px, 1.173, 1.05, 0.192, 0.076, 0.192);
-    a.box(g, i % 2 ? "#d0ae70" : "#aa553f", px, 2.3, 1.26, 0.6, 0.34, 0.045);
+    a.box(g, i % 2 ? "#d0ae70" : "#aa553f", px, 2.47, 1.26, 0.6, 0.2, 0.045);
   }
   for (const s of [-1, 1]) lantern(a, g, s * 2.03, 2.19, 1.32, 0.3);
   for (let i = 0; i < 4; i++) {
@@ -122,17 +129,17 @@ function muralHouse(a: Art, base: THREE.Object3D) {
   for (const s of [-1, 1]) lantern(a, g, s * 3.57, 3.45, 2.28, 0.35);
   a.box(g, "#bfb39a", 0, 0.125, 2.1, 7.35, 0.25, 0.75);
   a.box(g, "#a69984", 0, 0.07, 2.57, 7.65, 0.14, 0.32);
-  const elder = painter(a, true);
-  elder.figure.position.set(-3.98, 0.42, 2.83);
-  elder.figure.rotation.y = 0.3;
-  g.add(elder.figure);
-  a.box(g, "#78583b", -3.98, 0.44, 2.82, 0.68, 0.11, 0.61);
-  for (const dx of [-0.23, 0.23])
-    for (const dz of [-0.2, 0.2]) a.box(g, palette.beam, -3.98 + dx, 0.22, 2.82 + dz, 0.078, 0.44, 0.08);
-  // Water pot and rolled paper beside the teacher.
-  a.cone(g, "#637863", -3.44, 0.21, 2.95, 0.16, 0.22, 0.35);
-  a.bar(g, "#8c6940", [-3.47, 0.25, 2.93], [-3.52, 0.78, 2.96], 0.021);
-  a.bar(g, "#8c6940", [-3.4, 0.25, 2.95], [-3.33, 0.69, 3.02], 0.023);
+  const chair = group(base, teacherLocation.x, 0, teacherLocation.z);
+  chair.rotation.y = 0.2;
+  a.box(chair, "#78583b", 0, 0.44, 0, 0.73, 0.11, 0.65);
+  for (const dx of [-0.27, 0.27])
+    for (const dz of [-0.24, 0.24]) {
+      a.box(chair, palette.beam, dx, 0.22, dz, 0.086, 0.44, 0.086);
+    }
+  // Water pot and brushes within reach of the master's left hand.
+  a.cone(chair, "#637863", -0.56, 0.19, 0.05, 0.14, 0.19, 0.34);
+  a.bar(chair, "#8c6940", [-0.59, 0.25, 0.05], [-0.66, 0.71, 0.03], 0.021);
+  a.bar(chair, "#8c6940", [-0.54, 0.25, 0.05], [-0.48, 0.65, 0.06], 0.023);
 }
 function courtyard(a: Art, base: THREE.Object3D) {
   const rnd = randomSource(2026);

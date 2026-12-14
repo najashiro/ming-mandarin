@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { paintBackdrop, paintWallDragon, type MuralState } from "./mural-art";
+import { paintBackdrop, paintWallDragon, muralTarget, type MuralState } from "./mural-art";
 
-export { drawMural, MURAL_TARGETS } from "./mural-art";
-export type { MuralState, DragonVariant } from "./mural-art";
+export { drawMural, muralTarget, MURAL_TARGETS } from "./mural-art";
+export type { MuralState, DragonVariant, DragonStage } from "./mural-art";
 
 function surface() {
   const canvas = document.createElement("canvas");
@@ -62,6 +62,7 @@ export function createDragonMural() {
   let current: MuralState | null = null;
   let flightStart: number | null = null;
   let completedFlight = false;
+  const eyePosition = new THREE.Vector2();
   function flatten() {
     vertices.copyArray(original); vertices.needsUpdate = true;
     dragon.position.set(0, 0, 0.018); dragon.rotation.set(0, 0, 0);
@@ -72,7 +73,11 @@ export function createDragonMural() {
     if (!current || current.variant !== state.variant) {
       paintBackdrop(paper.canvas, state.variant); paper.texture.needsUpdate = true;
     }
-    if (!state.awakened || !current?.awakened || state.variant !== current.variant) flatten();
+    if (!state.awakened || !current?.awakened || state.variant !== current.variant || state.stage !== current.stage) flatten();
+    if (state.awakened) {
+      const eye = muralTarget({ ...state, active: 6, awakened: false });
+      if (eye) eyePosition.set((eye.x - 0.5) * 6, (0.5 - eye.y) * 3.2);
+    }
     paintWallDragon(drawing.canvas, state); drawing.texture.needsUpdate = true;
     current = state;
   }
@@ -102,8 +107,8 @@ export function createDragonMural() {
       moteMaterial.opacity = Math.min(1, sec * 3) * Math.min(1, (4 - sec) / 2);
       for (let i = 0; i < moteCount; i++) {
         const phase = i * 2.39996, life = Math.max(0, sec - (i % 7) * 0.07);
-        moteAttribute.setXYZ(i, 1.65 + Math.cos(phase) * life * (0.34 + (i % 4) * 0.18),
-          0.40 + life * (0.22 + (i % 5) * 0.14) + 0.18 * Math.sin(phase),
+        moteAttribute.setXYZ(i, eyePosition.x + Math.cos(phase) * life * (0.34 + (i % 4) * 0.18),
+          eyePosition.y + life * (0.22 + (i % 5) * 0.14) + 0.18 * Math.sin(phase),
           0.04 + Math.abs(Math.sin(phase)) * life * 0.55);
       }
       moteAttribute.needsUpdate = true;

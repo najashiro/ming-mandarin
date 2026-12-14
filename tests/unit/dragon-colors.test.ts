@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getArcadeGame, getArcadeGamePath } from '@/data/arcade-games';
 import { LEVEL_COUNTS } from '@/components/dragon-colors/colors';
-import { applyBrush, startRound, type Level } from '@/components/dragon-colors/game';
+import { applyBrush, dragonName, startRound, type Level } from '@/components/dragon-colors/game';
 
 describe('El ojo del dragón', () => {
   it('se abre desde los catálogos que incluyen el vocabulario de L7', () => {
@@ -15,6 +15,23 @@ describe('El ojo del dragón', () => {
     expect(new Set(round.orders).size).toBe(LEVEL_COUNTS[level]);
     expect(round.orders).toHaveLength(6);
     expect(round.orders.every((p,i) => p !== round.orders[i-1])).toBe(true);
+  });
+
+  it.each([
+    ['easy', 'hatchling', 'Dragón bebé'],
+    ['medium', 'young', 'Dragón joven'],
+    ['hard', 'master', 'Dragón maestro'],
+  ] as const)('%s conserva su edad hasta la galería', (level, stage, label) => {
+    let round = startRound(level);
+    expect(round.mural.stage).toBe(stage);
+    for (const color of round.orders) round = applyBrush({ ...round, carried: color });
+    const { mural } = applyBrush(round);
+    expect(mural).toMatchObject({ stage, awakened: true });
+    expect(dragonName(mural)).toContain(label);
+  });
+
+  it('mantiene el nombre de los dragones guardados antes de introducir las edades', () => {
+    expect(dragonName({ variant: 'river' })).toBe('Dragón del río');
   });
 
   it('conserva la primera pincelada equivocada y solo la cubre el color correcto', () => {

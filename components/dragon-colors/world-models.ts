@@ -277,32 +277,26 @@ export function house(
   roof(a, g, h + 0.23, w + 0.98, d + 1.18, Math.min(1.2, w * 0.19));
 }
 
-export function painter(a: Art, elder = false) {
+export function painter(a: Art) {
   const figure = new THREE.Group();
   const body = new THREE.Group();
-  const coat = elder ? "#6b7e6e" : "#277a77",
-    cuff = elder ? "#d4c7a7" : "#83b8a2",
+  const coat = "#277a77",
+    cuff = "#83b8a2",
     dark = "#303c3a",
-    skin = elder ? "#c49673" : "#d3a17a";
-  const pivotY = elder ? 0.39 : 0.52;
+    skin = "#d3a17a";
+  const pivotY = 0.52;
   a.cone(body, coat, 0, pivotY + 0.24, 0, 0.21, 0.31, 0.55, 14);
   a.oval(body, coat, 0, pivotY + 0.49, 0, 0.29, 0.2, 0.195);
   a.cone(body, "#8e4435", 0, pivotY + 0.19, 0, 0.266, 0.276, 0.09);
   a.bar(body, cuff, [-0.13, pivotY + 0.65, 0.12], [0.17, pivotY + 0.24, 0.19], 0.048);
   a.oval(body, skin, 0, pivotY + 0.85, 0.01, 0.214, 0.244, 0.201);
   a.oval(body, "#2b3335", 0, pivotY + 0.97, -0.018, 0.216, 0.141, 0.205);
-  if (elder) {
-    a.cone(body, "#c6a564", 0, pivotY + 1.1, 0, 0.065, 0.36, 0.17, 18);
-    a.cone(body, "#e7d7b8", 0, pivotY + 0.64, 0.15, 0.115, 0.035, 0.28);
-    a.oval(body, "#eee1cb", 0, pivotY + 0.75, 0.193, 0.105, 0.032, 0.027);
-  } else {
-    a.oval(body, "#293438", 0, pivotY + 1.125, -0.062, 0.119, 0.12, 0.12);
-    a.cone(body, palette.red, 0, pivotY + 1.064, -0.062, 0.106, 0.106, 0.042);
-    a.bar(body, palette.gold, [-0.15, pivotY + 1.07, -0.065], [0.19, pivotY + 1.18, -0.065], 0.021);
-    a.bar(body, "#9e6c45", [-0.19, pivotY + 0.58, -0.11], [0.24, pivotY + 0.1, -0.19], 0.043);
-    a.box(body, "#ab764b", 0.205, pivotY + 0.06, -0.13, 0.24, 0.23, 0.11);
-    a.bar(body, "#b58857", [0.17, pivotY + 0.01, -0.17], [0.2, pivotY + 0.62, -0.19], 0.026);
-  }
+  a.oval(body, "#293438", 0, pivotY + 1.125, -0.062, 0.119, 0.12, 0.12);
+  a.cone(body, palette.red, 0, pivotY + 1.064, -0.062, 0.106, 0.106, 0.042);
+  a.bar(body, palette.gold, [-0.15, pivotY + 1.07, -0.065], [0.19, pivotY + 1.18, -0.065], 0.021);
+  a.bar(body, "#9e6c45", [-0.19, pivotY + 0.58, -0.11], [0.24, pivotY + 0.1, -0.19], 0.043);
+  a.box(body, "#ab764b", 0.205, pivotY + 0.06, -0.13, 0.24, 0.23, 0.11);
+  a.bar(body, "#b58857", [0.17, pivotY + 0.01, -0.17], [0.2, pivotY + 0.62, -0.19], 0.026);
   for (const s of [-1, 1]) a.oval(body, dark, s * 0.09, pivotY + 0.85, 0.184, 0.017, 0.024, 0.014);
   const torso = a.bake(body);
   figure.add(torso);
@@ -311,15 +305,9 @@ export function painter(a: Art, elder = false) {
   for (const s of [-1, 1]) {
     const leg = group(figure, s * 0.13, pivotY, 0),
       seg = new THREE.Group();
-    if (elder) {
-      a.bar(seg, dark, [0, 0, 0], [s * 0.09, -0.08, 0.22], 0.095);
-      a.bar(seg, dark, [s * 0.09, -0.08, 0.22], [s * 0.09, -0.33, 0.19], 0.075);
-      a.oval(seg, "#292f31", s * 0.09, -0.34, 0.22, 0.087, 0.065, 0.126);
-    } else {
-      a.bar(seg, dark, [0, 0, 0], [0, -0.39, 0], 0.101, 0.073);
-      a.oval(seg, "#343f40", 0, -0.43, 0.04, 0.092, 0.08, 0.145);
-      a.oval(seg, "#999480", 0, -0.49, 0.044, 0.092, 0.023, 0.146);
-    }
+    a.bar(seg, dark, [0, 0, 0], [0, -0.39, 0], 0.101, 0.073);
+    a.oval(seg, "#343f40", 0, -0.43, 0.04, 0.092, 0.08, 0.145);
+    a.oval(seg, "#999480", 0, -0.49, 0.044, 0.092, 0.023, 0.146);
     leg.add(a.bake(seg));
     legs.push(leg);
     const arm = group(figure, s * 0.23, pivotY + 0.52, 0),
@@ -327,7 +315,7 @@ export function painter(a: Art, elder = false) {
     a.bar(sleeve, coat, [0, 0, 0], [s * 0.07, -0.25, 0.038], 0.111, 0.091);
     a.bar(sleeve, cuff, [s * 0.07, -0.26, 0.038], [s * 0.08, -0.3, 0.065], 0.092);
     a.oval(sleeve, skin, s * 0.08, -0.341, 0.071, 0.068, 0.078, 0.066);
-    if (!elder && s === 1) {
+    if (s === 1) {
       a.bar(sleeve, "#633f2a", [0.075, -0.35, -0.07], [0.075, -0.3, 0.3], 0.028);
       a.bar(sleeve, "#d2bd94", [0.075, -0.3, 0.3], [0.075, -0.29, 0.39], 0.041, 0.005);
     }

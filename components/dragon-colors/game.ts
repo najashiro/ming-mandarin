@@ -5,6 +5,12 @@ export type Level = keyof typeof LEVEL_COUNTS;
 export type Pigment = (typeof COLORS)[number];
 export type Variant = MuralState['variant'];
 export const DRAGONS = { river: 'Dragón del río', cloud: 'Dragón de las nubes', mountain: 'Dragón de la montaña' } as const;
+export const STAGE_BY_LEVEL = { easy: 'hatchling', medium: 'young', hard: 'master' } as const;
+export const STAGE_NAMES = { hatchling: 'Dragón bebé', young: 'Dragón joven', master: 'Dragón maestro' } as const;
+const HABITATS = { river: 'del río', cloud: 'de las nubes', mountain: 'de la montaña' };
+export function dragonName(mural: Pick<MuralState, 'variant' | 'stage'>) {
+  return mural.stage ? STAGE_NAMES[mural.stage] + ' ' + HABITATS[mural.variant] : DRAGONS[mural.variant];
+}
 export const PARTS = ['escamas', 'vientre', 'cresta', 'patas', 'melena', 'rostro', 'pupila'];
 export type Round = {
   level: Level;
@@ -35,7 +41,7 @@ export function startRound(level: Level, lastVariant?: Variant, random = Math.ra
   const variants = (Object.keys(DRAGONS) as Variant[]).filter(v => v !== lastVariant);
   const variant = shuffle(variants, random)[0];
   return { level, palette, orders: orders.slice(0, 6), carried: null, lives: 3,
-    mural: { variant, paints: Array<string | null>(6).fill(null), active: 0, awakened: false } };
+    mural: { variant, stage: STAGE_BY_LEVEL[level], paints: Array<string | null>(6).fill(null), active: 0, awakened: false } };
 }
 
 export function applyBrush(round: Round): Round {

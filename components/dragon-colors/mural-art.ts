@@ -1,7 +1,9 @@
 import { SplineCurve, Vector2 } from "three";
 
 export type DragonVariant = "river" | "cloud" | "mountain";
+export type DragonStage = "hatchling" | "young" | "master";
 export type MuralState = {
+  stage?: DragonStage;
   variant: DragonVariant;
   paints: (string | null)[];
   active: number;
@@ -68,6 +70,27 @@ function targets(variant: DragonVariant): Point[] {
 export const MURAL_TARGETS: Record<DragonVariant, readonly Point[]> = {
   river: targets("river"), cloud: targets("cloud"), mountain: targets("mountain"),
 };
+
+// Coordinates describe the same six paint regions and pupil for every pose.
+const hatchlingTargets: Pair[] = [[-40, 28], [5, 65], [-80, 8], [44, 93], [-10, -24], [98, -13], [73, -48]];
+const hatchlingScale = 1.24;
+const youngFrame = { x: 95, y: 40, w: 0.80, h: 0.83 };
+function hatchlingAngle(variant: DragonVariant) { return designs[variant].angle * 0.56; }
+
+export function muralTarget(state: MuralState): Point | undefined {
+  const { variant, active, stage } = state;
+  const target = MURAL_TARGETS[variant][active];
+  if (!target || state.awakened) return;
+  if (stage === "hatchling") {
+    const [x, y] = hatchlingTargets[active], angle = hatchlingAngle(variant);
+    return { x: (450 + hatchlingScale * (x * Math.cos(angle) - y * Math.sin(angle))) / W,
+      y: (234 + hatchlingScale * (x * Math.sin(angle) + y * Math.cos(angle))) / H };
+  }
+  if (stage === "young") {
+    return { x: youngFrame.x / W + target.x * youngFrame.w, y: youngFrame.y / H + target.y * youngFrame.h };
+  }
+  return target;
+}
 
 function shape(ctx: Context, d: string, fill: string, stroke = ink, width = 2.3) {
   const path = new Path2D(d);
@@ -155,13 +178,13 @@ function drawLimb(ctx: Context, s: Sample, front: boolean, color: string, distan
     ctx.restore();
   }
 }
-function body(ctx: Context, variant: DragonVariant, fills: string[]) {
+function body(ctx: Context, variant: DragonVariant, fills: string[], young: boolean) {
   const samples = curves[variant];
   drawLimb(ctx, samples[28], false, fills[3], true); drawLimb(ctx, samples[83], true, fills[3], true);
 
   // The dorsal spikes follow the spine tangent even where the dragon doubles back.
-  for (let i = 3; i < 99; i += 2) {
-    const s = samples[i], height = 6 + s.width * (variant === "mountain" ? 0.63 : 0.38);
+  for (let i = young ? 5 : 3; i < 99; i += young ? 4 : 2) {
+    const s = samples[i], height = young ? 5 + s.width * 0.32 : 6 + s.width * (variant === "mountain" ? 0.63 : 0.38);
     const tip = at(s, s.width + height, -6 - s.width * 0.28);
     if (variant === "cloud") {
       const base = at(s, s.width * 0.81);
@@ -189,7 +212,7 @@ function body(ctx: Context, variant: DragonVariant, fills: string[]) {
   for (let i = 2; i < 99; i += 1) {
     const s = samples[i], w = s.width;
     const spacing = Math.min(10, s.p.distanceTo(samples[i - 1].p)) * 1.08;
-    const rows = 3, h = 1.45 * w / rows;
+    const rows = young ? 2 : 3, h = 1.45 * w / rows;
     for (let row = 0; row < rows; row++) {
       const offset = (row + 0.5) * h - 0.42 * w, shift = (row % 2) * spacing * 0.5;
       ctx.save(); ctx.translate(s.p.x, s.p.y); ctx.transform(s.t.x, s.t.y, s.n.x, s.n.y, 0, 0);
@@ -208,21 +231,30 @@ function body(ctx: Context, variant: DragonVariant, fills: string[]) {
   shape(ctx, tail, fills[2], ink, 1.8); ctx.restore();
 }
 
-function horns(ctx: Context, variant: DragonVariant) {
+function horns(ctx: Context, variant: DragonVariant, stage?: DragonStage) {
+  if (stage === "young") {
+    shape(ctx, "M-24 -19Q-26 -38 -46 -51Q-29 -51 -15 -33L-12 -19Z M1 -29Q-1 -45 -9 -61Q7 -50 11 -31Z", "#dfb778", ink, 2);
+    return;
+  }
+  if (stage === "master") {
+    shape(ctx, "M-38 -39Q-57 -48 -70 -67L-70 -78L-63 -68Q-69 -87 -66 -93Q-62 -71 -46 -56L-49 -69L-37 -48Z M-8 -45Q-14 -59 -14 -74L-11 -81Q-9 -65 -2 -61L-2 -77Q4 -67 4 -51Z", "#bc9054", ink, 2);
+  }
   const antlers = variant === "mountain"
     ? ["M-13 -19 Q-24 -46 -47 -61 L-54 -82 L-50 -60 L-72 -74 L-58 -55 Q-30 -36 -27 -16 Z", "M11 -43 L3 -62 L10 -86 L1 -71 L-9 -101 L-5 -66 L-19 -78 L-12 -55 L-1 -38 Z"]
     : ["M-12 -18 Q-29 -34 -58 -39 Q-70 -44 -84 -61 Q-80 -47 -74 -42 Q-87 -39 -93 -46 Q-88 -33 -70 -34 Q-34 -29 -23 -11Z", "M4 -33 Q-4 -53 -24 -62 L-33 -77 L-29 -61 Q-43 -65 -52 -79 Q-47 -60 -28 -53 Q-15 -47 -9 -29Z"];
   for (const horn of antlers) shape(ctx, horn, "#d5ac66", ink, 2.1);
 }
-function head(ctx: Context, variant: DragonVariant, fills: string[], awake: boolean) {
+function head(ctx: Context, variant: DragonVariant, fills: string[], awake: boolean, stage?: DragonStage) {
   const root = curves[variant][100].p;
   ctx.save(); ctx.translate(root.x, root.y); ctx.rotate(designs[variant].angle); ctx.scale(headScale, headScale);
-  horns(ctx, variant);
+  horns(ctx, variant, stage);
+  ctx.save(); if (stage === "young") ctx.scale(0.7, 0.78);
   const mane = variant === "cloud"
     ? "M31 -29 C11 -56 -9 -23 -18 -43 C-23 -34 -23 -26 -20 -22 C-50 -51 -58 -24 -79 -35 C-73 -18 -55 -17 -48 -12 C-77 -15 -79 7 -92 4 Q-84 21 -51 12 C-65 32 -81 30 -82 31 Q-68 49 -39 30 Q-48 58 -59 64 Q-30 67 -12 44 Q-20 66 -5 72 Q2 54 27 49Z"
     : "M30 -29 Q4 -45 -13 -35 L-36 -49 L-32 -34 Q-52 -37 -78 -49 Q-69 -29 -47 -17 Q-75 -22 -91 -13 Q-78 -2 -58 0 Q-78 6 -87 20 Q-67 24 -45 15 Q-51 34 -72 40 Q-42 48 -24 30 Q-29 52 -45 66 Q-16 61 -3 39 Q-4 59 -10 74 Q11 56 30 45Z";
   shape(ctx, mane, fills[4], ink, 2.8);
   shape(ctx, "M-53 -23 Q-33 -16 -20 -5 M-64 8 Q-40 4 -25 -2 M-42 36 Q-26 23 -18 10 M-24 50 Q-5 30 -4 17", "", "rgba(240,209,152,.71)", 2);
+  ctx.restore();
   // Ear, bony brow, cheek, open jaw, teeth and two tapering whiskers.
   shape(ctx, "M-4 -15 Q-22 -30 -50 -25 Q-36 -11 -13 1Z", fills[5]); shape(ctx, "M-37 -22 Q-24 -21 -14 -12", "", gold, 1.9);
   shape(ctx, "M3 4 Q4 26 22 35 Q37 58 65 49 Q92 44 99 32 Q90 36 79 31 L67 29 L54 24 Q44 7 27 4Z", fills[5]);
@@ -235,11 +267,74 @@ function head(ctx: Context, variant: DragonVariant, fills: string[], awake: bool
   shape(ctx, "M15 -15 Q19 -31 32 -33 L27 -26 Q48 -34 57 -22 Q45 -23 39 -18 Q23 -19 15 -10Z", fills[4], ink, 1.6);
   shape(ctx, "M101 -9 Q107 -15 114 -9 Q109 -8 106 -4Z", ink, "", 0);
   shape(ctx, "M51 8 Q62 2 76 6 M61 12 Q69 10 79 12 M9 11 Q14 3 20 4 M13 16 Q19 10 24 12", "", "rgba(80,58,35,.72)", 1.8);
-  const whiskers = ["M99 3 C117 6 120 -21 137 -24 C158 -29 165 -9 151 -8 C144 -8 144 -15 150 -16",
+  const whiskers = stage === "young" ? ["M99 3Q110 7 117 -4Q126 -14 134 -8", "M89 9Q110 18 113 33Q117 42 123 39"] : ["M99 3 C117 6 120 -21 137 -24 C158 -29 165 -9 151 -8 C144 -8 144 -15 150 -16",
     "M89 9 C112 19 114 54 141 56 C157 58 166 40 157 35"];
   for (const line of whiskers) { shape(ctx, line, "", ink, 3.5); shape(ctx, line, "", "#e2bc77", 1.45); }
+  if (stage === "master") {
+    shape(ctx, "M20 38Q21 73 -12 83Q12 81 23 68Q11 90 -5 98Q22 92 38 56Z", fills[4], ink, 2.1);
+    shape(ctx, "M3 82Q17 75 23 65", "", gold, 1.2);
+  }
   shape(ctx, "M24 36 Q26 51 14 65 Q37 56 40 42 M32 39 Q43 57 35 68 Q58 49 51 43", fills[4], ink, 1.7);
   ctx.restore();
+}
+
+// The hatchling sits upright on its haunches, with its tail curled up off the ground.
+function hatchling(ctx: Context, variant: DragonVariant, fills: string[], awake: boolean) {
+  const [scales, belly, crest, feet, mane, face] = fills;
+  // Far hind paw and raised forepaw.
+  shape(ctx, "M-30 64Q-49 58 -57 77Q-63 91 -52 94L-32 90L-20 78Z M42 28Q66 23 66 6Q65 1 69 2L73 10Q76 4 80 7Q83 11 81 17Q87 15 87 22Q81 36 61 43L46 43Z", feet);
+  shape(ctx, "M67 17Q73 22 79 17 M-51 87Q-46 78 -41 82", "", "rgba(239,216,163,.72)", 1.5);
+  // Curled tail with a tiny forked plume.
+  shape(ctx, "M-45 66C-78 82 -135 69 -154 40C-173 12 -156 -18 -133 -14C-119 -12 -119 2 -128 8Q-137 13 -139 5Q-141 0 -136 -2C-149 -1 -154 14 -142 30C-119 52 -85 36 -64 30Z", scales, ink, 3.1);
+  shape(ctx, "M-146 26Q-123 64 -69 45L-57 62Q-108 82 -141 52Q-153 40 -156 31Z", belly, ink, 1.8);
+  shape(ctx, "M-139 45L-137 54M-127 51L-125 61M-114 56L-111 64M-100 57L-98 67", "", "rgba(72,52,34,.66)", 1.15);
+  const plume = variant === "cloud" ? "M-134 -11Q-132 -24 -122 -22Q-119 -31 -113 -30Q-113 -20 -119 -16Q-112 -17 -108 -13Q-116 -6 -130 -5Z"
+    : variant === "river" ? "M-136 -11Q-132 -28 -118 -31Q-122 -24 -121 -19Q-115 -24 -109 -21Q-116 -11 -130 -6Z"
+    : "M-135 -9L-128 -29L-125 -22L-113 -33L-119 -17L-111 -18L-129 -6Z";
+  shape(ctx, plume, crest, ink, 2);
+  // Soft triangular plates stand proud of the back so the crest is paintable.
+  shape(ctx, "M-76 53Q-92 43 -94 25Q-85 26 -79 32Q-91 13 -82 1Q-76 2 -70 8Q-71 -15 -59 -19Q-53 -17 -51 -9Q-49 -35 -36 -37Q-31 -35 -30 -25Q-18 -49 -8 -45Q-4 -39 -8 -26L-41 2L-63 47Z", crest, ink, 2.65);
+  // Round torso and segmented cream belly, with a few large, downy scales.
+  shape(ctx, "M-3 -38Q28 -54 49 -37Q70 -16 62 13Q58 32 64 57Q69 85 46 96Q16 107 -28 96Q-56 94 -72 77Q-88 58 -80 27Q-74 -6 -51 -20Q-25 -35 -3 -38Z", scales, ink, 3.2);
+  shape(ctx, "M42 -15Q58 -16 58 2Q53 27 62 53Q70 84 46 95Q15 103 -11 93Q-31 83 -24 56Q-17 33 0 22Q19 9 27 -6Z", belly, ink, 2.2);
+  shape(ctx, "M13 14Q28 29 56 18 M-3 25Q21 44 56 34 M-16 41Q11 60 59 51 M-22 57Q1 78 60 68 M-23 72Q4 91 50 84", "", "rgba(80,53,34,.56)", 1.65);
+  for (const [x, y, size] of [[-58, 11, 1], [-43, 0, 1.05], [-29, 12, .92], [-47, 22, 1.12], [-63, 35, .8], [-36, 38, 1], [-66, 51, .7], [-49, 53, .85]]) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size, size);
+    shape(ctx, "M-6 2Q-1 8 5 1", "", ink, 1.6);
+    shape(ctx, "M-6 0Q-1 5 5 0", "", "rgba(251,223,172,.8)", 1.5);
+    ctx.restore();
+  }
+
+  shape(ctx, "M-53 69Q-65 58 -69 75Q-72 87 -71 95Q-69 104 -55 105L-35 104Q-27 101 -30 96Q-32 90 -41 90Q-36 74 -47 67Z M40 65Q47 61 52 69Q56 77 50 88Q64 86 70 94Q74 102 62 105Q45 109 31 103Q24 97 29 85Z", feet, ink, 2.5);
+  shape(ctx, "M-51 103Q-52 97 -48 96M-41 102Q-43 98 -40 95M53 104Q52 99 57 96M63 102Q62 97 65 96", "", ink, 1.4);
+  shape(ctx, "M4 24Q7 17 14 17Q24 18 21 28L9 43Q13 42 15 45Q16 49 10 53Q5 58 -1 58Q-8 55 -7 49Z", feet, ink, 2.1);
+  shape(ctx, "M3 49Q6 51 9 50M-1 54Q1 56 4 55", "", "rgba(235,203,153,.9)", 1.35);
+  // Different neck ruffs retain the river, mountain and cloud families.
+  const ruff = variant === "mountain" ? "M34 -82Q13 -85 1 -81L8 -73L-19 -76L-10 -63L-27 -56L-14 -49L-30 -33L-11 -32L-18 -13L1 -17L-4 5L13 -1L20 11L33 -4L43 -27Z"
+    : variant === "river" ? "M38 -82Q12 -88 -7 -82Q4 -73 -2 -72Q-20 -78 -27 -64Q-15 -64 -14 -57Q-31 -55 -33 -40Q-19 -42 -16 -37Q-34 -24 -23 -13Q-16 -22 -6 -19Q-16 -3 -5 7Q0 -4 10 -4Q8 12 19 18Q25 5 37 1L46 -31Z"
+    : "M35 -81Q14 -92 0 -81Q-13 -82 -16 -69Q-31 -66 -25 -55Q-37 -48 -28 -37Q-38 -23 -22 -19Q-25 -5 -9 -6Q-8 7 7 3Q13 17 24 9Q34 12 43 -5Z";
+  shape(ctx, ruff, mane, ink, 2.8);
+  shape(ctx, "M-16 -49Q-4 -54 7 -52M-15 -29Q-5 -37 7 -35M-7 -12Q-1 -19 8 -21", "", "rgba(247,220,169,.78)", 1.8);
+
+  // Two rounded horn buds; the snout and cheeks are much shorter than the mature animal's.
+  shape(ctx, "M16 -81Q7 -97 12 -102Q20 -110 29 -96L35 -83Z M53 -83Q54 -104 62 -106Q73 -106 71 -91L67 -80Z", "#d7b674", ink, 2.3);
+  shape(ctx, "M17 -98L22 -92M62 -101L61 -95", "", "#f6dfaa", 2.6);
+  shape(ctx, "M5 -58Q-14 -76 -28 -65Q-18 -45 4 -43Z", face, ink, 2.4);
+  shape(ctx, "M-20 -63Q-9 -62 -4 -55", "", gold, 2);
+  shape(ctx, "M7 -62Q13 -87 46 -90Q77 -94 93 -70Q101 -58 100 -49Q104 -43 115 -48Q138 -58 146 -41Q156 -24 133 -15Q126 -13 121 -14Q111 9 82 14Q53 21 29 9Q8 5 7 -11Q-9 -18 -2 -34Q-6 -49 7 -62Z", face, ink, 3);
+  // Large single eye. The pupil is absent until the player's final stroke.
+  shape(ctx, "M55 -52Q59 -73 75 -73Q92 -71 90 -51Q87 -29 72 -28Q58 -27 55 -40Z", "#fff3d4", ink, 2.8);
+  if (awake) {
+    ctx.save(); ctx.translate(73, -48); ctx.rotate(0.13);
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 13.5, 0, 0, Math.PI * 2); ctx.fillStyle = "#28332d"; ctx.fill();
+    circle(ctx, 3, -6, 3.5, "#fff8d9"); circle(ctx, -4, 5, 1.5, "#eedcba"); ctx.restore();
+  }
+  shape(ctx, "M53 -69Q59 -84 72 -85Q87 -85 94 -71Q83 -78 71 -76Q62 -75 53 -69Z", mane, ink, 1.6);
+  shape(ctx, "M109 -30Q122 -23 136 -32M90 -6Q105 -4 116 -15", "", ink, 2.2);
+  shape(ctx, "M125 -41Q130 -45 135 -40Q132 -35 127 -36Z", ink, "", 0);
+  shape(ctx, "M17 -15Q24 -10 28 -15 M25 -9Q30 -4 37 -8 M39 -19Q47 -14 51 -19", "", "rgba(129,91,53,.64)", 1.55);
+  shape(ctx, "M112 -17Q134 2 148 -4Q155 -9 150 -13", "", ink, 2.4);
+  shape(ctx, "M112 -17Q134 2 148 -4Q155 -9 150 -13", "", "#e4bf80", 1.05);
 }
 
 function context(canvas: HTMLCanvasElement): Context {
@@ -253,12 +348,21 @@ export function paintDragon(canvas: HTMLCanvasElement, state: MuralState, clear 
   const ctx = context(canvas);
   if (clear) ctx.clearRect(0, 0, W, H);
   const fills = resting.map((color, i) => state.paints[i] || color);
-  body(ctx, state.variant, fills); head(ctx, state.variant, fills, state.awakened);
+  ctx.save();
+  if (state.stage === "hatchling") {
+    ctx.translate(450, 234); ctx.rotate(hatchlingAngle(state.variant)); ctx.scale(hatchlingScale, hatchlingScale);
+    hatchling(ctx, state.variant, fills, state.awakened);
+  } else {
+    const young = state.stage === "young";
+    if (young) { ctx.translate(youngFrame.x, youngFrame.y); ctx.scale(youngFrame.w, youngFrame.h); }
+    body(ctx, state.variant, fills, young); head(ctx, state.variant, fills, state.awakened, state.stage);
+  }
+  ctx.restore();
 }
 
 function marker(canvas: HTMLCanvasElement, state: MuralState) {
-  const target = MURAL_TARGETS[state.variant][state.active];
-  if (!target || state.awakened) return;
+  const target = muralTarget(state);
+  if (!target) return;
   const ctx = context(canvas), x = target.x * W, y = target.y * H;
   for (const [color, width] of [["#504632", 4.5], ["#fff8dd", 2.4]] as const) {
     ctx.strokeStyle = color; ctx.lineWidth = width;

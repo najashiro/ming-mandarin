@@ -1,14 +1,19 @@
 const soundtrack = '/audio/dragon-colors/tejados.mp3';
 
+type PlayingLine = {
+  sources: AudioBufferSourceNode[];
+  resolve: () => void;
+  reject: (error: unknown) => void;
+};
+
 export function createDragonSound() {
   let context: AudioContext | undefined;
   let music: HTMLAudioElement | undefined;
   let musicGain: GainNode | undefined;
-  let voice: AudioBufferSourceNode | undefined;
+  let currentLine: PlayingLine | undefined;
   let musicEnabled = false;
   let speaking = false;
   let disposed = false;
-  let voiceRequest = 0;
   const clips = new Map<string, Promise<AudioBuffer>>();
   const requests = new AbortController();
 
@@ -17,22 +22,33 @@ export function createDragonSound() {
     return context;
   }
 
+  function unlock() {
+    if (disposed) return;
+    const audio = getContext();
+    if (audio.state !== 'running') void audio.resume().catch(() => {});
+  }
+
   function balance() {
     if (!context || !musicGain) return;
     const level = speaking ? 0.09 : 0.48;
     musicGain.gain.setTargetAtTime(level, context.currentTime, speaking ? 0.04 : 0.2);
   }
 
-  function stopVoice() {
-    voiceRequest++;
-    if (voice) {
-      voice.onended = null;
-      voice.stop();
-      voice.disconnect();
-      voice = undefined;
+  function finishLine(line: PlayingLine, error?: unknown) {
+    if (line !== currentLine) return;
+    currentLine = undefined;
+    for (const source of line.sources) {
+      source.onended = null;
+      source.stop();
+      source.disconnect();
     }
     speaking = false;
     balance();
+    if (error === undefined) line.resolve(); else line.reject(error);
+  }
+
+  function stopVoice() {
+    if (currentLine) finishLine(currentLine);
   }
 
   function setMusic(enabled: boolean) {
@@ -52,44 +68,56 @@ export function createDragonSound() {
     }
     // Start both within the activating gesture. Subsequent gestures can retry
     // after an interruption on iOS, even if the switch was already enabled.
-    void audio.resume().catch(() => {});
+    unlock();
     if (music.paused) void music.play().catch(() => {});
   }
 
-  async function speak(url: string) {
-    if (disposed) return;
-    stopVoice();
-    const current = voiceRequest;
-    const audio = getContext();
-    const ready = audio.state === 'running' ? Promise.resolve() : audio.resume();
+  function loadClip(url: string, audio: AudioContext) {
     let clip = clips.get(url);
     if (!clip) {
       clip = fetch(url, { signal: requests.signal })
         .then(response => {
-          if (!response.ok) throw new Error('No se pudo cargar la voz del maestro.');
+          if (!response.ok) throw new Error('No se pudo cargar el diálogo.');
           return response.arrayBuffer();
         })
         .then(bytes => audio.decodeAudioData(bytes))
         .catch(error => { clips.delete(url); throw error; });
       clips.set(url, clip);
     }
-    const [buffer] = await Promise.all([clip, ready]);
-    if (disposed || current !== voiceRequest || document.hidden) return;
-    const source = audio.createBufferSource();
-    source.buffer = buffer;
-    source.connect(audio.destination);
-    voice = source;
-    speaking = true;
-    balance();
-    source.onended = () => {
-      source.disconnect();
-      if (source !== voice) return;
-      voice = undefined;
-      speaking = false;
-      balance();
-    };
-    source.start();
+    return clip;
   }
+
+  // Resolve when the last syllable finishes, or immediately when a newer line
+  // supersedes this one, including while its files are still being fetched.
+  async function speakLine(urls: string[]): Promise<void> {
+    stopVoice();
+    if (disposed || document.hidden || !urls.length) return;
+    const audio = getContext();
+    const ready = audio.state === 'running' ? Promise.resolve() : audio.resume();
+    return new Promise<void>((resolve, reject) => {
+      const line: PlayingLine = { sources: [], resolve, reject };
+      currentLine = line;
+      void Promise.all([Promise.all(urls.map(url => loadClip(url, audio))), ready])
+        .then(([buffers]) => {
+          if (currentLine !== line) return;
+          speaking = true;
+          balance();
+          let when = audio.currentTime;
+          buffers.forEach((buffer, i) => {
+            const source = audio.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audio.destination);
+            if (i === buffers.length - 1) source.onended = () => finishLine(line);
+            source.start(when);
+            line.sources.push(source);
+            when += buffer.duration + 0.09;
+          });
+        })
+        .catch(error => finishLine(line, error));
+    });
+  }
+
+  function speak(url: string) { return speakLine([url]); }
 
   function onVisibility() {
     if (document.hidden) stopVoice();
@@ -112,5 +140,5 @@ export function createDragonSound() {
     if (context) void context.close().catch(() => {});
   }
 
-  return { setMusic, speak, dispose };
+  return { unlock, setMusic, speak, speakLine, stopVoice, dispose };
 }

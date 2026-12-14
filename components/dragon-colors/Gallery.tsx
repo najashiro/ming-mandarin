@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { DRAGONS } from './game';
+import { DRAGONS, STAGE_NAMES, dragonName } from './game';
 import type { DragonVariant, MuralState } from './mural-art';
 import './gallery.css';
 
@@ -9,12 +9,13 @@ const storageKey = 'ming.dragon-colors.gallery.v1';
 const changedEvent = 'ming:dragon-gallery-changed';
 const limit = 12;
 
-type Artwork = { variant: DragonVariant; paints: string[] };
+type Artwork = { variant: DragonVariant; stage?: keyof typeof STAGE_NAMES; paints: string[] };
 
 function validArtwork(value: unknown): value is Artwork {
   if (typeof value !== 'object' || value === null) return false;
-  const { variant, paints } = value as Partial<Artwork>;
+  const { variant, stage, paints } = value as Partial<Artwork>;
   return typeof variant === 'string' && Object.hasOwn(DRAGONS, variant) &&
+    (stage === undefined || (typeof stage === 'string' && Object.hasOwn(STAGE_NAMES, stage))) &&
     Array.isArray(paints) && paints.length === 6 &&
     paints.every(paint => typeof paint === 'string' && /^#[a-f0-9]{6}$/i.test(paint));
 }
@@ -32,11 +33,11 @@ function decode(raw: string): Artwork[] {
 }
 
 function artworkId(art: Artwork) {
-  return art.variant + art.paints.join('').toLowerCase();
+  return art.variant + (art.stage ?? '') + art.paints.join('').toLowerCase();
 }
 
 export function saveDragon(mural: MuralState): void {
-  const artwork = { variant: mural.variant, paints: mural.paints };
+  const artwork = { variant: mural.variant, stage: mural.stage, paints: mural.paints };
   if (!mural.awakened || !validArtwork(artwork)) return;
   const saved = decode(snapshot());
   const key = artworkId(artwork);
@@ -70,8 +71,8 @@ function ArtworkPreview({ art }: { art: Artwork }) {
     return () => { mounted = false; };
   }, [art]);
   return <figure>
-    <canvas ref={canvas} width={600} height={320} role="img" aria-label={DRAGONS[art.variant] + ' con los colores de tu partida'}/>
-    <figcaption>{DRAGONS[art.variant]}</figcaption>
+    <canvas ref={canvas} width={600} height={320} role="img" aria-label={dragonName(art) + ' con los colores de tu partida'}/>
+    <figcaption>{dragonName(art)}</figcaption>
   </figure>;
 }
 

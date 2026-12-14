@@ -1,8 +1,18 @@
 import * as THREE from "three";
 import { createDragonMural, type MuralState } from "./mural";
 import { art, painter } from "./world-models";
+import { master, vendor, type TeacherMood } from "./world-people";
 import { templeLamps } from "./world-lamps";
-import { makeVillageTerrain, marketX, muralPosition, muralX, obstacles, spawn } from "./world-village";
+import {
+  makeVillageTerrain,
+  marketX,
+  muralPosition,
+  muralX,
+  obstacles,
+  spawn,
+  teacherLocation,
+  vendorLocation,
+} from "./world-village";
 
 type Zone = "mural" | "market" | null;
 const bounds = { left: -14, right: 14, front: 5.25, back: -9.1 };
@@ -114,6 +124,15 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   const mural = createDragonMural();
   mural.group.position.copy(muralPosition);
   scene.add(mural.group);
+  const teacher = master(models);
+  teacher.figure.position.copy(teacherLocation);
+  teacher.figure.rotation.y = 0.2;
+  teacher.figure.scale.setScalar(1.09);
+  const merchant = vendor(models);
+  merchant.figure.position.copy(vendorLocation);
+  merchant.figure.scale.setScalar(1.045);
+  merchant.figure.rotation.y = -0.16;
+  scene.add(teacher.figure, merchant.figure);
   const artist = painter(models);
   artist.figure.position.set(spawn.x, 0, spawn.z);
   artist.figure.rotation.y = Math.PI;
@@ -147,6 +166,14 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   shadow.rotation.x = -Math.PI / 2;
   scene.add(shadow);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const projection = new THREE.Vector3();
+  function speakerPoint(speaker: "master" | "vendor") {
+    const anchor = speaker === "master" ? teacher.anchor : merchant.anchor;
+    anchor.getWorldPosition(projection).project(camera);
+    if (projection.z < -1 || projection.z > 1 || Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1)
+      return null;
+    return { x: 0.5 + 0.5 * projection.x, y: 0.5 - 0.5 * projection.y };
+  }
   const desired = new THREE.Vector2(),
     destination = new THREE.Vector2(),
     cameraTarget = new THREE.Vector3();
@@ -287,8 +314,15 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
       zone = nearby;
       onNear(zone);
     }
-    if (flightStart === null) follow.lerp(pos, reducedMotion ? 1 : 1 - Math.exp(-6 * delta));
-    else {
+    if (flightStart === null) {
+      cameraTarget.copy(pos);
+      // Share the frame with the person speaking when the artist stops at a station.
+      if (zone && !navigating && walked < 0.001) {
+        const speakerX = zone === "mural" ? teacherLocation.x : vendorLocation.x;
+        cameraTarget.x = THREE.MathUtils.lerp(pos.x, speakerX, 0.34);
+      }
+      follow.lerp(cameraTarget, reducedMotion ? 1 : 1 - Math.exp(-6 * delta));
+    } else {
       const travel = Math.max(0, age - flightStart - 1.1);
       follow.lerp(
         cameraTarget.set(muralX + Math.min(6, travel * (0.18 + 0.09 * travel)), 0, 1.8),
@@ -296,6 +330,8 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
       );
     }
     positionCamera();
+    teacher.update(age, reducedMotion);
+    if (!reducedMotion) merchant.update(age);
     mural.animate(age);
     if (!reducedMotion) lamps.animate(age);
     renderer.render(scene, camera);
@@ -325,6 +361,11 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
       if (hex) pigment.material.color.set(hex);
     },
     setLives: lamps.setLives,
+    setTeacherMood(mood: TeacherMood) {
+      teacher.setMood(mood, age);
+      teacher.update(age, reducedMotion);
+    },
+    speakerPoint,
     dispose() {
       if (disposed) return;
       disposed = true;
