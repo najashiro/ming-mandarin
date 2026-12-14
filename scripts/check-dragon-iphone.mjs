@@ -265,6 +265,8 @@ async function checkGuideInPlay(contextName, scene, walking = false) {
   };
   await expect(guide.getByRole("listitem").locator('[lang="zh-CN"]')).toHaveText(examples[scene]);
   const anchor = () => street.evaluate(el => el.style.transform);
+  // Let the bubble's 75 ms projection timer publish the last frame before pausing.
+  if (walking) await page.waitForTimeout(170);
   const frozenPosition = walking ? await anchor() : null;
   await page.keyboard.press("e");
   await page.keyboard.down("ArrowRight");
