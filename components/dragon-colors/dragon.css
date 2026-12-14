@@ -67,20 +67,30 @@
 .dc-street-speech { position:absolute; top:0; left:0; width:max-content; max-width:min(440px,calc(100% - 20px)); visibility:hidden; pointer-events:none; z-index:1; }
 .dc-street-speech button { pointer-events:auto; }
 .dc-playbottom { bottom:50px; align-items:flex-end; }
-.dc-action { pointer-events:auto; display:grid; justify-items:start; gap:7px; padding:14px 17px; border-radius:6px; max-width:300px; }
+.dc-action { margin-left:auto; pointer-events:auto; display:grid; justify-items:start; gap:7px; padding:14px 17px; border-radius:6px; max-width:300px; }
 .dc-action .dc-small { display:flex; align-items:center; gap:11px; }
 .dc-carried { display:inline-block; height:17px; width:21px; border:2px solid #827059; border-radius:40% 40% 60% 60%; }
 .dc-action .dc-primary { width:100%; margin-top:3px; }
-.dc-walk { display:grid; grid-template-columns:repeat(3,46px); grid-template-rows:repeat(2,46px); gap:1px; pointer-events:none; }
-.dc-walk button {
-  pointer-events:auto; display:grid; place-items:center; padding:0; border-radius:50%;
-  color:#263d34; background:rgba(251,247,231,.30); border:1px solid rgba(251,247,231,.60);
-  box-shadow:0 1px 4px #20352a29; text-shadow:0 0 3px #fff9e8,0 1px 1px #fff9e8;
-  font:650 23px/1 system-ui,sans-serif; touch-action:none; user-select:none; -webkit-user-select:none;
+.dc-joystick {
+  position:relative; display:grid; place-items:center; width:76px; height:76px;
+  flex:none; margin:0 0 4px 4px; padding:0; border-radius:50%; border:1px solid #fff6dba3;
+  background:radial-gradient(circle, #eee8cc14 37%, #38504826 70%);
+  box-shadow:inset 0 0 0 1px #344a422b, 0 1px 3px #1e312833;
+  pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent; cursor:grab;
 }
-.dc-walk button:first-child { grid-column:2; }
-.dc-walk button:nth-child(2) { grid-column:1; }
-.dc-walk button:is(:active,:focus-visible) { background:#fff6dbcf; border-color:#374f42; }
+.dc-joystick-knob {
+  display:block; width:32px; height:32px; border-radius:50%; pointer-events:none;
+  background:linear-gradient(150deg,#748776ab,#465e50af); border:1px solid #fff7dcc2;
+  box-shadow:inset 0 1px 1px #ffffe354,0 2px 4px #27392f45;
+  transform:translate(var(--stick-x,0px),var(--stick-y,0px));
+}
+.dc-joystick[data-active="true"] { cursor:grabbing; background-color:#e9e2c51f; border-color:#fff6dddf; }
+.dc-joystick[data-active="true"] .dc-joystick-knob { background-color:#38584973; }
+@media (prefers-reduced-motion:no-preference) {
+  .dc-joystick:not([data-active="true"]) .dc-joystick-knob { transition:transform .12s ease-out; }
+}
+.dc-joystick:focus-visible { outline:3px solid #235b54; outline-offset:3px; }
 .dc-caption { position:absolute; bottom:9px; left:50%; transform:translateX(-50%); width:max-content; max-width:94%; padding:5px 13px; border-radius:16px; font-size:11px; text-align:center; pointer-events:none; }
 .dc-audio-failure { position:absolute; left:50%; transform:translateX(-50%); top:20px; margin:0; text-align:center; font-size:12px; max-width:min(40%,440px); padding:8px 12px; border-radius:6px; pointer-events:none; }
 .dc-audio-failure { top:80px; }
@@ -115,14 +125,14 @@
   .dc-adventure { height:calc(100svh - 52px); }
   .dc-playtop { top:10px; }.dc-session { padding:8px 11px; }.dc-session strong { font-size:17px; }
   .dc-action { padding:10px 12px; max-width:47vw; }.dc-action strong { font-size:16px; }.dc-action .dc-primary { font-size:12px; padding:8px; }
-  .dc-playbottom { bottom:max(14px,env(safe-area-inset-bottom)); gap:8px; }.dc-walk { grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,44px); }
+  .dc-playbottom { left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right)); bottom:max(14px,env(safe-area-inset-bottom)); gap:8px; }
   .dc-audio-failure { top:auto; bottom:185px; max-width:82vw; width:max-content; }
   .dc-caption { font-size:10px; }
   .dc-playbottom + .dc-caption { display:none; }
 }
 @media(max-height:550px) and (min-width:550px) {
   .dc-header { height:43px; }.dc-adventure { height:calc(100svh - 43px); min-height:240px; }
-  .dc-playtop { top:8px; }.dc-playbottom { bottom:10px; }.dc-caption { display:none; }
+  .dc-playtop { top:8px; }.dc-playbottom { left:max(14px,env(safe-area-inset-left)); right:max(14px,env(safe-area-inset-right)); bottom:max(10px,env(safe-area-inset-bottom)); }.dc-caption { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { .dc-game * { scroll-behavior:auto; } }
 

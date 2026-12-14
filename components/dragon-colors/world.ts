@@ -283,8 +283,9 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
         dz = 0;
       }
     }
-    const len = Math.hypot(dx, dz),
-      move = navigating ? Math.min(len, 4.2 * delta) : 4.2 * delta;
+    const len = Math.hypot(dx, dz);
+    const fullStep = 4.2 * delta;
+    const move = navigating ? Math.min(len, fullStep) : fullStep * Math.min(1, len);
     let walked = 0;
     if (len > 0.001) {
       const oldX = pos.x,

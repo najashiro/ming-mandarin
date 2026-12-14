@@ -214,7 +214,7 @@ export function Adventure({ initial, onReplay, onMenu, speak }: Props) {
           {zone && <button className={zone === destination ? 'dc-primary' : 'dc-alternate'} disabled={!ready} onClick={act}>{zone === 'market' ? 'Elegir pigmento' : (carried || eye ? 'Acercarse a pintar' : 'Ver el mural')} <span aria-hidden="true">↗</span></button>}
         </div>
       </div>}
-      <div className="dc-caption">{!over ? 'Flechas, WASD o toca la calle para caminar.' : mural.awakened ? 'El dragón ha despertado' : 'El dragón sigue dormido'}</div>
+      <div className="dc-caption">{!over ? 'Camina con el joystick, las flechas o WASD. También puedes tocar la calle.' : mural.awakened ? 'El dragón ha despertado' : 'El dragón sigue dormido'}</div>
       {panel === 'market' && <Sheet title="Puesto de pigmentos" onClose={closePanel}>
         {shopReminder ? <ComicSpeech speaker="master" mood="stern" hanzi={reminder.hanzi} sequence={sequence} onReplay={() => playLine(reminder)}/> : vendorBubble()}
         <div className="dc-bowls">{round.palette.map((p,i) => <button key={p.id} className="dc-bowl-button" onClick={() => pick(p)}

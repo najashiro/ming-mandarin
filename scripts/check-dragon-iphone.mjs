@@ -105,6 +105,32 @@ async function capture(name) {
   await page.screenshot({ path: join(output, name + ".png") });
   report.screenshots.push(name + ".png");
 }
+async function checkJoystick() {
+  const stick = page.locator(".dc-joystick");
+  const knob = stick.locator(".dc-joystick-knob");
+  await expect(stick).toBeVisible();
+  const base = await stick.boundingBox();
+  const rest = await knob.boundingBox();
+  assert(base && rest);
+  const centerX = base.x + base.width / 2;
+  const centerY = base.y + base.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  try {
+    await expect(stick).toHaveAttribute("data-active", "true");
+    await page.mouse.move(centerX + base.width, centerY - base.height, { steps: 3 });
+    await expect.poll(async () => {
+      const dragged = await knob.boundingBox();
+      return Boolean(dragged && dragged.x > rest.x + 3 && dragged.y < rest.y - 3);
+    }, { message: "El joystick no siguió la diagonal" }).toBe(true);
+  } finally {
+    await page.mouse.up();
+  }
+  await expect.poll(async () => {
+    const returned = await knob.boundingBox();
+    return returned ? Math.hypot(returned.x - rest.x, returned.y - rest.y) : Infinity;
+  }).toBeLessThan(1);
+}
 async function voice(file) {
   await page.waitForFunction(
     (file) =>
@@ -175,6 +201,7 @@ async function play(level, first) {
           window.dragonAudioProbe.music.some((el) => !el.paused && el.currentTime > 0.1),
         );
         report.musicPlayed = true;
+        await checkJoystick();
         const initialCount = await page.evaluate(() => window.dragonAudioProbe.voices.length);
         await button(/Volver a escuchar al maestro/, street).tap();
         await page.waitForFunction((count) => window.dragonAudioProbe.voices.length > count, initialCount);
