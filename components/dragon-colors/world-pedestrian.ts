@@ -81,6 +81,7 @@ export function paperCourier(a: Art) {
   figure.add(footShadow);
   // Begin in mid-stride, in the gap between the seated master and the apprentice.
   let routeAngle = -0.342, gait = 0.92, lastTime: number | undefined, effort = 1;
+  let watchingFromTemple = false;
   const center = -5.83, radius = 3.21;
   figure.scale.setScalar(1.025);
   figure.position.x = center + radius * Math.sin(routeAngle);
@@ -90,7 +91,14 @@ export function paperCourier(a: Art) {
     const dt = lastTime === undefined ? 0 : Math.min(0.15, Math.max(0, time - lastTime));
     lastTime = time;
     const nextAngle = routeAngle + dt * 0.211;
-    const nextX = center + radius * Math.sin(nextAngle), nextZ = streetZ(nextX);
+    // On the hatchling's last errand she walks to the temple steps to watch.
+    // This clears the painted silhouette while the apprentice is still at work.
+    const templeStep = -7.62;
+    const toStep = templeStep - figure.position.x;
+    const nextX = watchingFromTemple
+      ? figure.position.x + Math.sign(toStep) * Math.min(Math.abs(toStep), dt * 1.12)
+      : center + radius * Math.sin(nextAngle);
+    const nextZ = streetZ(nextX);
     const nowDistance = Math.hypot(figure.position.x - x, figure.position.z - z);
     const nextDistance = Math.hypot(nextX - x, nextZ - z);
     const canWalk = !reduced && (nextDistance >= 0.89 || nextDistance > nowDistance);
@@ -108,14 +116,19 @@ export function paperCourier(a: Art) {
       const sign = Math.cos(routeAngle), east = Math.tanh(sign * 7);
       const bend = (streetZ(nextX + 0.025) - streetZ(nextX - 0.025)) / 0.05;
       const direction = Math.atan2(east, Math.abs(east) * bend * Math.sign(sign) + 1 - Math.abs(east));
-      figure.rotation.y = direction;
+      if (watchingFromTemple) {
+        const look = Math.abs(toStep) < 0.08 ? 1.13 : Math.sign(toStep) * Math.PI / 2;
+        const turn = look - figure.rotation.y;
+        figure.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 7);
+      } else figure.rotation.y = direction;
     }
     // Keep the current safe ground position when the player pauses the village.
     if (reduced) effort = 0;
     else if (dt > 0) effort = THREE.MathUtils.damp(effort, Math.min(1, travel / dt / 0.48), 12, dt);
     const swing = Math.sin(gait), hipHeight = 0.687 + 0.029 * Math.cos(2 * gait) * effort;
     legs[0](gait, hipHeight, effort); legs[1](gait + Math.PI, hipHeight, effort);
-    upper.position.set(swing * 0.017 * effort, hipHeight, 0);
+    const watchingBreath = watchingFromTemple && !reduced ? (1 - effort) * Math.sin(time * 1.6) * 0.01 : 0;
+    upper.position.set(swing * 0.017 * effort, hipHeight + watchingBreath, 0);
     upper.rotation.set(0.052, -0.10 * Math.cos(gait) * effort, -0.036 * swing * effort);
     neck.rotation.y = -0.19 * Math.sin(figure.rotation.y);
     neck.rotation.z = 0.022 * swing * effort;
@@ -123,5 +136,5 @@ export function paperCourier(a: Art) {
     held.pivot.rotation.x = 0.034 * swing * effort;
   }
   update(0, false, Infinity, Infinity);
-  return { figure, update };
+  return { figure, update, watchFromTemple() { watchingFromTemple = true; } };
 }

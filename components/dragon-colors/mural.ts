@@ -58,14 +58,16 @@ export function createDragonMural() {
   ink.position.z = 0.018;
   group.add(ink);
   const reveal = { value: 0 };
+  const inkBounds = { value: new THREE.Vector2(0, 1) };
   dragonMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.reveal = reveal;
+    shader.uniforms.inkBounds = inkBounds;
     shader.fragmentShader =
-      "uniform float reveal;\n" +
+      "uniform float reveal; uniform vec2 inkBounds;\n" +
       shader.fragmentShader.replace(
         "#include <map_fragment>",
         `#include <map_fragment>
-      float away = 1. - vMapUv.x;
+      float away = 1. - clamp((vMapUv.x - inkBounds.x) / (inkBounds.y - inkBounds.x), 0., 1.);
       diffuseColor.a *= 1. - smoothstep(away * .45, away * .45 + .55, reveal);`,
       );
   };
@@ -112,6 +114,9 @@ export function createDragonMural() {
     if (state.awakened && !animal) {
       const eye = muralTarget({ ...state, active: 6, awakened: false });
       if (eye) eyePosition.set((eye.x - 0.5) * 6, (0.5 - eye.y) * 3.2);
+      // The small dragon occupies the middle of the wall. Wipe from its muzzle to its tail.
+      if (state.stage === "hatchling") inkBounds.value.set(0.27, 0.66);
+      else inkBounds.value.set(0, 1);
       animal = createLivingDragon(state);
       group.add(animal.shadow, animal.figure);
     }
@@ -123,7 +128,9 @@ export function createDragonMural() {
     if (!animal) return;
     const sec = Math.max(0, elapsed);
     animal.pose(sec, reducedMotion);
-    reveal.value = THREE.MathUtils.smoothstep(sec, 0.09, 1.21);
+    reveal.value = current?.stage === "hatchling"
+      ? THREE.MathUtils.smoothstep(sec, 0.13, 0.53)
+      : THREE.MathUtils.smoothstep(sec, 0.09, 1.21);
     ink.visible = reveal.value < 1;
     motes.visible = !reducedMotion && sec > 0 && sec < 1.8;
     if (motes.visible) {

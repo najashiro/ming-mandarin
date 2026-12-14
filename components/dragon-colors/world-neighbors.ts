@@ -231,5 +231,5 @@ export function villageNeighbors(a: Art, scene: THREE.Scene) {
     carrier.update(time, reduced, x, z);
     courier.update(time, reduced, x, z);
   }
-  return { update, nearest, blocks };
+  return { update, nearest, blocks, watchFromTemple: courier.watchFromTemple };
 }

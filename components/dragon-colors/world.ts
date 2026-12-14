@@ -236,6 +236,7 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
     disposed = false,
     paused = false;
   let cameraBack = 7.3, finaleTime = 0;
+  let hatchlingFinale = false;
   let finale: ReturnType<typeof awakeningSequence> | null = null;
   const shotStart = new THREE.Vector3(), shotStartLook = new THREE.Vector3();
   const dragonFocus = new THREE.Vector3(), shotEye = new THREE.Vector3();
@@ -243,18 +244,23 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
   function positionCamera() {
     if (finale && motionPreference.matches) {
       // A fixed wide shot lets the dragon take off across the frame.
-      const distance = Math.max(8.4, 7.15 / Math.max(0.42, camera.aspect));
-      cameraTarget.set(muralX + 0.9, 2.65, muralPosition.z + 1.2);
-      camera.position.set(cameraTarget.x + 1.1, cameraTarget.y + 1.85, cameraTarget.z + distance);
+      const distance = hatchlingFinale
+        ? Math.max(7, 5.8 / Math.max(0.42, camera.aspect))
+        : Math.max(8.4, 7.15 / Math.max(0.42, camera.aspect));
+      cameraTarget.set(muralX + (hatchlingFinale ? 0.65 : 0.9), hatchlingFinale ? 2.05 : 2.65, muralPosition.z + 1.2);
+      camera.position.set(cameraTarget.x + (hatchlingFinale ? 0.22 : 1.1), cameraTarget.y + 1.85, cameraTarget.z + distance);
     } else if (finale) {
       mural.focusPoint(dragonFocus);
-      const distance = Math.max(6.9, 6.4 / Math.max(0.42, camera.aspect));
       const blend = THREE.MathUtils.smoothstep(finaleTime, 0, 1.35);
       const flying = THREE.MathUtils.smoothstep(finaleTime, FINALE.takeoff, FINALE.end);
+      // Keep the hatchling's profile and curled tail legible during its bow,
+      // then widen the shot as it climbs away from the apprentice.
+      const close = hatchlingFinale ? 1 - flying : 0;
+      const distance = Math.max(6.9 - 1.7 * close, (6.4 - 1.85 * close) / Math.max(0.42, camera.aspect));
       cameraTarget.copy(dragonFocus);
       cameraTarget.x = THREE.MathUtils.lerp(cameraTarget.x + 0.33 * (1 - flying), muralX, 0.22 * flying);
       cameraTarget.y = Math.max(1.02, cameraTarget.y - 0.3 * flying);
-      shotEye.set(cameraTarget.x + 1.1, cameraTarget.y + 1.85, cameraTarget.z + distance + 1.35 * flying);
+      shotEye.set(cameraTarget.x + 1.1 - 0.88 * close, cameraTarget.y + 1.85 - 0.7 * close, cameraTarget.z + distance + 1.35 * flying);
       camera.position.lerpVectors(shotStart, shotEye, blend);
       cameraTarget.lerp(shotStartLook, 1 - blend);
     } else {
@@ -431,12 +437,14 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
       navigating = true;
     },
     setMural(state: MuralState) {
+      if (state.stage === "hatchling" && state.active >= 5) neighbors.watchFromTemple();
       if (state.awakened && !finale) {
+        hatchlingFinale = state.stage === "hatchling";
         shotStart.copy(camera.position);
         shotStartLook.copy(cameraTarget);
         finale = awakeningSequence(events.playFinale, events.onFinaleMoment);
         finaleTime = 0;
-        destination.set(muralX + 2.6, 2.75);
+        destination.set(muralX + (hatchlingFinale ? 1.95 : 2.6), hatchlingFinale ? 2.3 : 2.75);
         navigating = true;
         desired.set(0, 0);
       }

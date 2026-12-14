@@ -104,8 +104,9 @@ export function muralTarget(state: MuralState): Point | undefined {
 export function paintedSpine(state: MuralState, count: number): Vector2[] {
   const toWall = (x: number, y: number) => new Vector2(6 * (x / W - 0.5), 3.2 * (0.5 - y / H));
   if (state.stage === "hatchling") {
+    // The last point is the hinge of the cheek, just below and behind the painted eye.
     const spine = new SplineCurve([[-130, -4], [-151, 2], [-151, 26], [-125, 49], [-81, 57],
-      [-47, 57], [-20, 44], [4, 24], [20, 1], [32, -27], [43, -45]].map(([x, y]) => new Vector2(x, y)));
+      [-47, 57], [-20, 44], [4, 24], [24, 3], [40, -17], [55, -30]].map(([x, y]) => new Vector2(x, y)));
     const angle = hatchlingAngle(state.variant), c = Math.cos(angle), s = Math.sin(angle);
     return Array.from({ length: count }, (_, i) => {
       const p = spine.getPointAt(i / (count - 1));
