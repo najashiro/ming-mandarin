@@ -21,7 +21,7 @@ const colors = {
 
 // A wrap collar lies flat on the chest. A ribbon of cloth stays flush where
 // a cylinder would read as a necklace at the scale of the street camera.
-function band(a: Art, parent: THREE.Object3D, color: string, start: Position, end: Position, width: number) {
+export function band(a: Art, parent: THREE.Object3D, color: string, start: Position, end: Position, width: number) {
   const dx = end[0] - start[0],
     dy = end[1] - start[1];
   const stripe = a.box(
@@ -37,7 +37,7 @@ function band(a: Art, parent: THREE.Object3D, color: string, start: Position, en
   stripe.rotation.z = -Math.atan2(dx, dy);
 }
 
-function sleeve(
+export function sleeve(
   a: Art,
   parent: THREE.Object3D,
   shoulder: Position,

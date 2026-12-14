@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { type Art, group, house, lantern, palette, roof } from "./world-models";
 
+import { practiceSpot, writingSpot } from "./world-neighbors";
+
 export const muralX = -4.5,
   marketX = 5.8;
 export const teacherLocation = new THREE.Vector3(muralX - 3.31, 0, 0.53);
@@ -14,6 +16,8 @@ export const obstacles = [
   { x: -12.0, z: -4.2, w: 4.6, d: 4.35 },
   { x: 12.4, z: -3.5, w: 4.5, d: 4.1 },
   { x: teacherLocation.x, z: teacherLocation.z + 0.1, w: 0.8, d: 0.96 },
+  { ...practiceSpot, w: 1.26, d: 0.65 },
+  { x: writingSpot.x - 0.14, z: writingSpot.z + 0.25, w: 1.68, d: 1.63 },
   { x: 1.1, z: -6.25, w: 1.2, d: 1.2 },
 ];
 function randomSource(initial: number) {

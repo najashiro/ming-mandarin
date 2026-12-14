@@ -1,5 +1,7 @@
 import type { Pigment } from './game';
 
+export const MARKET_THOUGHT = '老师要什么？';
+
 const audio = '/audio/dragon-colors/dialogue/';
 const fixedLines = {
   // DLG-L7-1, turn 1. Chen's existing recording also plays at the fruit market.

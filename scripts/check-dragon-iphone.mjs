@@ -30,6 +30,7 @@ const orderClip = /\/(?:order|wrong)-[^/]+\.mp3$/;
 const errors = [];
 const report = {
   url: url.href, device: "Emulación iPhone 13 · WebKit", levels: [], audio: [], screenshots: [],
+  guide: { widths: [], contexts: [] },
   market: { recalledOrders: 0, recalledCorrections: 0, unaidedChoices: 0, returnsWithoutHints: 0 },
 };
 await mkdir(output, { recursive: true });
@@ -175,6 +176,113 @@ async function voice(file, since = 0) {
     { file, since },
   );
 }
+const guide = page.getByRole("dialog", { name: "Ayuda de frases", exact: true });
+const guideButton = otherDialogs => (otherDialogs ? page.locator("dialog[open]").last() : page)
+  .getByRole("button", { name: "Ayuda de frases", exact: true });
+const guideScene = () => guide.getByRole("combobox", { name: "Escena" });
+
+async function openGuide(scene) {
+  const otherDialogs = await page.locator('dialog[open]').count();
+  await guideButton(otherDialogs).tap();
+  await expect(guide).toBeVisible();
+  await expect(guideScene()).toHaveValue(scene);
+  await expect(page.locator('dialog[open]')).toHaveCount(otherDialogs + 1);
+  return otherDialogs;
+}
+async function closeGuide(otherDialogs, escape = false) {
+  if (escape) await page.keyboard.press("Escape");
+  else await guide.getByRole("button", { name: "Cerrar ayuda" }).tap();
+  await expect(guide).toHaveCount(0);
+  await expect(page.locator('dialog[open]')).toHaveCount(otherDialogs);
+  await expect(guideButton(otherDialogs)).toBeFocused();
+}
+async function checkGuideOnLanding() {
+  const viewport = page.viewportSize();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    const other = await openGuide("order");
+    const rows = guide.getByRole("listitem");
+    await expect(rows).toHaveCount(5);
+    await expect(rows.first()).toContainText("请去买红色的。");
+    await expect(rows.first()).toContainText("Qǐng qù mǎi hóngsè de.");
+    await expect(rows.first()).toContainText("Por favor, ve a comprar el pigmento rojo.");
+    await expect(guide).toContainText("的 (de)");
+    const fits = await guide.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
+    });
+    assert(fits, `La ayuda desborda la pantalla de ${width}px`);
+    if (width === 390) {
+      const orderVoice = await voiceCount();
+      await button("Escuchar 请去买红色的。", guide).tap();
+      await voice("order-cinnabar.mp3", orderVoice);
+      await guideScene().selectOption("market");
+      await page.waitForFunction(start => window.dragonAudioProbe.voices.slice(start)
+        .some(line => line.path?.endsWith("/order-cinnabar.mp3") && line.finished), orderVoice, { timeout: 500 });
+      const thought = rows.filter({ hasText: "老师要什么？" });
+      await expect(thought).toContainText("Lǎoshī yào shénme?");
+      await expect(thought).toContainText("¿Qué quiere el maestro?");
+      await expect(thought.getByRole("button")).toHaveCount(0);
+      await guideScene().selectOption("colors");
+      await expect(rows).toHaveCount(5);
+      await expect(rows.nth(1)).toContainText("lǜsè");
+      await expect(rows.nth(1)).toContainText("verde");
+      const since = await voiceCount();
+      await button("Escuchar 绿色", guide).tap();
+      await voice("l7-0ab7d327c881468d.mp3", since);
+    }
+    await capture("guia-portada-" + width);
+    await closeGuide(other, width === 320);
+    report.guide.widths.push(width);
+  }
+  await page.setViewportSize(viewport);
+}
+
+function gameSnapshot() {
+  return page.evaluate(() => ({
+    round: document.querySelector(".dc-session")?.textContent,
+    lives: document.querySelector(".dc-life [role=img]")?.getAttribute("aria-label"),
+    pigment: document.querySelector(".dc-carried")?.getAttribute("style") ?? null,
+    bowls: [...document.querySelectorAll("[data-pigment]")].map(el => el.dataset.pigment),
+    strokes: document.querySelector(".dc-paint-info")?.textContent ?? null,
+  }));
+}
+async function checkGuideInPlay(contextName, scene, walking = false) {
+  const before = await gameSnapshot();
+  const from = await voiceCount();
+  if (walking) {
+    await page.keyboard.down("ArrowRight");
+    await expect(page.locator('.dc-joystick')).toHaveAttribute('data-active', 'true');
+  }
+  let other;
+  try { other = await openGuide(scene); }
+  finally { if (walking) await page.keyboard.up("ArrowRight"); }
+  const examples = {
+    market: ["您好，您要什么？", "老师要什么？"],
+    order: Object.keys(colors).map(word => `请去买${word}的。`),
+    correction: Object.keys(colors).map(word => `不是这个。我要${word}的。`),
+    finish: ["对，很好！", "好，请你再画一下。", "太好了！"],
+  };
+  await expect(guide.getByRole("listitem").locator('[lang="zh-CN"]')).toHaveText(examples[scene]);
+  const anchor = () => street.evaluate(el => el.style.transform);
+  const frozenPosition = walking ? await anchor() : null;
+  await page.keyboard.press("e");
+  await page.keyboard.down("ArrowRight");
+  try { await page.waitForTimeout(walking ? 1250 : 100); } finally { await page.keyboard.up("ArrowRight"); }
+  await expect(page.locator('dialog[open]')).toHaveCount(other + 1);
+  if (walking) assert.equal(await anchor(), frozenPosition, "La cámara se movió con la guía abierta");
+  assert.deepEqual(await gameSnapshot(), before, "La guía modificó la partida subyacente");
+  await capture("guia-" + contextName);
+  await closeGuide(other, contextName === "mural");
+  assert.deepEqual(await gameSnapshot(), before, "Cerrar la guía modificó la partida");
+  assert(!(await heardSince(from)).some(v => orderClip.test(v.path)), "La guía dijo automáticamente el encargo");
+  if (walking) {
+    // Holding right this long would leave the mural. It must still be within reach.
+    await expect(button(/Ver el mural/)).toBeVisible();
+    await expect(page.locator('.dc-joystick')).not.toHaveAttribute('data-active', 'true');
+  }
+  report.guide.contexts.push(contextName);
+}
 async function memoryChoice(count) {
   const thought = dialog.getByRole("group", { name: "Pensamiento del aprendiz" });
   await expect(thought).toBeVisible();
@@ -272,6 +380,7 @@ async function play(level, first) {
           window.dragonAudioProbe.music.some((el) => !el.paused && el.currentTime > 0.1),
         );
         report.musicPlayed = true;
+        await checkGuideInPlay("calle", "order", true);
         await checkJoystick();
         const initialCount = await page.evaluate(() => window.dragonAudioProbe.voices.length);
         await button(/Volver a escuchar al maestro/, street).tap();
@@ -307,7 +416,11 @@ async function play(level, first) {
       "El puesto dio una pista al abrirse",
     );
     if (first && round === 0) {
-      if (!repeatMove) await capture("puesto-pensamiento");
+      if (!repeatMove) {
+        await capture("puesto-pensamiento");
+        await checkGuideInPlay("puesto", "market");
+        await memoryChoice(stage.count);
+      }
       await checkMemory({ sentence: request, clip, count: stage.count, correction: repeatMove });
     } else {
       report.market.unaidedChoices++;
@@ -342,6 +455,11 @@ async function play(level, first) {
         wrongPixels,
         "La pincelada equivocada debe seguir al regresar",
       );
+    if (fail) {
+      assert((await gameSnapshot()).pigment, "El artista debería llevar el cuenco elegido");
+      await checkGuideInPlay("mural-con-cuenco", "order");
+      await expect(dialog).not.toContainText(colorHint);
+    }
     const before = await countPigment(canvas, fail ? wrong[1] : hex);
     const brushFrom = await voiceCount();
     await dialog.locator(".dc-stroke").tap();
@@ -354,6 +472,15 @@ async function play(level, first) {
       wrongPixels = await countPigment(canvas, wrong[1]);
       assert(wrongPixels > before + 50, "Falta el pigmento equivocado en el mural");
       await capture("pincelada-incorrecta");
+      // Let this correction finish: opening study help intentionally stops active speech.
+      // The next trip independently checks that the vendor waits for the master.
+      await page.waitForFunction(
+        ({ start, file }) => window.dragonAudioProbe.voices.slice(start)
+          .some(line => line.path?.endsWith("/" + file) && line.finished),
+        { start: brushFrom, file: "wrong-" + id + ".mp3" },
+      );
+      await checkGuideInPlay("mural", "correction");
+      assert.equal(await countPigment(canvas, wrong[1]), wrongPixels, "La ayuda cambió la pintura del mural");
       await button("Volver a la calle", dialog).tap();
       await expect(comic(street, "master", "annoyed")).toBeVisible();
       repeatMove = true;
@@ -371,6 +498,7 @@ async function play(level, first) {
         (await countPigment(canvas, wrong[1])) < wrongPixels - 50,
         "La pintura correcta debe cubrir el error",
       );
+      await checkGuideInPlay("acierto", "finish");
       await capture("pincelada-corregida");
       repeatMove = false;
     }
@@ -381,6 +509,7 @@ async function play(level, first) {
   assert.equal(seen.size, stage.count);
   await expect(comic(dialog, "master", "pleased")).toHaveText("好，请你再画一下。");
   await voice("eye.mp3");
+  if (first) await checkGuideInPlay("pupila", "finish");
   await capture(level + "-pupila");
   await button("Pintar pupila", dialog).tap();
   await expect(page.getByText("El dragón ha despertado", { exact: true })).toBeVisible();
@@ -405,6 +534,7 @@ async function play(level, first) {
 }
 try {
   await page.goto(url.href);
+  await checkGuideOnLanding();
   await checkGallery(1);
   for (const [i, level] of levels.entries()) await play(level, i === 0);
   const clips = await page.evaluate(() =>

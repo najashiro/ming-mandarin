@@ -1,3 +1,4 @@
+import { MARKET_THOUGHT } from './dialogue';
 import './market-thought.css';
 
 function ApprenticePortrait() {
@@ -40,7 +41,7 @@ export function MarketThought() {
         <path vectorEffect="non-scaling-stroke" d="M23 56C5 58 0 42 10 32C4 16 23 9 37 14C47 1 64 3 75 8C87 1 101 2 109 8C124 0 141 2 150 9C166 4 177 7 185 16C202 12 214 21 211 33C224 44 214 60 199 60C190 72 173 73 163 66C151 75 134 72 126 67C112 75 98 72 88 67C72 75 59 71 51 65C37 70 26 66 23 56Z"/>
       </svg>
       <span className="dc-thought__dots" aria-hidden="true"><i/><i/></span>
-      <span className="dc-thought__hanzi" lang="zh-CN">老师要什么？</span>
+      <span className="dc-thought__hanzi" lang="zh-CN">{MARKET_THOUGHT}</span>
     </div>
   </div>;
 }

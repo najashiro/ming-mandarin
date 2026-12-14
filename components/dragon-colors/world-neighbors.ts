@@ -1,0 +1,192 @@
+import * as THREE from "three";
+import ren from "../../public/hanzi-data/人.json";
+import { group, type Art } from "./world-models";
+import { band, sleeve } from "./world-people";
+
+export const practiceSpot = { x: -0.1, z: -1.56 };
+export const writingSpot = { x: 2.04, z: 3.95 };
+
+const linen = "#ece1c6",
+  indigo = "#454f66",
+  ink = "#2f3936",
+  skin = "#ca9873";
+
+function head(a: Art, parent: THREE.Object3D, hair: string, tilt: number) {
+  const face = group(parent);
+  face.rotation.x = tilt;
+  a.oval(face, skin, 0, 0.192, 0.015, 0.195, 0.244, 0.17);
+  a.oval(face, skin, 0, 0.184, 0.175, 0.041, 0.051, 0.055);
+  a.oval(face, hair, 0, 0.318, -0.02, 0.207, 0.156, 0.179);
+  a.oval(face, hair, 0, 0.465, -0.102, 0.123, 0.121, 0.111);
+  for (const side of [-1, 1]) {
+    a.oval(face, skin, side * 0.182, 0.196, 0.018, 0.036, 0.05, 0.04);
+    const lid = a.oval(face, "#4b4039", side * 0.084, 0.222, 0.174, 0.043, 0.014, 0.011);
+    lid.rotation.z = side * 0.09;
+    a.oval(face, hair, side * 0.088, 0.266, 0.154, 0.051, 0.014, 0.017);
+  }
+  a.oval(face, "#9f6351", 0, 0.099, 0.168, 0.046, 0.011, 0.014);
+  return face;
+}
+
+function taichi(a: Art) {
+  const figure = new THREE.Group(),
+    trousers = new THREE.Group(),
+    torso = group(figure, 0, 0.79, -0.02),
+    tunic = new THREE.Group();
+  const robe = "#a4bec0", border = "#55777a", pants = "#435760";
+  for (const side of [-1, 1]) {
+    const kneeZ = side < 0 ? 0.18 : -0.015;
+    a.bar(trousers, pants, [side * 0.14, 0.8, 0], [side * 0.37, 0.46, kneeZ], 0.155, 0.139);
+    a.oval(trousers, pants, side * 0.37, 0.46, kneeZ, 0.145, 0.139, 0.145);
+    a.bar(trousers, pants, [side * 0.37, 0.46, kneeZ], [side * 0.46, 0.139, 0.036], 0.139, 0.083);
+    a.oval(trousers, "#50483f", side * 0.47, 0.087, 0.09, 0.108, 0.079, 0.187).rotation.y = side * 0.35;
+    a.oval(trousers, "#9d967f", side * 0.47, 0.035, 0.09, 0.112, 0.032, 0.19).rotation.y = side * 0.35;
+  }
+  figure.add(a.bake(trousers));
+  const coat = a.cone(tunic, robe, 0, 0.18, 0, 0.231, 0.328, 0.72, 14);
+  coat.scale.z = 0.73;
+  a.oval(tunic, robe, 0, 0.411, -0.008, 0.3, 0.168, 0.181);
+  a.cone(tunic, border, 0, 0.535, 0, 0.115, 0.133, 0.081);
+  band(a, tunic, border, [0, 0.534, 0.147], [-0.153, 0.244, 0.167], 0.032);
+  for (const h of [0.39, 0.251]) {
+    a.box(tunic, linen, -0.105, h, 0.17, 0.089, 0.017, 0.023);
+    a.oval(tunic, border, -0.053, h, 0.175, 0.021, 0.015, 0.011);
+  }
+  const neck = group(tunic, 0, 0.56, -0.004);
+  const face = head(a, neck, "#65665b", 0.02);
+  a.bar(face, "#94694b", [-0.157, 0.45, -0.112], [0.164, 0.506, -0.088], 0.019);
+  torso.add(a.bake(tunic));
+
+  const arms = [-1, 1].map((side) => {
+    const raised = side < 0;
+    const arm = sleeve(a, torso, [side * 0.243, 0.406, 0], [side * 0.216, -0.139, 0.09],
+      [side * 0.43, raised ? 0.022 : -0.198, 0.193], robe, border, skin);
+    const palm = new THREE.Group();
+    const [x, y, z] = arm.hand;
+    const hand = a.oval(palm, skin, x + side * 0.034, y + 0.056, z + 0.018, 0.068, 0.115, 0.039);
+    hand.rotation.z = side * -0.36;
+    arm.pivot.add(a.bake(palm));
+    return arm.pivot;
+  });
+  figure.position.set(practiceSpot.x, 0, practiceSpot.z);
+  figure.scale.setScalar(1.13);
+  figure.rotation.y = 0.22;
+  function animate(time: number) {
+    const phase = time * 0.74,
+      shift = Math.sin(phase),
+      circle = Math.cos(phase);
+    torso.position.x = shift * 0.058;
+    torso.position.y = 0.79 + 0.022 * circle;
+    torso.rotation.y = 0.27 * shift;
+    torso.rotation.z = -0.058 * shift;
+    arms[0].rotation.set(-0.23 + 0.21 * circle, -0.23 - 0.28 * circle, -0.16 - 0.39 * shift);
+    arms[1].rotation.set(-0.24 - 0.21 * circle, 0.3 + 0.28 * circle, -0.05 - 0.41 * shift);
+  }
+  animate(0.65);
+  return { figure, animate };
+}
+
+function writingDesk(a: Art, scene: THREE.Object3D) {
+  const wood = "#724e3e", rim = "#a47950", paper = "#f0dfb2";
+  a.box(scene, wood, 0, 0.637, 0.56, 1.38, 0.092, 0.84);
+  a.box(scene, rim, 0, 0.695, 0.56, 1.43, 0.052, 0.88);
+  for (const x of [-0.565, 0.565]) {
+    for (const z of [0.235, 0.888]) {
+      a.box(scene, wood, x, 0.306, z, 0.094, 0.603, 0.096);
+    }
+    a.box(scene, wood, x, 0.526, 0.56, 0.079, 0.09, 0.65);
+  }
+  a.box(scene, wood, 0, 0.534, 0.887, 1.11, 0.092, 0.057);
+  a.box(scene, wood, 0, 0.346, -0.185, 0.61, 0.093, 0.47);
+  for (const x of [-0.245, 0.245]) {
+    for (const z of [-0.345, -0.032]) a.box(scene, wood, x, 0.171, z, 0.067, 0.346, 0.067);
+  }
+
+  // The completed model hangs over the desk; the sheet above faces the seated writer.
+  a.box(scene, paper, 0.022, 0.727, 0.685, 0.66, 0.013, 0.635);
+  a.box(scene, paper, 0.022, 0.537, 1.004, 0.66, 0.388, 0.013);
+  a.bar(scene, rim, [-0.344, 0.349, 1.006], [0.39, 0.349, 1.006], 0.022);
+  const example = group(scene, 0.018, 0.544, 1.013),
+    practice = group(scene, 0.055, 0.74, 0.604);
+  example.scale.setScalar(0.000446);
+  practice.scale.setScalar(0.000358);
+  practice.rotation.set(-Math.PI / 2, 0, Math.PI);
+  const pressure = [[27, 42, 44, 36, 29, 25, 23, 17, 3], [11, 14, 19, 24, 34, 42, 38, 3]];
+  ren.medians.forEach((stroke, index) => {
+    // A varying-width ribbon follows the same two stroke paths used in the lessons.
+    const shape = new THREE.Shape();
+    const outline = stroke.map(([x, y], i) => {
+      const next = stroke[Math.min(stroke.length - 1, i + 1)],
+        prev = stroke[Math.max(0, i - 1)],
+        angle = Math.atan2(next[1] - prev[1], next[0] - prev[0]);
+      const nx = -Math.sin(angle) * pressure[index][i],
+        ny = Math.cos(angle) * pressure[index][i];
+      return [new THREE.Vector2(x - 515 + nx, y - 435 + ny), new THREE.Vector2(x - 515 - nx, y - 435 - ny)];
+    });
+    const edge = [...outline.map(([left]) => left), ...outline.reverse().map(([, right]) => right)];
+    shape.setFromPoints(edge);
+    const strokeGeometry = new THREE.ShapeGeometry(shape);
+    a.shape(example, strokeGeometry, ink, [0, 0, 0], [1, 1, 1]);
+    if (index === 0) a.shape(practice, strokeGeometry, ink, [0, 0, 0], [1, 1, 1]);
+  });
+  a.box(scene, "#984936", 0.245, 0.391, 1.015, 0.045, 0.045, 0.011);
+  a.oval(scene, "#55584d", -0.491, 0.748, 0.49, 0.112, 0.036, 0.149);
+  a.oval(scene, "#262e2c", -0.495, 0.776, 0.513, 0.075, 0.016, 0.101);
+  a.bar(scene, "#b39567", [0.402, 0.744, 0.514], [0.574, 0.745, 0.903], 0.017);
+}
+
+function calligrapher(a: Art) {
+  const figure = new THREE.Group(), body = new THREE.Group();
+  writingDesk(a, body);
+  const clothes = group(body, 0, 0.389, -0.19),
+    coat = "#806278", cuff = "#bb9d9c";
+  for (const side of [-1, 1]) {
+    a.bar(clothes, indigo, [side * 0.11, 0.031, 0], [side * 0.197, 0.047, 0.263], 0.123, 0.115);
+    a.bar(clothes, indigo, [side * 0.197, 0.047, 0.263], [side * 0.212, -0.286, 0.233], 0.114, 0.076);
+    a.oval(clothes, "#393c36", side * 0.212, -0.314, 0.273, 0.092, 0.07, 0.14);
+  }
+  const jacket = a.cone(clothes, coat, 0, 0.243, 0.002, 0.222, 0.292, 0.57);
+  jacket.scale.z = 0.72;
+  jacket.rotation.x = 0.11;
+  a.oval(clothes, coat, 0, 0.461, 0.026, 0.274, 0.157, 0.177);
+  band(a, clothes, linen, [-0.102, 0.575, 0.153], [0.035, 0.414, 0.198], 0.051);
+  band(a, clothes, cuff, [0.12, 0.58, 0.145], [-0.093, 0.267, 0.17], 0.064);
+  const face = head(a, group(clothes, 0, 0.565, 0.056), "#39343a", 0.28);
+  a.bar(face, "#b89c69", [-0.189, 0.465, -0.113], [0.201, 0.496, -0.1], 0.018);
+  a.oval(face, "#9da99a", 0.198, 0.496, -0.1, 0.036, 0.029, 0.028);
+  // The free hand holds the top corner of the paper against the table.
+  a.bar(clothes, coat, [-0.216, 0.48, 0.03], [-0.278, 0.325, 0.273], 0.113, 0.094);
+  a.bar(clothes, coat, [-0.278, 0.325, 0.273], [-0.232, 0.36, 0.534], 0.099, 0.108);
+  a.oval(clothes, cuff, -0.23, 0.362, 0.526, 0.104, 0.089, 0.045);
+  a.oval(clothes, skin, -0.219, 0.361, 0.597, 0.067, 0.04, 0.099);
+  figure.add(a.bake(body));
+  const hand = group(figure, 0.22, 0.908, -0.11), drawing = new THREE.Group();
+  a.bar(drawing, coat, [0, 0, 0], [0.093, -0.118, 0.228], 0.112, 0.098);
+  a.bar(drawing, coat, [0.093, -0.118, 0.228], [-0.031, 0.045, 0.464], 0.101, 0.107);
+  a.oval(drawing, cuff, -0.035, 0.045, 0.464, 0.102, 0.093, 0.055);
+  a.oval(drawing, skin, -0.06, 0.076, 0.527, 0.068, 0.061, 0.083);
+  a.bar(drawing, "#704e31", [-0.083, -0.107, 0.594], [-0.026, 0.398, 0.453], 0.024, 0.018);
+  a.bar(drawing, "#bc9b63", [-0.087, -0.137, 0.601], [-0.08, -0.091, 0.588], 0.033, 0.03);
+  a.bar(drawing, ink, [-0.094, -0.175, 0.613], [-0.087, -0.136, 0.6], 0.006, 0.033);
+  hand.add(a.bake(drawing));
+  figure.position.set(writingSpot.x, 0, writingSpot.z);
+  figure.rotation.y = -0.57;
+  figure.scale.setScalar(1.09);
+  function animate(time: number) {
+    const stroke = time * 1.18;
+    hand.rotation.y = 0.145 * Math.sin(stroke) + 0.037 * Math.sin(stroke * 2);
+    hand.rotation.x = -0.064 * Math.pow(0.5 + 0.5 * Math.cos(stroke), 5);
+    hand.rotation.z = 0.037 * Math.sin(stroke + 0.5);
+  }
+  animate(0.7);
+  return { figure, animate };
+}
+
+export function villageNeighbors(a: Art, scene: THREE.Scene) {
+  const practice = taichi(a), writing = calligrapher(a);
+  scene.add(practice.figure, writing.figure);
+  return (time: number) => {
+    practice.animate(time);
+    writing.animate(time);
+  };
+}

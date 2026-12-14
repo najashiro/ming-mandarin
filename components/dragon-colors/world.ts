@@ -3,6 +3,7 @@ import { createDragonMural, type MuralState } from "./mural";
 import { art, painter } from "./world-models";
 import { master, vendor, type TeacherMood } from "./world-people";
 import { templeLamps } from "./world-lamps";
+import { villageNeighbors } from "./world-neighbors";
 import {
   makeVillageTerrain,
   marketX,
@@ -148,6 +149,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   vessel.position.set(-0.083, -0.33, 0.19);
   vessel.visible = false;
   artist.arms[0].add(vessel);
+  const animateNeighbors = villageNeighbors(models, scene);
   const lamps = templeLamps(models, scene, muralPosition);
   models.dispose();
 
@@ -183,7 +185,8 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     age = 0,
     steps = 0,
     frame = 0,
-    disposed = false;
+    disposed = false,
+    paused = false;
   let cameraBack = 7.3,
     flightStart: number | null = null;
   const follow = artist.figure.position.clone();
@@ -206,6 +209,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     cameraBack = Math.max(7.2, 8.65 / Math.max(0.43, camera.aspect));
     camera.updateProjectionMatrix();
     positionCamera();
+    if (paused) renderer.render(scene, camera);
   }
   const canvas = renderer.domElement;
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
@@ -225,10 +229,10 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     facadeHit = new THREE.Vector3();
   const press = new THREE.Vector2();
   function pointerDown(e: PointerEvent) {
-    if (e.button === 0 && e.isPrimary) press.set(e.clientX, e.clientY);
+    if (!paused && e.button === 0 && e.isPrimary) press.set(e.clientX, e.clientY);
   }
   function pointerUp(e: PointerEvent) {
-    if (e.button !== 0 || !e.isPrimary || Math.hypot(press.x - e.clientX, press.y - e.clientY) > 14) return;
+    if (paused || e.button !== 0 || !e.isPrimary || Math.hypot(press.x - e.clientX, press.y - e.clientY) > 14) return;
     const rect = canvas.getBoundingClientRect();
     cursor.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -264,7 +268,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   function loop(now: number) {
     if (disposed) return;
     frame = requestAnimationFrame(loop);
-    if (document.hidden) {
+    if (paused || document.hidden) {
       last = now;
       return;
     }
@@ -332,18 +336,29 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     }
     positionCamera();
     teacher.update(age, reducedMotion);
-    if (!reducedMotion) merchant.update(age);
+    if (!reducedMotion) {
+      merchant.update(age);
+      animateNeighbors(age);
+    }
     mural.animate(age);
     if (!reducedMotion) lamps.animate(age);
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(loop);
   return {
+    setPaused(value: boolean) {
+      if (paused === value) return;
+      paused = value;
+      desired.set(0, 0);
+      last = 0;
+    },
     setMove(x: number, z: number) {
+      if (paused) return;
       desired.set(x, z);
       navigating = false;
     },
     walkTo(zone: Exclude<Zone, null>) {
+      if (paused) return;
       desired.set(0, 0);
       destination.set(zone === "market" ? marketX : muralX, spawn.z);
       navigating = true;

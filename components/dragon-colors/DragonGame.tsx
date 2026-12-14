@@ -7,6 +7,8 @@ import { MingIcon } from '@/components/MingIcon';
 import { LEVEL_COUNTS } from './colors';
 import { STAGE_BY_LEVEL, STAGE_NAMES, startRound, type Level, type Round, type Variant } from './game';
 import { DragonGallery } from './Gallery';
+import { HelpButton } from './HelpButton';
+import { PhraseHelp } from './PhraseHelp';
 import { createDragonSound } from './sound';
 import './dragon.css';
 
@@ -21,6 +23,8 @@ export function DragonGame({ scope }: { scope: string }) {
   const [level, setLevel] = useState<Level>('easy');
   const [round, setRound] = useState<Round | null>(null);
   const [music, setMusic] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [guideScene, setGuideScene] = useState('order');
   const [serial, setSerial] = useState(0);
   const sound = useRef<ReturnType<typeof createDragonSound> | null>(null);
   const last = useRef<Variant | undefined>(undefined);
@@ -39,18 +43,32 @@ export function DragonGame({ scope }: { scope: string }) {
     audio().setMusic(!music);
     setMusic(!music);
   }
+  function showHelp() {
+    setHelpOpen(true);
+    sound.current?.stopVoice();
+  }
+  function closeHelp() {
+    sound.current?.stopVoice();
+    setHelpOpen(false);
+  }
   function menu() {
     sound.current?.dispose();
     sound.current = null;
     setRound(null);
+    setGuideScene('order');
   }
 
   return <main className={'dc-game ' + (round ? 'dc-is-playing' : 'dc-intro')}>
     <header className="dc-header">
       <Link href={`/study/${scope}/games`} className="dc-brand" aria-label="Míng · Volver a juegos"><span lang="zh-CN">明</span><b>Míng</b><i/>Juegos</Link>
-      <button className="dc-sound" disabled={!interactive} onClick={toggleMusic} aria-pressed={music} aria-label={music ? 'Silenciar música' : 'Activar música'}><span aria-hidden="true">♫</span> Música {music ? 'activada' : 'apagada'}</button>
+      <div className="dc-header-tools">
+        <HelpButton disabled={!interactive} onOpen={showHelp}/>
+        <button className="dc-sound" disabled={!interactive} onClick={toggleMusic} aria-pressed={music} aria-label={music ? 'Silenciar música' : 'Activar música'}>
+          <span className="dc-note" aria-hidden="true">♫</span><span className="dc-music-label">Música <span className="dc-music-state">{music ? 'activada' : 'apagada'}</span></span>
+        </button>
+      </div>
     </header>
-    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu}
+    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu} helpOpen={helpOpen} onHelp={showHelp} onGuideScene={setGuideScene}
       speak={clips => audio().speakLine(clips)} stopVoice={() => sound.current?.stopVoice()}/> :
       <div className="dc-landing">
         <div className="dc-illustration" role="img" aria-label="Un dragón de jade se alza sobre las casas y montañas de una antigua aldea china"/>
@@ -67,5 +85,7 @@ export function DragonGame({ scope }: { scope: string }) {
           <DragonGallery/>
         </section>
       </div>}
+    <PhraseHelp open={helpOpen} initialScene={guideScene} onClose={closeHelp}
+      play={clips => audio().speakLine(clips)} stop={() => sound.current?.stopVoice()}/>
   </main>;
 }

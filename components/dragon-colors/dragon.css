@@ -13,7 +13,23 @@
 .dc-brand b { font:700 24px/1 Georgia,serif; }
 .dc-brand i { height:16px; border-left:1px solid #bbaf98; }
 .dc-game .dc-sound { display:flex; gap:8px; align-items:center; font-size:12px; font-weight:650; background:none; border:1px solid var(--line); border-radius:20px; min-height:38px; padding:0 14px; }
-.dc-sound span { color:var(--red); font-size:17px; }
+.dc-header-tools, .dc-sheet-tools { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+.dc-game .dc-help-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px;
+  padding:0 6px; border:0; background:transparent; color:#344c40; font-size:13px; font-weight:650;
+}
+.dc-help-button span { display:grid; place-items:center; border:1.4px solid currentColor; border-radius:50%; width:18px; height:18px; font:700 13px/1 Georgia,serif; }
+.dc-game .dc-help-compact { width:44px; padding:0; }
+.dc-game .dc-help-compact span { width:25px; height:25px; font-size:16px; }
+.dc-help-button:active { opacity:.72; }
+.dc-game .dc-sound { min-height:44px; }
+.dc-note { position:relative; color:var(--red); font-size:17px; }
+.dc-sound[aria-pressed=false] .dc-note::after { content:""; position:absolute; top:48%; left:-12%; width:125%; border-top:1.5px solid currentColor; transform:rotate(-45deg); }
+@media(max-width:480px) { .dc-music-state { display:none; } .dc-header-tools { gap:3px; } }
+@media(max-width:360px) {
+  .dc-game .dc-sound { width:44px; padding:0; justify-content:center; }
+  .dc-music-label { display:none; }
+}
 .dc-landing { position:relative; display:grid; grid-template-columns:minmax(338px, .83fr) minmax(0,1.57fr); min-height:calc(100svh - 66px); }
 .dc-illustration { grid-column:2; grid-row:1; background:#96aaa0 url('/images/games/covers/dragon-colors.webp') 58% center / cover no-repeat; min-height:100%; }
 .dc-paper { grid-column:1; grid-row:1; position:relative; align-self:center; padding:clamp(34px,6vh,80px) clamp(30px,4vw,80px); }
@@ -101,7 +117,7 @@
 .dc-sheet::backdrop { background:#1728219c; }
 .dc-sheet-head,.dc-paint-info,.dc-sheet-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .dc-sheet-head h2 { margin:0; color:var(--ink); font:500 clamp(24px,4vw,40px)/1.1 Georgia,serif; letter-spacing:-.04em; }
-.dc-sheet-head>button { border:1px solid #bbad92; background:transparent; border-radius:50%; width:40px; height:40px; flex-shrink:0; padding:0; font-size:24px; }
+.dc-sheet-head>button, .dc-sheet-head .dc-close-sheet { border:1px solid #bbad92; background:transparent; border-radius:50%; width:40px; height:40px; flex-shrink:0; padding:0; font-size:24px; }
 .dc-sheet-actions { margin-top:12px; }
 .dc-sheet-actions:has(> :only-child) { justify-content:flex-end; }
 .dc-sheet p { font-size:14px; line-height:1.5; }
