@@ -97,7 +97,13 @@ export function paperCourier(a: Art) {
     let travel = 0;
     if (canWalk) {
       travel = Math.hypot(nextX - figure.position.x, nextZ - figure.position.z);
-      figure.position.set(nextX, 0, nextZ); routeAngle = nextAngle;
+      // The return at the west wall crosses the temple's two low stone steps.
+      const lowerStep = 0.14 * THREE.MathUtils.smoothstep(-nextZ, 0.11, 0.18)
+        * THREE.MathUtils.smoothstep(nextX, -8.38, -8.27);
+      const upperStep = 0.11 * THREE.MathUtils.smoothstep(-nextZ, 0.35, 0.43)
+        * THREE.MathUtils.smoothstep(nextX, -8.2, -8.12);
+      figure.position.set(nextX, lowerStep + upperStep, nextZ);
+      routeAngle = nextAngle;
       gait += travel * 7.7;
       const sign = Math.cos(routeAngle), east = Math.tanh(sign * 7);
       const bend = (streetZ(nextX + 0.025) - streetZ(nextX - 0.025)) / 0.05;
