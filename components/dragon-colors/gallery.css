@@ -1,0 +1,34 @@
+.dc-game .dc-gallery-link {
+  display: block;
+  min-height: 42px;
+  margin: 5px auto 0;
+  padding: 6px 14px;
+  color: #36584a;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: #9baf9d;
+  text-underline-offset: 4px;
+}
+.dc-game .dc-gallery { width: min(800px, calc(100vw - 32px)); }
+.dc-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 20px 16px;
+  margin-top: 22px;
+}
+.dc-gallery-grid figure { margin: 0; }
+.dc-gallery-grid canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #c7baa0;
+  background: #ded5b9;
+}
+.dc-gallery-grid figcaption {
+  padding: 7px 1px 0;
+  color: #36584a;
+  font: 500 16px/1.35 Georgia, serif;
+}

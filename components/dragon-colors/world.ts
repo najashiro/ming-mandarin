@@ -1,0 +1,352 @@
+import * as THREE from "three";
+import { createDragonMural, type MuralState } from "./mural";
+import { art, painter } from "./world-models";
+import { templeLamps } from "./world-lamps";
+import { makeVillageTerrain, marketX, muralPosition, muralX, obstacles, spawn } from "./world-village";
+
+type Zone = "mural" | "market" | null;
+const bounds = { left: -14, right: 14, front: 5.25, back: -9.1 };
+const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function clearGround(x: number, z: number) {
+  return !obstacles.some(
+    (obstacle) =>
+      Math.abs(x - obstacle.x) < obstacle.w / 2 + 0.23 && Math.abs(z - obstacle.z) < obstacle.d / 2 + 0.23,
+  );
+}
+function interaction(x: number, z: number): Zone {
+  if (Math.abs(x - muralX) < 3.85 && z > -0.65 && z < 3.25) return "mural";
+  if (Math.abs(x - marketX) < 2.9 && z > -0.72 && z < 3.15) return "market";
+  return null;
+}
+function makeSky() {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(128, 32, 20),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        horizon: { value: new THREE.Color("#ecd9b6") },
+        zenith: { value: new THREE.Color("#77a9b1") },
+        sunset: { value: new THREE.Color("#f3b389") },
+        disc: { value: new THREE.Color("#fff0b3") },
+      },
+      vertexShader: `varying vec3 dir;
+    void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader: `varying vec3 dir;uniform vec3 horizon,zenith,sunset,disc;
+    void main(){
+      vec3 ray=normalize(dir);
+      vec3 c=mix(horizon,zenith,smoothstep(-0.08,0.70,ray.y));
+      float angle=distance(ray,normalize(vec3(0.31,0.29,-1.)));
+      c=mix(c,sunset,0.54*exp(-angle*3.4));
+      c=mix(c,disc,1.0-smoothstep(.044,.048,angle));
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`,
+    }),
+  );
+}
+
+export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void) {
+  const renderer = new THREE.WebGLRenderer({
+    alpha: false,
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#d9d9bc");
+  scene.fog = new THREE.FogExp2("#d9d8ba", 0.0145);
+  const sky = makeSky();
+  sky.renderOrder = -10;
+  scene.add(sky);
+  const camera = new THREE.PerspectiveCamera(49, 1, 0.12, 180);
+  const ambient = new THREE.HemisphereLight(0xf1f7f0, 0xb7bbac, 1.92);
+  const sun = new THREE.DirectionalLight(0xffddaa, 1.66);
+  sun.position.set(-12, 20, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 17, bottom: -17, near: 1, far: 56 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.0011;
+  sun.shadow.normalBias = 0.025;
+  scene.add(ambient, sun);
+  const models = art();
+  const terrain = makeVillageTerrain(models);
+  // In a narrow alley a roof can sit between the camera and the painter.
+  // Cut a soft opening in that obstruction while keeping the surrounding street visible.
+  const painterFocus = { value: new THREE.Vector3(spawn.x, 0.95, spawn.z) };
+  terrain.city.material = terrain.city.material.clone();
+  terrain.city.material.onBeforeCompile = (shader) => {
+    shader.uniforms.painterFocus = painterFocus;
+    shader.vertexShader =
+      "varying vec3 villagePoint;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvillagePoint = (modelMatrix * vec4(transformed, 1.)).xyz;",
+      );
+    shader.fragmentShader =
+      "varying vec3 villagePoint; uniform vec3 painterFocus;\n" +
+      shader.fragmentShader.replace(
+        "#include <clipping_planes_fragment>",
+        `
+        #include <clipping_planes_fragment>
+        if (painterFocus.z < -0.9 && villagePoint.y > 0.12) {
+          vec3 sight = painterFocus - cameraPosition;
+          float depth = dot(villagePoint - cameraPosition, sight) / dot(sight, sight);
+          if (depth > 0.01 && depth < 0.98) {
+            float radius = distance(villagePoint, cameraPosition + sight * depth);
+            float visibility = smoothstep(0.88, 1.32, radius);
+            float grain = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+            if (grain >= visibility) discard;
+          }
+        }
+      `,
+      );
+  };
+  terrain.city.castShadow = true;
+  terrain.city.receiveShadow = true;
+  scene.add(terrain.city, terrain.mountains);
+  renderer.shadowMap.needsUpdate = true;
+  const mural = createDragonMural();
+  mural.group.position.copy(muralPosition);
+  scene.add(mural.group);
+  const artist = painter(models);
+  artist.figure.position.set(spawn.x, 0, spawn.z);
+  artist.figure.rotation.y = Math.PI;
+  scene.add(artist.figure);
+  const bowl = new THREE.Group();
+  models.cone(bowl, "#836443", 0, 0.015, 0, 0.174, 0.122, 0.12);
+  models.cone(bowl, "#d5b77c", 0, 0.084, 0, 0.178, 0.172, 0.028);
+  const vessel = models.bake(bowl);
+  const pigment = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), new THREE.MeshBasicMaterial());
+  pigment.scale.set(0.153, 0.044, 0.153);
+  pigment.position.y = 0.104;
+  vessel.add(pigment);
+  vessel.position.set(-0.083, -0.33, 0.19);
+  vessel.visible = false;
+  artist.arms[0].add(vessel);
+  const lamps = templeLamps(models, scene, muralPosition);
+  models.dispose();
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.1, 0.73),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 st;
+    void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `varying vec2 st;
+    void main(){float r=length(st*2.-1.);gl_FragColor=vec4(.14,.16,.12,.26*(1.-smoothstep(.15,1.,r)));}
+    `,
+    }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  scene.add(shadow);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const desired = new THREE.Vector2(),
+    destination = new THREE.Vector2(),
+    cameraTarget = new THREE.Vector3();
+  let navigating = false,
+    zone: Zone = interaction(spawn.x, spawn.z),
+    last = 0,
+    age = 0,
+    steps = 0,
+    frame = 0,
+    disposed = false;
+  let cameraBack = 7.3,
+    flightStart: number | null = null;
+  const follow = artist.figure.position.clone();
+  function positionCamera() {
+    const lift = flightStart === null ? 0 : Math.min(3.1, Math.max(0, age - flightStart - 0.7) * 0.54);
+    camera.position.set(
+      follow.x + 0.52,
+      3.3 + cameraBack * 0.11 + lift * 0.55,
+      follow.z + cameraBack + lift * 0.5,
+    );
+    cameraTarget.set(follow.x, 2.5 + lift, follow.z - 2.18);
+    camera.lookAt(cameraTarget);
+    camera.updateMatrixWorld();
+  }
+  function resize() {
+    const width = Math.max(1, host.clientWidth),
+      height = Math.max(1, host.clientHeight);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    cameraBack = Math.max(7.2, 8.65 / Math.max(0.43, camera.aspect));
+    camera.updateProjectionMatrix();
+    positionCamera();
+  }
+  const canvas = renderer.domElement;
+  canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
+  canvas.setAttribute("aria-label", "Calles de la aldea, mercado de pigmentos y mural del dragón");
+  host.appendChild(canvas);
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  resize();
+  onNear(zone);
+
+  // Raycasting to the front of a building also works when the ground is
+  // obscured by its roof. Direct input always takes over from tap-to-walk.
+  const ray = new THREE.Raycaster(),
+    cursor = new THREE.Vector2(),
+    hit = new THREE.Vector3();
+  const facade = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.72),
+    facadeHit = new THREE.Vector3();
+  const press = new THREE.Vector2();
+  function pointerDown(e: PointerEvent) {
+    if (e.button === 0 && e.isPrimary) press.set(e.clientX, e.clientY);
+  }
+  function pointerUp(e: PointerEvent) {
+    if (e.button !== 0 || !e.isPrimary || Math.hypot(press.x - e.clientX, press.y - e.clientY) > 14) return;
+    const rect = canvas.getBoundingClientRect();
+    cursor.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      (-(e.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    ray.setFromCamera(cursor, camera);
+    if (ray.ray.intersectPlane(facade, facadeHit) && facadeHit.y > 0 && facadeHit.y < 4.55) {
+      for (const [center, width] of [
+        [muralX, 3.5],
+        [marketX, 2.45],
+      ]) {
+        if (Math.abs(facadeHit.x - center) < width) {
+          destination.set(center, 1.55);
+          navigating = true;
+          return;
+        }
+      }
+    }
+    if (
+      !ray.ray.intersectPlane(ground, hit) ||
+      hit.x < bounds.left ||
+      hit.x > bounds.right ||
+      hit.z < bounds.back ||
+      hit.z > bounds.front ||
+      !clearGround(hit.x, hit.z)
+    )
+      return;
+    destination.set(hit.x, hit.z);
+    navigating = true;
+  }
+  canvas.addEventListener("pointerdown", pointerDown);
+  canvas.addEventListener("pointerup", pointerUp);
+  function loop(now: number) {
+    if (disposed) return;
+    frame = requestAnimationFrame(loop);
+    if (document.hidden) {
+      last = now;
+      return;
+    }
+    const delta = last ? Math.min((now - last) / 1000, 0.15) : 0;
+    last = now;
+    age += delta;
+    const pos = artist.figure.position;
+    let dx = desired.x,
+      dz = desired.y;
+    if (navigating) {
+      dx = destination.x - pos.x;
+      dz = destination.y - pos.z;
+      if (Math.hypot(dx, dz) < 0.11) {
+        navigating = false;
+        dx = 0;
+        dz = 0;
+      }
+    }
+    const len = Math.hypot(dx, dz),
+      move = navigating ? Math.min(len, 4.2 * delta) : 4.2 * delta;
+    let walked = 0;
+    if (len > 0.001) {
+      const oldX = pos.x,
+        oldZ = pos.z;
+      const x = THREE.MathUtils.clamp(pos.x + (dx / len) * move, bounds.left, bounds.right);
+      const z = THREE.MathUtils.clamp(pos.z + (dz / len) * move, bounds.back, bounds.front);
+      if (clearGround(x, pos.z)) pos.x = x;
+      if (clearGround(pos.x, z)) pos.z = z;
+      walked = Math.hypot(pos.x - oldX, pos.z - oldZ);
+      if (walked < 0.002 && delta > 0) navigating = false;
+      const turn = Math.atan2(dx, dz) - artist.figure.rotation.y;
+      artist.figure.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, delta * 14);
+    }
+    if (walked > 0) steps += walked * 3.45;
+    const stride = walked > 0.001 ? Math.sin(steps) : 0;
+    artist.legs.forEach((leg, i) => {
+      leg.rotation.x = (i === 0 ? stride : -stride) * 0.55;
+    });
+    artist.arms.forEach((arm, i) => {
+      arm.rotation.x = (i === 0 ? -stride : stride) * 0.34;
+    });
+    pos.y = walked > 0.001 ? Math.abs(stride) * 0.049 : 0;
+    shadow.position.set(pos.x, 0.025, pos.z);
+    painterFocus.value.set(pos.x, pos.y + 0.95, pos.z);
+    const nearby = interaction(pos.x, pos.z);
+    if (nearby !== zone) {
+      zone = nearby;
+      onNear(zone);
+    }
+    if (flightStart === null) follow.lerp(pos, reducedMotion ? 1 : 1 - Math.exp(-6 * delta));
+    else {
+      const travel = Math.max(0, age - flightStart - 1.1);
+      follow.lerp(
+        cameraTarget.set(muralX + Math.min(6, travel * (0.18 + 0.09 * travel)), 0, 1.8),
+        1 - Math.exp(-2.8 * delta),
+      );
+    }
+    positionCamera();
+    mural.animate(age);
+    if (!reducedMotion) lamps.animate(age);
+    renderer.render(scene, camera);
+  }
+  frame = requestAnimationFrame(loop);
+  return {
+    setMove(x: number, z: number) {
+      desired.set(x, z);
+      navigating = false;
+    },
+    walkTo(zone: Exclude<Zone, null>) {
+      desired.set(0, 0);
+      destination.set(zone === "market" ? marketX : muralX, spawn.z);
+      navigating = true;
+    },
+    setMural(state: MuralState) {
+      if (state.awakened && flightStart === null) {
+        flightStart = age;
+        navigating = false;
+        desired.set(0, 0);
+      }
+      if (!state.awakened) flightStart = null;
+      mural.update(state);
+    },
+    setCarried(hex: string | null) {
+      vessel.visible = hex !== null;
+      if (hex) pigment.material.color.set(hex);
+    },
+    setLives: lamps.setLives,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      canvas.removeEventListener("pointerdown", pointerDown);
+      canvas.removeEventListener("pointerup", pointerUp);
+      scene.remove(mural.group);
+      mural.dispose();
+      const geometries = new Set<THREE.BufferGeometry>(),
+        materials = new Set<THREE.Material>();
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          geometries.add(obj.geometry);
+          for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) materials.add(m);
+        }
+      });
+      geometries.forEach((g) => g.dispose());
+      materials.forEach((m) => m.dispose());
+      sun.shadow.dispose();
+      renderer.dispose();
+      canvas.remove();
+    },
+  };
+}
