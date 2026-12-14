@@ -1,13 +1,13 @@
 import type { NeighborId } from './neighbor-audio';
 
 // Wait for a real approach, then let the main dialogue finish before greeting.
-export function neighborEncounters(tryGreeting: (id: NeighborId) => boolean) {
-  const lastGreeting = new Map<NeighborId, number>();
-  let visitor: NeighborId | null = null;
+export function neighborEncounters<Id extends string = NeighborId>(tryGreeting: (id: Id) => boolean) {
+  const lastGreeting = new Map<Id, number>();
+  let visitor: Id | null = null;
   let greeted = false;
   let nextAttempt = 0;
 
-  return function update(id: NeighborId | null, seconds: number) {
+  return function update(id: Id | null, seconds: number) {
     if (visitor !== id) {
       visitor = id;
       greeted = false;

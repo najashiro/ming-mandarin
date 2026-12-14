@@ -8,6 +8,7 @@ it('incluye cada intervención y su propia voz, los pigmentos y el pensamiento s
   const expected = [
     ...COLORS.flatMap(color => [dragonLine('order', color), dragonLine('wrong', color), { hanzi: color.hanzi, clips: [color.audio] }]),
     dragonLine('shop'), dragonLine('right'), dragonLine('eye'), dragonLine('won'),
+    { hanzi: '谢谢！', clips: ['/audio/mandarin/l1-s-thanks.mp3'] },
     { hanzi: MARKET_THOUGHT, clips: [] },
   ];
   expect(actual).toHaveLength(expected.length);

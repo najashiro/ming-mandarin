@@ -9,7 +9,6 @@ import { STAGE_BY_LEVEL, STAGE_NAMES, startRound, type Level, type Round, type V
 import { DragonGallery } from './Gallery';
 import { HelpButton } from './HelpButton';
 import { PhraseHelp } from './PhraseHelp';
-import { CharacterMotionSelect, useCharacterMotion } from './CharacterMotion';
 import { createDragonSound } from './sound';
 import './dragon.css';
 
@@ -27,7 +26,6 @@ export function DragonGame({ scope }: { scope: string }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [guideScene, setGuideScene] = useState('order');
   const [serial, setSerial] = useState(0);
-  const characterMotion = useCharacterMotion();
   const sound = useRef<ReturnType<typeof createDragonSound> | null>(null);
   const last = useRef<Variant | undefined>(undefined);
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
@@ -38,6 +36,7 @@ export function DragonGame({ scope }: { scope: string }) {
     last.current = next.mural.variant;
     audio().unlock();
     audio().setMusic(music);
+    audio().prepareFinale(STAGE_BY_LEVEL[level]);
     setRound(next);
     setSerial(s => s + 1);
   }
@@ -70,8 +69,10 @@ export function DragonGame({ scope }: { scope: string }) {
         </button>
       </div>
     </header>
-    {round ? <Adventure key={serial} initial={round} characterMotion={characterMotion} onReplay={start} onMenu={menu} helpOpen={helpOpen} onHelp={showHelp} onGuideScene={setGuideScene}
+    {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu} helpOpen={helpOpen} onHelp={showHelp} onGuideScene={setGuideScene}
       speak={clips => audio().speakLine(clips)} tryNeighborVoice={clip => sound.current?.tryNeighborVoice(clip) ?? false}
+      tryPetSound={pet => sound.current?.tryPetSound(pet) ?? false} stopPetSound={() => sound.current?.stopPetSound()}
+      speakFinaleCue={clip => audio().speakFinaleCue(clip)}
       stopVoice={() => sound.current?.stopVoice()}/> :
       <div className="dc-landing">
         <div className="dc-illustration" role="img" aria-label="Un dragón de jade se alza sobre las casas y montañas de una antigua aldea china"/>
@@ -84,7 +85,6 @@ export function DragonGame({ scope }: { scope: string }) {
               <strong>{LEVEL_LABELS[key]}</strong><span>{STAGE_NAMES[STAGE_BY_LEVEL[key]]}</span><small>{LEVEL_COUNTS[key]} colores</small>
             </button>)}</div>
           </fieldset>
-          <CharacterMotionSelect motion={characterMotion} disabled={!interactive}/>
           <button className="dc-primary dc-enter" disabled={!interactive} onClick={start}>Entrar en la aldea <MingIcon name="arrow"/></button>
           <DragonGallery/>
         </section>

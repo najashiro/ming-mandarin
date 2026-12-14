@@ -28,8 +28,10 @@ describe('Diálogo de los pigmentos', () => {
       expect(line.hanzi).toMatch(/^[\p{Script=Han}，。？！]+$/u);
       expect(line.clips.length).toBeGreaterThan(0);
       for (const clip of line.clips) {
-        expect(clip).toMatch(/^\/audio\/.*\.mp3$/);
-        expect(readFileSync(join(process.cwd(), 'public', clip)).byteLength).toBeGreaterThan(2000);
+        const url = new URL(clip, 'https://ming.test');
+        expect(url.pathname).toMatch(/^\/audio\/.*\.mp3$/);
+        if (url.pathname.startsWith('/audio/dragon-colors/dialogue/')) expect(url.searchParams.has('v')).toBe(true);
+        expect(readFileSync(join(process.cwd(), 'public', url.pathname)).byteLength).toBeGreaterThan(2000);
       }
     }
   });

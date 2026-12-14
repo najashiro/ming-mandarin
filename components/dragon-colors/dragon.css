@@ -52,9 +52,6 @@
 .dc-game .dc-primary:hover { background:#8c3223; }
 .dc-game .dc-secondary { border-color:#b8ad96; background:var(--paper); }
 .dc-game .dc-enter { width:100%; justify-content:space-between; padding:15px 19px; }
-.dc-motion-select { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; margin:0 0 14px; font-size:13px; font-weight:600; }
-.dc-motion-select select { min-height:44px; max-width:100%; padding:7px 8px; font:inherit; color:var(--ink); background:var(--paper); border:1px solid #b8ad96; border-radius:5px; }
-.dc-motion-select select:focus-visible { outline:3px solid #007a8e; outline-offset:2px; }
 .dc-adventure { position:relative; isolation:isolate; overflow:hidden; height:calc(100svh - 66px); min-height:350px; background:#a6c3b8; }
 .dc-world, .dc-world>canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 .dc-world { z-index:-1; }
@@ -85,6 +82,10 @@
 @media(prefers-reduced-motion: reduce) { .dc-lamp-fire { transition:none; } }
 .dc-street-speech { position:absolute; top:0; left:0; width:max-content; max-width:min(440px,calc(100% - 20px)); visibility:hidden; pointer-events:none; z-index:1; }
 .dc-street-speech button { pointer-events:auto; }
+.dc-finale-hud { justify-content:flex-end; }
+.dc-finale-hud .dc-session, .dc-finale-hud .dc-life-lamps { display:none; }
+.dc-dragon-thanks { display:inline-block; position:relative; padding:6px 13px; background:#fff8e7; color:#3c312a; border:2px solid #4c4134; border-radius:16px; font:600 clamp(22px,4vw,30px)/1.25 var(--font-hanzi),serif; box-shadow:0 2px 0 #907752; }
+.dc-dragon-thanks::after { content:""; position:absolute; bottom:-7px; left:20px; width:10px; height:10px; background:#fff8e7; border-right:2px solid #4c4134; border-bottom:2px solid #4c4134; transform:rotate(45deg); }
 .dc-playbottom { bottom:50px; align-items:flex-end; }
 .dc-action { margin-left:auto; pointer-events:auto; display:grid; justify-items:start; gap:7px; padding:14px 17px; border-radius:6px; max-width:300px; }
 .dc-action .dc-small { display:flex; align-items:center; gap:11px; }
@@ -155,7 +156,6 @@
   .dc-paper h1 { font-size:clamp(30px,8.4vw,40px); margin:9px 0; }
   .dc-story { font-size:14px; line-height:1.4; margin-bottom:12px; }
   .dc-levels legend { margin-bottom:6px; }
-  .dc-motion-select { display:grid; grid-template-columns:minmax(0,1fr) auto; margin-bottom:8px; }
   .dc-game .dc-enter { padding:10px 16px; }
 }
 @media(max-height:550px) and (min-width:550px) {

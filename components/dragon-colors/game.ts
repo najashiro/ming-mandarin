@@ -11,7 +11,7 @@ const HABITATS = { river: 'del río', cloud: 'de las nubes', mountain: 'de la mo
 export function dragonName(mural: Pick<MuralState, 'variant' | 'stage'>) {
   return mural.stage ? STAGE_NAMES[mural.stage] + ' ' + HABITATS[mural.variant] : DRAGONS[mural.variant];
 }
-export const PARTS = ['escamas', 'vientre', 'cresta', 'patas', 'melena', 'rostro', 'pupila'];
+export const PARTS = ['cuerpo', 'vientre', 'cresta', 'banda de escamas', 'melena', 'rostro', 'pupila'];
 export type Round = {
   level: Level;
   palette: Pigment[];

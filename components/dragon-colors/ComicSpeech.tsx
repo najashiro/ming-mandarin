@@ -10,6 +10,7 @@ export type ComicSpeechProps = {
   onReplay: () => void;
   sequence: number;
   compact?: boolean;
+  feedback?: boolean;
 };
 
 const outline = '#40352d';
@@ -22,10 +23,11 @@ function MasterFace({ mood }: { mood: SpeechMood }) {
   const happy = mood === 'pleased' || mood === 'welcoming';
   const cross = mood === 'annoyed';
   return <g className="dc-comic__head">
-    {/* Topknot, hairpin and combed silver at the temple. */}
-    <path d="M39 37C31 26 38 17 46 16C48 5 64 4 69 13C79 16 76 26 70 30L66 38Z" fill="#79817a"/>
-    <path d="M44 23Q43 13 52 11M50 23Q48 15 57 10M62 23Q71 16 65 11" stroke="#c4c6b5" fill="none" strokeWidth="1.5"/>
-    <path d="M31 26L73 19L79 21L76 23L33 30Z" fill="#a9824f"/>
+    {/* The scholar's cap and bronze pin also identify him on the street. */}
+    <path d="M36 34L38 15Q49 6 69 10L76 28L71 35Z" fill="#354448"/>
+    <path d="M41 15Q50 11 61 12M42 18L40 28" fill="none" stroke="#64716d" strokeWidth="1.5"/>
+    <path d="M30 32L76 22L80 24L77 26L32 35Z" fill="#b99156"/>
+    <path d="M35 31Q55 25 77 26L80 34Q59 31 39 40Z" fill="#293537"/>
     <path d="M37 37C43 25 62 25 77 32C88 37 91 52 87 66L80 79L47 79L35 57Z" fill="#81867a"/>
     <path d="M42 51C38 44 31 47 33 56C35 64 41 67 46 62L50 73Q59 84 72 82Q83 77 86 63Q90 49 84 39Q80 32 71 31Q59 31 52 35Q51 43 44 48Z" fill={skin}/>
     <path d="M37 54Q37 50 40 54L42 59M71 54Q70 58 73 60Q75 62 78 59" fill="none" stroke="#a76e52" strokeWidth="1.7"/>
@@ -35,13 +37,14 @@ function MasterFace({ mood }: { mood: SpeechMood }) {
 
     {happy ? <>
       <path d="M48 49Q54 40 64 46Q59 42 51 51Z M72 45Q79 38 85 46Q79 41 74 48Z" fill={silver} strokeWidth="1.5"/>
-      <path d="M51 55Q57 49 62 54M74 52Q79 47 84 51" fill="none" strokeWidth="2.25"/>
-      <path d="M49 57L46 59M84 53L87 55" stroke="#b97c5f" fill="none" strokeWidth="1.4"/>
+      <path d="M48 58Q55 46 64 54M73 53Q79 43 85 50" fill="none" strokeWidth="2.8"/>
+      <path d="M49 60Q53 57 56 59M80 54Q84 51 86 54" stroke="#bd7d5f" fill="none" strokeWidth="1.4"/>
+      <ellipse cx="52" cy="61" rx="5" ry="2.1" fill="#d58c72" opacity=".63" stroke="none"/>
     </> : cross ? <>
-      <path d="M47 43Q50 40 55 43L66 49L65 52Q58 52 50 46Z M72 49L83 39L86 40Q84 47 75 51Z" fill={silver} strokeWidth="2"/>
-      <path d="M50 53Q57 52 64 56Q59 59 54 57Z M74 55Q78 50 84 49Q84 55 79 56Z" fill="#fff5de" strokeWidth="1.5"/>
+      <path d="M46 41Q50 39 55 43L67 51L66 54Q57 52 48 45Z M72 50L84 38L87 39Q86 45 75 54Z" fill={silver} strokeWidth="2.15"/>
+      <path d="M50 53Q57 53 64 56Q59 60 54 57Z M74 55Q78 51 84 49Q84 55 79 57Z" fill="#fff5de" strokeWidth="1.65"/>
       <ellipse cx="60" cy="55.5" rx="2" ry="2.4" fill={outline} stroke="none"/><ellipse cx="80" cy="53" rx="1.9" ry="2.5" fill={outline} stroke="none"/>
-      <path d="M67 46L69 49M71 44L70 47" fill="none" stroke="#a5684b" strokeWidth="1.5"/>
+      <path d="M64 40Q66 43 68 48M73 40Q72 43 70 47M50 60L55 61" fill="none" stroke="#985d44" strokeWidth="1.65"/>
     </> : <>
       <path d="M47 47Q54 40 65 46L65 49Q56 45 49 50Z M73 46Q80 40 86 43L85 46Q79 44 73 49Z" fill={silver} strokeWidth="1.65"/>
       <path d="M50 54Q57 49 64 53Q58 59 50 54Z M74 52Q80 47 85 50Q81 56 74 52Z" fill="#fff5de" strokeWidth="1.45"/>
@@ -50,8 +53,12 @@ function MasterFace({ mood }: { mood: SpeechMood }) {
 
     {/* A split beard leaves the mouth visible when the expression changes. */}
     <path d="M42 59Q44 66 50 67L49 61Q56 65 58 66Q65 69 69 66Q77 64 81 60L84 58Q86 68 81 77Q75 86 64 92L65 86L54 87L56 82Q47 80 44 70L42 72Z" fill={silver}/>
-    {happy ? <path d="M58 67Q68 72 77 64Q75 74 67 75Q62 75 58 69Z" fill="#734739" strokeWidth="1.4"/> :
-      cross ? <path d="M57 71Q66 60 78 66L76 68Q67 65 60 73Z" fill="#724039" strokeWidth="1.6"/> :
+    {happy ? <g>
+      <path d="M54 66Q66 73 81 62Q79 76 69 78Q60 80 54 66Z" fill="#673b33" strokeWidth="1.65"/>
+      <path d="M58 68Q69 72 78 65Q74 71 67 72Q61 72 58 68Z" fill="#fff0d3" stroke="none"/>
+      <path d="M64 75Q70 71 74 74Q70 78 65 76Z" fill="#c58069" stroke="none"/>
+    </g> :
+      cross ? <path d="M55 73Q65 59 80 67L78 70Q68 66 61 71L56 75Z" fill="#633c35" strokeWidth="1.75"/> :
       <path d="M59 69Q66 66 74 66" fill="none" strokeWidth="2.15"/>}
     <path d="M64 62Q59 58 55 63Q52 67 48 65Q53 73 60 67L66 64Q73 67 79 60Q74 61 71 59Q68 58 66 61Z" fill="#e3ddc6" strokeWidth="1.6"/>
     <path d="M52 72Q54 77 57 78M58 75L62 82M71 74Q73 77 71 80M78 68L76 75" fill="none" stroke="#a6a695" strokeWidth="1.4"/>
@@ -67,12 +74,17 @@ function Master({ mood }: { mood: SpeechMood }) {
     <path d="M53 91L63 98M77 84L50 114" fill="none" stroke="#9b8c70" strokeWidth="1.4"/>
     <path d="M77 93L79 109M35 97L28 108" fill="none" stroke="#2e493e" strokeWidth="1.6"/>
     <MasterFace mood={mood}/>
-    {cross ? <g>
+    {cross ? <g className="dc-comic__correction-hand">
       <path d="M11 110Q11 104 14 93L15 83L26 81L31 89L32 107L24 115Z" fill="#577a69"/>
       <path d="M14 88L14 81L26 79L29 86Z" fill="#e3d0a7"/>
       <path d="M17 81L16 74Q13 70 12 66L13 61Q15 59 17 62L21 69L17 53Q16 49 19 48Q22 47 23 51L28 65Q29 62 32 63Q36 64 37 68L36 75L28 81Q22 84 17 81Z" fill={skin}/>
       <path d="M23 68Q28 64 31 69L32 72M28 66Q32 65 34 69" fill="none" stroke={skinShade} strokeWidth="1.6"/>
       <path d="M9 52L6 47M26 45L28 40" fill="none" stroke="#aa503b" strokeWidth="2.5"/>
+    </g> : mood === 'pleased' ? <g className="dc-comic__praise-hand">
+      <path d="M75 112Q69 105 67 97L76 89Q85 91 89 94L98 89L103 98Q91 114 82 115Z" fill="#53786a"/>
+      <path d="M92 96L99 89L105 95L100 102Z" fill="#e3d0a7"/>
+      <path d="M96 92L92 88Q88 86 87 83Q87 80 90 81L96 84L99 82L105 75Q108 73 109 75L106 81L111 76Q114 76 112 79L108 85Q112 81 113 83Q113 86 107 92L103 95Q100 97 96 92Z" fill={skin} strokeWidth="1.7"/>
+      <path d="M97 88Q100 87 102 84" fill="none" stroke={skinShade} strokeWidth="1.4"/>
     </g> : <g>
       <path d="M79 111L67 103L61 98L65 89L72 89L83 99L94 105L96 114Z" fill="#53786a"/>
       <path d="M61 101L57 96L65 87L72 89Z" fill="#e3d0a7"/>
@@ -126,11 +138,13 @@ function Vendor({ pleased }: { pleased: boolean }) {
   </>;
 }
 
-function Portrait({ speaker, mood }: Pick<ComicSpeechProps, 'speaker' | 'mood'>) {
+function Portrait({ speaker, mood, feedback }: Pick<ComicSpeechProps, 'speaker' | 'mood' | 'feedback'>) {
   const vendor = speaker === 'vendor';
-  return <svg viewBox="0 0 116 122" aria-hidden="true" focusable="false" className="dc-comic__portrait">
+  const label = feedback ? (mood === 'annoyed' ? 'El maestro frunce el ceño y niega con la cabeza' : 'El maestro sonríe y asiente') : undefined;
+  const wash = vendor ? '#e2bd8e' : feedback ? (mood === 'annoyed' ? '#d2a18c' : '#e8c77e') : '#aabdab';
+  return <svg viewBox="0 0 116 122" aria-label={label} role={label ? 'img' : undefined} aria-hidden={!label} focusable="false" className="dc-comic__portrait">
     <path d="M9 107Q0 88 7 60Q11 27 43 18Q75 7 97 31Q119 51 110 78Q108 97 98 110Q58 125 9 107Z"
-      fill={vendor ? '#e2bd8e' : '#aabdab'} stroke="#4a584a" strokeWidth="2.1"/>
+      fill={wash} stroke="#4a584a" strokeWidth="2.1"/>
     <path d="M10 73Q14 38 43 26M90 31L95 36M6 79L6 85" fill="none" stroke="#f3e7c9" strokeWidth="2" strokeLinecap="round"/>
     <g stroke={outline} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
       {vendor ? <Vendor pleased={mood === 'pleased'}/> : <Master mood={mood}/>}
@@ -138,11 +152,11 @@ function Portrait({ speaker, mood }: Pick<ComicSpeechProps, 'speaker' | 'mood'>)
   </svg>;
 }
 
-export function ComicSpeech({ speaker, mood, hanzi, onReplay, sequence, compact = false }: ComicSpeechProps) {
+export function ComicSpeech({ speaker, mood, hanzi, onReplay, sequence, compact = false, feedback = false }: ComicSpeechProps) {
   const person = speaker === 'master' ? 'al maestro' : 'a la vendedora';
   return <div className="dc-comic" data-speaker={speaker} data-mood={mood} data-compact={compact}
-    data-length={hanzi.length > 10 ? 'long' : 'short'}>
-    <div className="dc-comic__actor" key={'actor-' + sequence}><Portrait speaker={speaker} mood={mood}/></div>
+    data-feedback={feedback} data-length={hanzi.length > 10 ? 'long' : 'short'}>
+    <div className="dc-comic__actor" key={'actor-' + sequence}><Portrait speaker={speaker} mood={mood} feedback={feedback}/></div>
     <div className="dc-comic__bubble">
       <div className="dc-comic__outline" key={'shell-' + sequence} aria-hidden="true">
         <svg className="dc-comic__tail" viewBox="0 0 24 26" preserveAspectRatio="none" focusable="false">

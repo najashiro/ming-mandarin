@@ -2,8 +2,7 @@ Míng · El ojo del dragón
 
 La música instrumental «Sobre los tejados» es una composición original para este juego, con una melodía pentatónica, una flauta y cuerdas pulsadas sintetizadas.
 
-La vendedora dice 您好，您要什么？, primer turno del diálogo DLG-L7-1 del libro. La voz de práctica de Chen se reutiliza del mercado de frutas de Míng. Los encargos y respuestas del maestro son adaptaciones del juego con palabras y estructuras de las lecciones 1–7. Su voz se sintetizó localmente con Kokoro v1.0 (voz de mandarín zm_yunjian) mediante sherpa-onnx.
-https://huggingface.co/hexgrad/Kokoro-82M
+La vendedora dice 您好，您要什么？, primer turno del diálogo DLG-L7-1 del libro. La voz de práctica de Chen se reutiliza del mercado de frutas de Míng. Los encargos y respuestas del maestro son adaptaciones del juego con palabras y estructuras de las lecciones 1–7. Su voz sintética se generó frase por frase con la API de audio de OpenAI (modelo gpt-4o-mini-tts, voz Cedar), con indicaciones de interpretación en mandarín estándar.
 
 Las pronunciaciones individuales de cuatro colores proceden del vocabulario de la lección 7 de Míng. 蓝色 también aparece en su práctica de escucha. Se conservan los créditos de las dos grabaciones adicionales de la edición original, distribuidas bajo las licencias que siguen, también tras su conversión a MP3 y el ajuste de silencios y volumen.
 
@@ -16,3 +15,17 @@ peony.mp3 — 粉色
 «LL-Q9192 (cmn)-Fake estate-粉色.wav», de Fake estate, grabada con Lingua Libre. CC BY-SA 4.0.
 https://commons.wikimedia.org/wiki/File:LL-Q9192_(cmn)-Fake_estate-粉色.wav
 https://creativecommons.org/licenses/by-sa/4.0/
+
+El agradecimiento 谢谢 usa la pronunciación de práctica de Míng para la lección 1.
+
+Los tres gruñidos del dragón son sonidos originales de Míng. Para cada edad se sintetizaron un pulso de garganta, una respiración y resonancias diferentes.
+
+effects/cat.mp3
+«Meow», grabación del gato Silas por Dan Crosby. Grabación convertida a mono y MP3, con ajuste de volumen, filtro de graves y fundidos. Esta adaptación se distribuye bajo CC BY-SA 3.0.
+https://commons.wikimedia.org/wiki/File:Meow.ogg
+https://creativecommons.org/licenses/by-sa/3.0/
+
+effects/dog.mp3
+«Barking of a dog», grabación de Amada44. Se aisló un ladrido y se convirtió a mono y MP3, con ajuste de volumen, filtro de graves y fundidos. Esta adaptación se distribuye bajo CC BY-SA 3.0.
+https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg
+https://creativecommons.org/licenses/by-sa/3.0/

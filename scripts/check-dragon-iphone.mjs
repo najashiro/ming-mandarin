@@ -30,7 +30,7 @@ const orderClip = /\/(?:order|wrong)-[^/]+\.mp3$/;
 const errors = [];
 const report = {
   url: url.href, device: "Emulación iPhone 13 · WebKit", levels: [], audio: [], screenshots: [],
-  guide: { widths: [], contexts: [] },
+  guide: { widths: [], contexts: [] }, awakenings: [],
   market: { recalledOrders: 0, recalledCorrections: 0, unaidedChoices: 0, returnsWithoutHints: 0 },
 };
 await mkdir(output, { recursive: true });
@@ -77,8 +77,11 @@ await context.addInitScript(() => {
     const result = start.apply(this, args);
     if (this.buffer) {
       const samples = this.buffer.getChannelData(0);
-      let peak = 0;
-      for (let i = 0; i < samples.length; i += 79) peak = Math.max(peak, Math.abs(samples[i]));
+      let peak = 0, fingerprint = 0;
+      for (let i = 0; i < samples.length; i += 79) {
+        peak = Math.max(peak, Math.abs(samples[i]));
+        fingerprint = (Math.imul(fingerprint, 31) + Math.round(samples[i] * 32767)) | 0;
+      }
       const startsAt = Math.max(this.context.currentTime, args[0] || 0);
       const entry = {
         finished: false,
@@ -86,7 +89,7 @@ await context.addInitScript(() => {
         endsAt: startsAt + this.buffer.duration,
         path: buffers.get(this.buffer),
         duration: this.buffer.duration,
-        peak,
+        peak, fingerprint,
         state: this.context.state,
       };
       probe.voices.push(entry);
@@ -110,6 +113,45 @@ await context.addInitScript(() => {
     );
     return result;
   };
+});
+// Observe geometry in the actual WebKit render, including when the flight is paused.
+await context.addInitScript(() => {
+  const flight = window.dragonFlight = { record: false, frames: [], solidMeshes: 0 };
+  window.__THREE_DEVTOOLS__ = new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail: scene }) => {
+    if (!scene.isScene) return;
+    const rendered = scene.onAfterRender;
+    scene.onAfterRender = function (renderer, scene, camera) {
+      rendered.call(this, renderer, scene, camera);
+      flight.camera = camera.position.toArray();
+      if (!flight.record) return;
+      const dragon = scene.getObjectByName("awakened-dragon"), head = dragon?.getObjectByName("dragon-head");
+      if (!dragon?.visible || !head) return;
+      if (!flight.frames.length) {
+        flight.solidMeshes = 0;
+        flight.stage = dragon.userData.stage;
+        flight.paints = dragon.userData.paints;
+        dragon.traverse(part => {
+          if (!part.isMesh) return;
+          part.geometry.computeBoundingBox();
+          const size = part.geometry.boundingBox.getSize(part.position.clone());
+          if (Math.min(size.x, size.y, size.z) > 0.01) flight.solidMeshes++;
+        });
+      }
+      const body = dragon.getWorldPosition(dragon.position.clone());
+      const face = head.getWorldPosition(head.position.clone());
+      const screen = face.clone().project(camera);
+      const apprentice = scene.getObjectByName("apprentice");
+      const painter = apprentice.getWorldPosition(apprentice.position.clone());
+      painter.y += 0.85;
+      painter.project(camera);
+      const paw = dragon.getObjectByName("dragon-paw-hind-far");
+      const pawHeight = paw?.getWorldPosition(paw.position.clone()).y;
+      flight.frames.push({ x: body.x, y: body.y, z: body.z, headZ: face.z, headHeight: face.y - body.y, bow: head.rotation.z, pawHeight,
+        painterVisible: Math.abs(painter.x) < 0.96 && Math.abs(painter.y) < 1,
+        faceVisible: Math.abs(screen.x) < 1 && Math.abs(screen.y) < 1 && Math.abs(screen.z) < 1 });
+    };
+  });
 });
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
@@ -261,18 +303,16 @@ async function checkGuideInPlay(contextName, scene, walking = false) {
     market: ["您好，您要什么？", "老师要什么？"],
     order: Object.keys(colors).map(word => `请去买${word}的。`),
     correction: Object.keys(colors).map(word => `不是这个。我要${word}的。`),
-    finish: ["对，很好！", "好，请你再画一下。", "太好了！"],
+    finish: ["对，很好！", "好，请你再画一下。", "谢谢！", "太好了！"],
   };
   await expect(guide.getByRole("listitem").locator('[lang="zh-CN"]')).toHaveText(examples[scene]);
-  const anchor = () => street.evaluate(el => el.style.transform);
-  // Let the bubble's 75 ms projection timer publish the last frame before pausing.
-  if (walking) await page.waitForTimeout(170);
-  const frozenPosition = walking ? await anchor() : null;
+  const cameraPosition = () => page.evaluate(() => window.dragonFlight.camera);
+  const frozenPosition = walking ? await cameraPosition() : null;
   await page.keyboard.press("e");
   await page.keyboard.down("ArrowRight");
   try { await page.waitForTimeout(walking ? 1250 : 100); } finally { await page.keyboard.up("ArrowRight"); }
   await expect(page.locator('dialog[open]')).toHaveCount(other + 1);
-  if (walking) assert.equal(await anchor(), frozenPosition, "La cámara se movió con la guía abierta");
+  if (walking) assert.deepEqual(await cameraPosition(), frozenPosition, "La cámara se movió con la guía abierta");
   assert.deepEqual(await gameSnapshot(), before, "La guía modificó la partida subyacente");
   await capture("guia-" + contextName);
   await closeGuide(other, contextName === "mural");
@@ -341,6 +381,60 @@ async function checkGallery(expectedCount) {
     .poll(() => preview.evaluate((c) => c.getContext("2d").getImageData(10, 10, 1, 1).data[3]))
     .toBe(255);
   await button("Cerrar galería", dialog).tap();
+}
+async function checkAwakening(level, stage, pauseGreeting) {
+  const result = dialog.getByRole("heading", { name: "El dragón ha despertado" });
+  const thanks = page.locator(".dc-dragon-thanks[lang='zh-CN']");
+  const since = await voiceCount();
+  await page.evaluate(() => { window.dragonFlight.frames = []; window.dragonFlight.record = true; });
+  await button("Pintar pupila", dialog).tap();
+  await voice("growl-" + stage.stage + ".mp3", since);
+  await expect(result).toHaveCount(0);
+  await expect(thanks).toHaveText(/谢谢/);
+  await expect(thanks).toBeInViewport();
+  await voice("l1-s-thanks.mp3", since);
+  const groundIndex = await page.evaluate(() => window.dragonFlight.frames.length - 1);
+  const ground = await page.evaluate(index => window.dragonFlight.frames[index], groundIndex);
+  assert(ground?.faceVisible && ground.painterVisible, "El saludo debe mostrar al dragón y al aprendiz");
+  assert(ground.pawHeight < 0.35 && ground.pawHeight > -0.15,
+    "El dragón debe apoyar las patas en la calle antes de saludar: " + JSON.stringify(ground));
+  if (pauseGreeting) {
+    const previous = await voiceCount();
+    await button("Menú de partida").tap();
+    await expect(dialog.getByRole("heading", { name: "Partida en pausa" })).toBeVisible();
+    const pose = await page.evaluate(() => window.dragonFlight.frames.at(-1));
+    await page.waitForTimeout(750);
+    assert.deepEqual(await page.evaluate(() => window.dragonFlight.frames.at(-1)), pose);
+    await expect(result).toHaveCount(0);
+    await button("Seguir jugando", dialog).tap();
+    await voice("l1-s-thanks.mp3", previous);
+  }
+  await capture(level + "-saludo");
+  await page.waitForFunction(y => window.dragonFlight.frames.at(-1)?.y > y + 0.7, ground.y);
+  await expect(result).toHaveCount(0);
+  await capture(level + "-vuelo");
+  await expect(result).toBeVisible({ timeout: 15000 });
+  await voice("won.mp3", since);
+  const flight = await page.evaluate(() => { window.dragonFlight.record = false; return window.dragonFlight; });
+  const initial = flight.frames[0];
+  assert(flight.solidMeshes > 3, "El dragón necesita volumen tridimensional");
+  assert(ground.headZ > initial.headZ + 0.5 && ground.pawHeight < initial.pawHeight - 0.4,
+    "El dragón debe salir y bajar frente al mural: " + JSON.stringify({initial, ground}));
+  assert.equal(flight.stage, stage.stage);
+  const gallery = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
+  assert(gallery.some(entry => entry.stage === flight.stage &&
+    JSON.stringify(entry.paints) === JSON.stringify(flight.paints)), "El dragón debe conservar los colores pintados");
+  const standing = flight.frames.slice(groundIndex).filter(f => Math.abs(f.y - ground.y) < 0.12);
+  const spread = values => Math.max(...values) - Math.min(...values);
+  assert(spread(standing.map(f => f.bow)) > 0.03 || spread(standing.map(f => f.headHeight)) > 0.03,
+    "Falta la reverencia de la cabeza con el dragón en tierra");
+  const played = await heardSince(since);
+  const cues = played.map(v => v.path?.split("/").at(-1));
+  const growl = "growl-" + stage.stage + ".mp3";
+  assert.deepEqual(cues.filter(c => c?.startsWith("growl-")), [growl]);
+  assert(cues.indexOf(growl) < cues.indexOf("l1-s-thanks.mp3") && cues.indexOf("l1-s-thanks.mp3") < cues.indexOf("won.mp3"));
+  report.awakenings.push({ level, cues, roarFingerprint: played.find(v => v.path?.endsWith("/" + growl)).fingerprint, solidMeshes: flight.solidMeshes, initial, ground,
+    highest: Math.max(...flight.frames.map(f => f.y)), frames: flight.frames.length });
 }
 async function play(level, first) {
   const stage = stages[level];
@@ -427,7 +521,7 @@ async function play(level, first) {
     } else {
       report.market.unaidedChoices++;
     }
-    const fail = first && round === 0 && !repeatMove;
+    const fail = !repeatMove && ((first && round === 0) || (level === "hard" && round === 3));
     const bowl = dialog
       .locator(fail ? '[data-pigment]:not([data-pigment="' + id + '"])' : '[data-pigment="' + id + '"]')
       .first();
@@ -463,17 +557,22 @@ async function play(level, first) {
       await expect(dialog).not.toContainText(colorHint);
     }
     const before = await countPigment(canvas, fail ? wrong[1] : hex);
+    const stroke = dialog.locator(".dc-stroke");
+    if (round === 0) await expect(stroke).toHaveAccessibleName("Pintar cuerpo");
+    if (round === 3) await expect(stroke).toHaveAccessibleName("Pintar banda de escamas");
     const brushFrom = await voiceCount();
-    await dialog.locator(".dc-stroke").tap();
+    await stroke.tap();
     if (fail) {
       lives--;
       await expect(comic(dialog, "master", "annoyed")).toHaveText("不是这个。我要" + word + "的。");
+      await expect(dialog.getByRole("img", { name: "El maestro frunce el ceño y niega con la cabeza" }))
+        .toBeInViewport({ ratio: 0.9 });
       instructionFrom = brushFrom;
       await voice("wrong-" + id + ".mp3", brushFrom);
       await expect(dialog.locator('[data-lit="true"]')).toHaveCount(lives);
       wrongPixels = await countPigment(canvas, wrong[1]);
       assert(wrongPixels > before + 50, "Falta el pigmento equivocado en el mural");
-      await capture("pincelada-incorrecta");
+      await capture(round === 3 ? "banda-de-escamas-incorrecta" : "pincelada-incorrecta");
       // Let this correction finish: opening study help intentionally stops active speech.
       // The next trip independently checks that the vendor waits for the master.
       await page.waitForFunction(
@@ -489,6 +588,7 @@ async function play(level, first) {
       continue;
     }
     await expect(comic(dialog, "master", "pleased")).toHaveText("对，很好！");
+    await expect(dialog.getByRole("img", { name: "El maestro sonríe y asiente" })).toBeInViewport({ ratio: 0.9 });
     await voice("right.mp3", brushFrom);
     await expect(dialog.locator('[data-lit="true"]')).toHaveCount(lives);
     assert(
@@ -501,7 +601,7 @@ async function play(level, first) {
         "La pintura correcta debe cubrir el error",
       );
       await checkGuideInPlay("acierto", "finish");
-      await capture("pincelada-corregida");
+      await capture(round === 3 ? "banda-de-escamas-corregida" : "pincelada-corregida");
       repeatMove = false;
     }
     round++;
@@ -512,20 +612,11 @@ async function play(level, first) {
   await expect(comic(dialog, "master", "pleased")).toHaveText("好，请你再画一下。");
   await voice("eye.mp3");
   if (first) await checkGuideInPlay("pupila", "finish");
+  const greenLegs = await countPigment(canvas, "#398665"), blueScales = await countPigment(canvas, "#3275a7");
+  assert(greenLegs > 6 && blueScales > 6, "Patas verdes y escamas azules deben persistir tras pintar: " +
+    JSON.stringify({ greenLegs, blueScales }));
   await capture(level + "-pupila");
-  await button("Pintar pupila", dialog).tap();
-  await expect(page.getByText("El dragón ha despertado", { exact: true })).toBeVisible();
-  await voice("won.mp3");
-  const departure = await page.screenshot();
-  // At this point the head has left the paper and cleared the upper edge of the mural.
-  await page.waitForTimeout(2300);
-  await expect(dialog).toHaveCount(0);
-  const airborne = await page.screenshot({ path: join(output, level + "-vuelo.png") });
-  assert(!departure.equals(airborne), "El escenario no cambió durante el vuelo");
-  report.screenshots.push(level + "-vuelo.png");
-  await expect(dialog.getByRole("heading", { name: "El dragón ha despertado" })).toBeVisible({
-    timeout: 10000,
-  });
+  await checkAwakening(level, stage, first);
   await expect(comic(dialog, "master", "pleased")).toHaveText("太好了！");
   await button("Elegir nivel", dialog).tap();
   const stored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
@@ -543,6 +634,8 @@ try {
     window.dragonAudioProbe.voices.map((v) => v.path?.split("/").at(-1)),
   );
   report.audio = [...new Set(clips)];
+  assert.equal(new Set(report.awakenings.map(a => a.roarFingerprint)).size, new Set(levels).size,
+    "Cada edad debe tener un rugido propio");
   await page.reload();
   await checkGallery(1 + levels.length);
   await button("Mis dragones (" + (1 + levels.length) + ")").tap();

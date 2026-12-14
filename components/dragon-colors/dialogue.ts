@@ -1,14 +1,19 @@
 import type { Pigment } from './game';
+import { DRAGON_THANKS } from './sound';
 
 export const MARKET_THOUGHT = '老师要什么？';
+export const DRAGON_GRATITUDE = { hanzi: '谢谢！', clips: [DRAGON_THANKS] };
 
-const audio = '/audio/dragon-colors/dialogue/';
+function masterClip(line: string) {
+  // A fresh URL also updates audio already saved by Míng for offline play.
+  return `/audio/dragon-colors/dialogue/${line}.mp3?v=2`;
+}
 const fixedLines = {
   // DLG-L7-1, turn 1. Chen's existing recording also plays at the fruit market.
   shop: { hanzi: '您好，您要什么？', clips: ['/audio/fruit-market-vendors/fmv-chen-greeting-v2.mp3'] },
-  right: { hanzi: '对，很好！', clips: [audio + 'right.mp3'] },
-  eye: { hanzi: '好，请你再画一下。', clips: [audio + 'eye.mp3'] },
-  won: { hanzi: '太好了！', clips: [audio + 'won.mp3'] },
+  right: { hanzi: '对，很好！', clips: [masterClip('right')] },
+  eye: { hanzi: '好，请你再画一下。', clips: [masterClip('eye')] },
+  won: { hanzi: '太好了！', clips: [masterClip('won')] },
 };
 
 export type DragonLineKind = 'order' | 'wrong' | keyof typeof fixedLines;
@@ -21,6 +26,6 @@ export function dragonLine(kind: DragonLineKind, color?: Pigment): DragonLine {
   // Each rendition is one utterance so the color and its trailing 的 flow together.
   return {
     hanzi: kind === 'order' ? `请去买${color.hanzi}的。` : `不是这个。我要${color.hanzi}的。`,
-    clips: [`${audio}${kind}-${color.id}.mp3`],
+    clips: [masterClip(`${kind}-${color.id}`)],
   };
 }

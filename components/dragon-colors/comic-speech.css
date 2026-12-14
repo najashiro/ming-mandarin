@@ -24,6 +24,9 @@
   filter: drop-shadow(0 2px 0 #f4e9cb) drop-shadow(0 2px 2px #1a2a213f);
 }
 .dc-comic__portrait { display: block; width: 100%; height: auto; overflow: visible; }
+.dc-comic[data-feedback="true"]:not([data-compact="true"]) { --actor-size: clamp(94px, 15vw, 133px); }
+.dc-comic[data-feedback="true"][data-mood="annoyed"] .dc-comic__outline { border-color: #854c3c; border-top-left-radius: 15px; border-bottom-right-radius: 14px; }
+.dc-comic[data-feedback="true"][data-mood="pleased"] .dc-comic__outline { border-color: #6c7047; }
 .dc-comic__bubble {
   position: relative;
   display: inline-flex;
@@ -96,10 +99,12 @@
   .dc-comic__tail { width: 16px; left: -14px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dc-comic__outline, .dc-comic__hanzi > span { animation: dc-comic-say .34s ease-out both; }
+  .dc-comic__outline, .dc-comic__hanzi > span, .dc-dragon-thanks { animation: dc-comic-say .34s ease-out both; }
   .dc-comic__actor { animation: dc-comic-lift .38s ease-out both; }
-  .dc-comic[data-mood="annoyed"] .dc-comic__actor { animation-name: dc-comic-scold; }
-  .dc-comic[data-mood="pleased"] .dc-comic__head { transform-origin: 58px 76px; animation: dc-comic-nod .6s ease-in-out; }
+  .dc-comic[data-mood="annoyed"] .dc-comic__head { transform-origin: 58px 77px; animation: dc-comic-scold .7s ease-in-out; }
+  .dc-comic[data-mood="pleased"] .dc-comic__head { transform-origin: 58px 76px; animation: dc-comic-nod .78s ease-in-out; }
+  .dc-comic__praise-hand { transform-origin: 78px 107px; animation: dc-comic-offer .65s ease-out; }
+  .dc-comic__correction-hand { transform-origin: 24px 96px; animation: dc-comic-refuse .68s ease-out; }
 }
 @keyframes dc-comic-say {
   0% { transform: translateY(2px) scale(.93); }
@@ -113,10 +118,22 @@
 }
 @keyframes dc-comic-scold {
   0%, 100% { transform: none; }
-  38% { transform: translateY(-3px) rotate(-4deg); }
-  70% { transform: rotate(2.2deg); }
+  24%, 65% { transform: translateX(-2px) skewX(-3deg) rotate(-2deg); }
+  44%, 83% { transform: translateX(2px) skewX(3deg) rotate(1deg); }
 }
 @keyframes dc-comic-nod {
   0%, 100% { transform: none; }
-  45% { transform: translateY(2px) rotate(5deg); }
+  28% { transform: translateY(3px) rotate(7deg); }
+  53% { transform: translateY(-1px) rotate(-2deg); }
+  76% { transform: translateY(2px) rotate(4deg); }
+}
+@keyframes dc-comic-offer {
+  0% { transform: translateY(3px) rotate(13deg); }
+  52% { transform: translateY(-1px) rotate(-7deg); }
+  100% { transform: none; }
+}
+@keyframes dc-comic-refuse {
+  0%, 100% { transform: none; }
+  28%, 70% { transform: rotate(-9deg); }
+  48% { transform: rotate(7deg); }
 }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { group, type Art } from "./world-models";
+import { teacherExpression } from "./world-teacher-expression";
 
 export type TeacherMood = "stern" | "annoyed" | "pleased";
 type Position = [number, number, number];
@@ -46,6 +47,7 @@ export function sleeve(
   fabric: string,
   trim: string,
   skin: string,
+  openHand = false,
 ) {
   const pivot = group(parent, ...shoulder),
     cloth = new THREE.Group();
@@ -59,7 +61,16 @@ export function sleeve(
   a.bar(cloth, fabric, upper, cuff, 0.119, 0.147);
   a.bar(cloth, trim, cuff, wrist, 0.148, 0.144);
   const hand: Position = [wrist[0], wrist[1], wrist[2] + 0.068];
-  a.oval(cloth, skin, ...hand, 0.08, 0.065, 0.093);
+  a.oval(cloth, skin, ...hand, 0.08, openHand ? 0.044 : 0.065, 0.093);
+  if (openHand) {
+    for (let i = 0; i < 4; i++) {
+      const spread = (i - 1.5) / 1.5;
+      const reach = 0.123 - 0.023 * Math.abs(spread);
+      const finger = a.oval(cloth, skin, hand[0] + spread * 0.059, hand[1] + 0.012,
+        hand[2] + reach, 0.021, 0.023, 0.067 - 0.014 * Math.abs(spread));
+      finger.rotation.y = spread * 0.17;
+    }
+  }
   a.oval(
     cloth,
     skin,
@@ -85,24 +96,20 @@ function features(a: Art, head: THREE.Object3D, skin: string, elder: boolean) {
   for (const side of [-1, 1]) {
     a.oval(face, skin, side * 0.204, 0.195, 0.028, 0.046, 0.068, 0.041);
     a.oval(face, hair, side * 0.192, 0.263, 0.055, 0.037, 0.084, 0.067);
-    // Upper lids and the dark irises give a steady gaze even from across the street.
-    a.oval(face, "#58473e", side * 0.096, 0.236, 0.19, 0.056, 0.019, 0.017);
-    a.oval(face, "#352e2d", side * 0.092, 0.232, 0.199, 0.022, 0.019, 0.013);
     if (elder) {
       a.bar(face, "#97745f", [side * 0.142, 0.214, 0.162], [side * 0.17, 0.206, 0.138], 0.008);
       a.oval(face, "#c6c4b5", side * 0.148, 0.026, 0.086, 0.058, 0.08, 0.069);
     } else {
+      a.oval(face, "#58473e", side * 0.096, 0.236, 0.19, 0.056, 0.019, 0.017);
+      a.oval(face, "#352e2d", side * 0.092, 0.232, 0.199, 0.022, 0.019, 0.013);
       a.oval(face, "#b98b59", side * 0.207, 0.154, 0.043, 0.023, 0.031, 0.025);
       a.oval(face, colors.celadon, side * 0.207, 0.115, 0.044, 0.022, 0.035, 0.024);
     }
   }
   if (elder) {
     a.oval(face, colors.ash, 0, 0.031, 0.151, 0.123, 0.126, 0.085);
-    a.cone(face, "#c5c6b8", 0, -0.021, 0.15, 0.106, 0.027, 0.193);
-    for (const side of [-1, 1]) {
-      const moustache = a.oval(face, "#bdbeb1", side * 0.055, 0.104, 0.194, 0.075, 0.027, 0.026);
-      moustache.rotation.z = side * -0.23;
-    }
+    a.cone(face, "#c5c6b8", 0, -0.05, 0.142, 0.101, 0.027, 0.183);
+
   } else {
     a.bar(face, "#934e48", [-0.063, 0.124, 0.184], [0, 0.113, 0.201], 0.011);
     a.bar(face, "#934e48", [0, 0.113, 0.201], [0.063, 0.125, 0.184], 0.011);
@@ -150,14 +157,14 @@ export function master(a: Art) {
   a.box(cap, colors.bronze, 0, 0.424, 0.19, 0.058, 0.051, 0.018);
   a.bar(cap, colors.bronze, [-0.247, 0.51, -0.011], [0.248, 0.551, -0.043], 0.015);
   head.add(a.bake(cap));
-  const brows = [-1, 1].map((side) => {
-    const brow = group(head, side * 0.097, 0.278, 0.18),
-      hair = new THREE.Group();
-    a.oval(hair, "#67675e", 0, 0, 0, 0.074, 0.02, 0.02);
-    a.oval(hair, colors.ash, 0, 0.008, 0.004, 0.07, 0.009, 0.02);
-    brow.add(a.bake(hair));
-    return brow;
-  });
+  const faces = {
+    stern: teacherExpression(a, "stern"),
+    annoyed: teacherExpression(a, "annoyed"),
+    pleased: teacherExpression(a, "pleased"),
+  };
+  head.add(faces.stern, faces.annoyed, faces.pleased);
+  faces.annoyed.visible = false;
+  faces.pleased.visible = false;
   const left = sleeve(
     a,
     upper,
@@ -167,6 +174,7 @@ export function master(a: Art) {
     robe,
     cuff,
     colors.skin,
+    true,
   );
   const right = sleeve(
     a,
@@ -195,35 +203,40 @@ export function master(a: Art) {
   let mood: TeacherMood = "stern",
     changedAt = 0;
   function setMood(next: TeacherMood, now: number) {
+    faces[mood].visible = false;
+    faces[next].visible = true;
     mood = next;
     changedAt = now;
   }
   function update(now: number, reducedMotion: boolean) {
-    const elapsed = now - changedAt;
-    const gesture = reducedMotion ? 0 : Math.sin(elapsed * 7.0) * Math.max(0, 1 - elapsed / 1.8);
-    const annoyed = mood === "annoyed",
-      pleased = mood === "pleased";
+    const elapsed = Math.max(0, now - changedAt);
+    const annoyed = mood === "annoyed";
+    const pleased = mood === "pleased";
+    const calm = mood === "stern";
     const breath = reducedMotion ? 0 : Math.sin(now * 1.65);
     const glance = reducedMotion ? 0 : Math.sin(now * 0.63 + 0.35);
-    // He raises the brush to give an assignment, holds the direction, then rests it.
-    const instruction = reducedMotion || annoyed || pleased ? 0
-      : THREE.MathUtils.smoothstep(elapsed, 0.15, 0.8)
-        * (1 - THREE.MathUtils.smoothstep(elapsed, 2.15, 3.15));
+    const ramp = THREE.MathUtils.smoothstep;
+    // Two small shakes or a deliberate nod, with time to read the held pose.
+    const pulse = reducedMotion ? 0 : ramp(elapsed, 0, 0.15) * (1 - ramp(elapsed, 1.32, 1.92));
+    const shake = annoyed ? Math.sin(elapsed * 8.2) * pulse : 0;
+    const nod = pleased ? (1 - Math.cos(elapsed * 6.4)) * 0.5 * pulse : 0;
+    const instruction = reducedMotion || !calm ? 0
+      : ramp(elapsed, 0.15, 0.8) * (1 - ramp(elapsed, 2.15, 3.15));
     upper.scale.y = 1 + 0.009 * breath;
-    upper.rotation.x = (annoyed ? -0.1 : pleased ? 0.07 : 0.025) + 0.012 * breath + 0.025 * instruction;
-    upper.rotation.y = 0.045 * glance - 0.035 * instruction;
-    head.rotation.y = (annoyed ? -0.18 + 0.34 * gesture : pleased ? 0.07 : 0.035) + 0.13 * glance - 0.1 * instruction;
-    head.rotation.x = (annoyed ? -0.065 : pleased ? 0.13 + 0.22 * gesture : 0.055) + 0.025 * breath + 0.035 * instruction;
-    head.rotation.z = annoyed ? 0.08 : 0;
-    right.pivot.rotation.x = (annoyed ? -1.02 + 0.12 * gesture : pleased ? -0.12 : -0.32) + 0.075 * breath - 0.54 * instruction;
-    right.pivot.rotation.y = 0.065 * glance - 0.24 * instruction;
-    right.pivot.rotation.z = (annoyed ? -0.12 : pleased ? 0.41 : 0.07) - 0.16 * instruction;
-    left.pivot.rotation.x = (pleased ? -0.33 : 0) + 0.035 * breath;
-    for (const [i, brow] of brows.entries()) {
-      const side = i === 0 ? -1 : 1;
-      brow.rotation.z = side * (annoyed ? 0.45 : pleased ? -0.1 : 0.22);
-      brow.position.y = pleased ? 0.294 : annoyed ? 0.26 : 0.278;
-    }
+    upper.rotation.x = (annoyed ? 0.15 : pleased ? -0.075 : 0.025) + 0.012 * breath + 0.025 * instruction;
+    upper.rotation.y = calm ? 0.045 * glance - 0.035 * instruction : annoyed ? 0.085 : -0.055;
+    head.rotation.y = annoyed ? 0.14 + 0.32 * shake : pleased ? 0.095 : 0.035 + 0.13 * glance - 0.1 * instruction;
+    head.rotation.x = (annoyed ? 0.095 : pleased ? -0.055 + 0.32 * nod : 0.055) + 0.018 * breath;
+    head.rotation.z = annoyed ? 0.045 : pleased ? -0.065 : 0;
+
+    // A vertical brush checks the stroke. On praise the brush moves aside and
+    // the empty palm extends towards the learner, keeping the face unobstructed.
+    right.pivot.rotation.x = (annoyed ? -1.35 : pleased ? -0.65 : -0.32) + 0.035 * breath - 0.54 * instruction;
+    right.pivot.rotation.y = annoyed ? -0.24 : pleased ? 0.42 : 0.065 * glance - 0.24 * instruction;
+    right.pivot.rotation.z = (annoyed ? -0.15 + 0.18 * shake : pleased ? 0.56 : 0.07) - 0.16 * instruction;
+    left.pivot.rotation.x = (pleased ? -0.95 - 0.13 * nod : annoyed ? -0.12 : 0) + 0.025 * breath;
+    left.pivot.rotation.y = pleased ? -0.58 : annoyed ? 0.22 : 0;
+    left.pivot.rotation.z = pleased ? -0.48 : annoyed ? 0.09 : 0;
   }
   update(0, true);
   return { figure, anchor, setMood, update };

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createLivingDragon } from "./living-dragon";
 import { paintBackdrop, paintWallDragon, muralTarget, type MuralState } from "./mural-art";
 
 export { drawMural, muralTarget, MURAL_TARGETS } from "./mural-art";
@@ -26,9 +27,19 @@ export function createDragonMural() {
   const edgeGeometry = new THREE.BoxGeometry(1, 1, 1);
   const wood = new THREE.MeshStandardMaterial({ color: 0x523d30, roughness: 0.83 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xb39055, roughness: 0.74 });
-  function rail(x: number, y: number, z: number, width: number, height: number, depth: number, material: THREE.Material) {
+  function rail(
+    x: number,
+    y: number,
+    z: number,
+    width: number,
+    height: number,
+    depth: number,
+    material: THREE.Material,
+  ) {
     const piece = new THREE.Mesh(edgeGeometry, material);
-    piece.position.set(x, y, z); piece.scale.set(width, height, depth); group.add(piece);
+    piece.position.set(x, y, z);
+    piece.scale.set(width, height, depth);
+    group.add(piece);
   }
   for (const side of [-1, 1]) {
     rail(0, side * 1.63, -0.025, 6.17, 0.083, 0.15, wood);
@@ -36,16 +47,28 @@ export function createDragonMural() {
     rail(0, side * 1.595, 0.025, 6.05, 0.018, 0.062, trim);
   }
 
-  const dragonGeometry = new THREE.PlaneGeometry(6, 3.2, 36, 10);
   const dragonMaterial = new THREE.MeshBasicMaterial({
-    map: drawing.texture, transparent: true, depthWrite: false,
-    side: THREE.DoubleSide, toneMapped: false,
+    map: drawing.texture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
   });
-  const dragon = new THREE.Mesh(dragonGeometry, dragonMaterial);
-  dragon.position.z = 0.018;
-  group.add(dragon);
-  const vertices = dragonGeometry.getAttribute("position") as THREE.BufferAttribute;
-  const original = new Float32Array(vertices.array);
+  const ink = new THREE.Mesh(boardGeo, dragonMaterial);
+  ink.name = "mural-dragon-ink";
+  ink.position.z = 0.018;
+  group.add(ink);
+  const reveal = { value: 0 };
+  dragonMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.reveal = reveal;
+    shader.fragmentShader =
+      "uniform float reveal;\n" +
+      shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+      float away = 1. - vMapUv.x;
+      diffuseColor.a *= 1. - smoothstep(away * .45, away * .45 + .55, reveal);`,
+      );
+  };
 
   // Gold motes rise from the last brushstroke when the painted creature lifts away.
   const motesGeometry = new THREE.BufferGeometry();
@@ -53,74 +76,94 @@ export function createDragonMural() {
   const motesPositions = new Float32Array(moteCount * 3);
   const moteAttribute = new THREE.BufferAttribute(motesPositions, 3);
   motesGeometry.setAttribute("position", moteAttribute);
-  const moteMaterial = new THREE.PointsMaterial({ size: 0.038, color: 0xffda88, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  const moteMaterial = new THREE.PointsMaterial({
+    size: 0.038,
+    color: 0xffda88,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
   const motes = new THREE.Points(motesGeometry, moteMaterial);
   motes.frustumCulled = false;
   motes.visible = false;
   group.add(motes);
 
   let current: MuralState | null = null;
-  let flightStart: number | null = null;
-  let completedFlight = false;
+  let animal: ReturnType<typeof createLivingDragon> | null = null;
   const eyePosition = new THREE.Vector2();
-  function flatten() {
-    vertices.copyArray(original); vertices.needsUpdate = true;
-    dragon.position.set(0, 0, 0.018); dragon.rotation.set(0, 0, 0);
-    dragon.scale.setScalar(1); dragon.visible = true; motes.visible = false;
-    flightStart = null; completedFlight = false;
-  }
   function update(state: MuralState) {
     if (!current || current.variant !== state.variant) {
-      paintBackdrop(paper.canvas, state.variant); paper.texture.needsUpdate = true;
+      paintBackdrop(paper.canvas, state.variant);
+      paper.texture.needsUpdate = true;
     }
-    if (!state.awakened || !current?.awakened || state.variant !== current.variant || state.stage !== current.stage) flatten();
-    if (state.awakened) {
+    const changed =
+      !current ||
+      state.variant !== current.variant ||
+      state.stage !== current.stage ||
+      state.paints.some((value, i) => value !== current?.paints[i]);
+    if (!state.awakened || changed) {
+      animal?.dispose();
+      animal = null;
+      ink.visible = true;
+      reveal.value = 0;
+      motes.visible = false;
+    }
+    if (state.awakened && !animal) {
       const eye = muralTarget({ ...state, active: 6, awakened: false });
       if (eye) eyePosition.set((eye.x - 0.5) * 6, (0.5 - eye.y) * 3.2);
+      animal = createLivingDragon(state);
+      group.add(animal.shadow, animal.figure);
     }
-    paintWallDragon(drawing.canvas, state); drawing.texture.needsUpdate = true;
+    paintWallDragon(drawing.canvas, state);
+    drawing.texture.needsUpdate = true;
     current = state;
   }
-  function animate(time: number) {
-    if (!current?.awakened || completedFlight) return;
-    flightStart ??= time;
-    const sec = Math.max(0, time - flightStart);
-    // Head lifts first, pulling the long body off the plaster before the ascent.
-    const takeoff = THREE.MathUtils.smoothstep(sec, 0.08, 2);
-    const travel = Math.max(0, sec - 1.1);
-    dragon.position.set(
-      0.23 * takeoff + travel * (0.25 + 0.14 * travel),
-      0.34 * takeoff + 0.36 * travel + 0.08 * travel * travel,
-      0.018 + 0.54 * takeoff + 0.28 * Math.sin(travel * 0.7) - 0.08 * travel * travel,
-    );
-    dragon.rotation.set(-0.10 * takeoff, -0.24 * takeoff + 0.12 * Math.sin(travel), 0.07 * takeoff + 0.09 * Math.sin(travel * 0.75));
-    dragon.scale.setScalar(1 + 0.07 * takeoff - Math.min(0.68, travel * 0.045));
-    for (let i = 0; i < vertices.count; i++) {
-      const x = original[i * 3], y = original[i * 3 + 1], head = (x + 3) / 6;
-      const flex = takeoff * (1 - 0.44 * head);
-      vertices.setXYZ(i, x, y + (0.09 * Math.sin(x * 1.2 - sec * 3) + 0.04 * Math.sin(x * 2.1 - sec * 3.5)) * flex,
-        (0.19 * Math.sin(x * 1.3 - sec * 2.4) + head * 0.12) * flex);
-    }
-    vertices.needsUpdate = true;
-    motes.visible = sec < 4;
+  function animate(elapsed: number, reducedMotion = false) {
+    if (!animal) return;
+    const sec = Math.max(0, elapsed);
+    animal.pose(sec, reducedMotion);
+    reveal.value = THREE.MathUtils.smoothstep(sec, 0.09, 1.21);
+    ink.visible = reveal.value < 1;
+    motes.visible = !reducedMotion && sec > 0 && sec < 1.8;
     if (motes.visible) {
-      moteMaterial.opacity = Math.min(1, sec * 3) * Math.min(1, (4 - sec) / 2);
+      moteMaterial.opacity = Math.min(1, sec * 4) * (1 - THREE.MathUtils.smoothstep(sec, 0.8, 1.8));
       for (let i = 0; i < moteCount; i++) {
-        const phase = i * 2.39996, life = Math.max(0, sec - (i % 7) * 0.07);
-        moteAttribute.setXYZ(i, eyePosition.x + Math.cos(phase) * life * (0.34 + (i % 4) * 0.18),
-          eyePosition.y + life * (0.22 + (i % 5) * 0.14) + 0.18 * Math.sin(phase),
-          0.04 + Math.abs(Math.sin(phase)) * life * 0.55);
+        const phase = i * 2.39996,
+          life = Math.max(0, sec - (i % 7) * 0.06);
+        moteAttribute.setXYZ(
+          i,
+          eyePosition.x + Math.cos(phase) * life * (0.34 + (i % 4) * 0.18),
+          eyePosition.y + life * (0.23 + (i % 5) * 0.15) + 0.12 * Math.sin(phase),
+          0.04 + Math.abs(Math.sin(phase)) * life * 0.48,
+        );
       }
       moteAttribute.needsUpdate = true;
     }
-    if (sec > 10) { dragon.visible = false; completedFlight = true; }
+  }
+  function focusPoint(target: THREE.Vector3) {
+    if (animal) return animal.focus.getWorldPosition(target);
+    return group.getWorldPosition(target);
+  }
+  function headPoint(target: THREE.Vector3) {
+    if (animal) return animal.bubbleAnchor.getWorldPosition(target);
+    return group.localToWorld(target.set(eyePosition.x, eyePosition.y + 0.32, 0.04));
   }
   function dispose() {
-    boardGeo.dispose(); boardMaterial.dispose(); edgeGeometry.dispose(); wood.dispose(); trim.dispose();
-    dragonGeometry.dispose(); dragonMaterial.dispose(); paper.texture.dispose(); drawing.texture.dispose();
-    motesGeometry.dispose(); moteMaterial.dispose();
+    boardGeo.dispose();
+    boardMaterial.dispose();
+    edgeGeometry.dispose();
+    wood.dispose();
+    trim.dispose();
+    animal?.dispose();
+    animal = null;
+    dragonMaterial.dispose();
+    paper.texture.dispose();
+    drawing.texture.dispose();
+    motesGeometry.dispose();
+    moteMaterial.dispose();
     group.clear();
   }
   update({ variant: "river", paints: [], active: -1, awakened: false });
-  return { group, update, animate, dispose };
+  return { group, update, animate, focusPoint, headPoint, dispose };
 }

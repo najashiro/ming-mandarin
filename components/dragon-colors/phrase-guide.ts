@@ -1,5 +1,5 @@
 import { COLORS } from './colors';
-import { dragonLine, MARKET_THOUGHT } from './dialogue';
+import { dragonLine, DRAGON_GRATITUDE, MARKET_THOUGHT } from './dialogue';
 
 export type PhraseGuideEntry = {
   hanzi: string;
@@ -57,6 +57,7 @@ export const PHRASE_GUIDE: PhraseGuideGroup[] = [
     entries: [
       { ...dragonLine('right'), speaker: 'Maestro', pinyin: 'Duì, hěn hǎo!', spanish: '¡Eso es, muy bien!' },
       { ...dragonLine('eye'), speaker: 'Maestro', pinyin: 'Hǎo, qǐng nǐ zài huà yíxià.', spanish: 'Bien, da otra pincelada, por favor.' },
+      { ...DRAGON_GRATITUDE, speaker: 'Dragón', pinyin: 'Xièxie!', spanish: '¡Gracias!' },
       { ...dragonLine('won'), speaker: 'Maestro', pinyin: 'Tài hǎo le!', spanish: '¡Qué bien!' },
     ],
   },

@@ -6,6 +6,8 @@ import { templeLamps } from "./world-lamps";
 import { villageNeighbors } from "./world-neighbors";
 import { neighborEncounters } from "./encounters";
 import type { NeighborId } from "./neighbor-audio";
+import type { PetSound } from "./sound";
+import { awakeningSequence, FINALE, type FinaleMoment, type FinaleSound } from "./finale";
 import { createVillageCat } from "./world-cat";
 import { createVillageDog } from "./world-dog";
 import {
@@ -22,6 +24,14 @@ import {
 } from "./world-village";
 
 type Zone = "mural" | "market" | null;
+export type VillageResident = NeighborId | PetSound;
+type VillageEvents = {
+  onNear: (zone: Zone) => void;
+  onGreeting: (id: VillageResident) => boolean;
+  onLeavePet: () => void;
+  playFinale: (cue: FinaleSound) => Promise<boolean>;
+  onFinaleMoment: (moment: FinaleMoment) => void;
+};
 const bounds = { left: -14, right: 14, front: 5.25, back: -9.1 };
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function interaction(x: number, z: number): Zone {
@@ -57,10 +67,7 @@ function makeSky() {
   );
 }
 
-export function createVillage(
-  host: HTMLDivElement, onNear: (zone: Zone) => void,
-  onGreeting: (id: NeighborId) => boolean, charactersAreStill: () => boolean,
-) {
+export function createVillage(host: HTMLDivElement, events: VillageEvents) {
   const renderer = new THREE.WebGLRenderer({
     alpha: false,
     antialias: true,
@@ -138,6 +145,7 @@ export function createVillage(
   merchant.figure.rotation.y = -0.16;
   scene.add(teacher.figure, merchant.figure);
   const artist = painter(models);
+  artist.figure.name = "apprentice";
   artist.figure.position.set(spawn.x, 0, spawn.z);
   artist.figure.rotation.y = Math.PI;
   scene.add(artist.figure);
@@ -153,7 +161,21 @@ export function createVillage(
   vessel.visible = false;
   artist.arms[0].add(vessel);
   const neighbors = villageNeighbors(models, scene);
-  const greetOnApproach = neighborEncounters(onGreeting);
+  const greetOnApproach = neighborEncounters(events.onGreeting);
+  let nearbyPet: PetSound | null = null;
+  function meetResidents(x: number, z: number, zone: Zone, exploring: boolean, age: number) {
+    const previous = nearbyPet;
+    const catDistance = Math.hypot(x - catLocation.x, z - catLocation.z);
+    const dogDistance = Math.hypot(x - dogLocation.x, z - dogLocation.z);
+    nearbyPet = null;
+    if (exploring) {
+      if (catDistance <= (previous === "cat" ? 1.7 : 1.14)) nearbyPet = "cat";
+      else if (dogDistance <= (previous === "dog" ? 1.85 : 1.27)) nearbyPet = "dog";
+    }
+    if (previous && previous !== nearbyPet) events.onLeavePet();
+    const neighbor = exploring && !zone ? neighbors.nearest(x, z) : null;
+    greetOnApproach(nearbyPet ?? neighbor, age);
+  }
   function clearGround(x: number, z: number) {
     return !neighbors.blocks(x, z) && !obstacles.some(
       obstacle => Math.abs(x - obstacle.x) < obstacle.w / 2 + 0.23 && Math.abs(z - obstacle.z) < obstacle.d / 2 + 0.23,
@@ -194,9 +216,10 @@ export function createVillage(
   scene.add(shadow, catShadow, dogShadow);
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const projection = new THREE.Vector3();
-  function speakerPoint(speaker: "master" | "vendor") {
-    const anchor = speaker === "master" ? teacher.anchor : merchant.anchor;
-    anchor.getWorldPosition(projection).project(camera);
+  function speakerPoint(speaker: "master" | "vendor" | "dragon") {
+    if (speaker === "dragon") mural.headPoint(projection);
+    else (speaker === "master" ? teacher.anchor : merchant.anchor).getWorldPosition(projection);
+    projection.project(camera);
     if (projection.z < -1 || projection.z > 1 || Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1)
       return null;
     return { x: 0.5 + 0.5 * projection.x, y: 0.5 - 0.5 * projection.y };
@@ -212,17 +235,32 @@ export function createVillage(
     frame = 0,
     disposed = false,
     paused = false;
-  let cameraBack = 7.3,
-    flightStart: number | null = null;
+  let cameraBack = 7.3, finaleTime = 0;
+  let finale: ReturnType<typeof awakeningSequence> | null = null;
+  const shotStart = new THREE.Vector3(), shotStartLook = new THREE.Vector3();
+  const dragonFocus = new THREE.Vector3(), shotEye = new THREE.Vector3();
   const follow = artist.figure.position.clone();
   function positionCamera() {
-    const lift = flightStart === null ? 0 : Math.min(3.1, Math.max(0, age - flightStart - 0.7) * 0.54);
-    camera.position.set(
-      follow.x + 0.52,
-      3.3 + cameraBack * 0.11 + lift * 0.55,
-      follow.z + cameraBack + lift * 0.5,
-    );
-    cameraTarget.set(follow.x, 2.5 + lift, follow.z - 2.18);
+    if (finale && motionPreference.matches) {
+      // A fixed wide shot lets the dragon take off across the frame.
+      const distance = Math.max(8.4, 7.15 / Math.max(0.42, camera.aspect));
+      cameraTarget.set(muralX + 0.9, 2.65, muralPosition.z + 1.2);
+      camera.position.set(cameraTarget.x + 1.1, cameraTarget.y + 1.85, cameraTarget.z + distance);
+    } else if (finale) {
+      mural.focusPoint(dragonFocus);
+      const distance = Math.max(6.9, 6.4 / Math.max(0.42, camera.aspect));
+      const blend = THREE.MathUtils.smoothstep(finaleTime, 0, 1.35);
+      const flying = THREE.MathUtils.smoothstep(finaleTime, FINALE.takeoff, FINALE.end);
+      cameraTarget.copy(dragonFocus);
+      cameraTarget.x = THREE.MathUtils.lerp(cameraTarget.x + 0.33 * (1 - flying), muralX, 0.22 * flying);
+      cameraTarget.y = Math.max(1.02, cameraTarget.y - 0.3 * flying);
+      shotEye.set(cameraTarget.x + 1.1, cameraTarget.y + 1.85, cameraTarget.z + distance + 1.35 * flying);
+      camera.position.lerpVectors(shotStart, shotEye, blend);
+      cameraTarget.lerp(shotStartLook, 1 - blend);
+    } else {
+      camera.position.set(follow.x + 0.52, 3.3 + cameraBack * 0.11, follow.z + cameraBack);
+      cameraTarget.set(follow.x, 2.5, follow.z - 2.18);
+    }
     camera.lookAt(cameraTarget);
     camera.updateMatrixWorld();
   }
@@ -243,7 +281,7 @@ export function createVillage(
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
-  onNear(zone);
+  events.onNear(zone);
 
   // Raycasting to the front of a building also works when the ground is
   // obscured by its roof. Direct input always takes over from tap-to-walk.
@@ -254,10 +292,10 @@ export function createVillage(
     facadeHit = new THREE.Vector3();
   const press = new THREE.Vector2();
   function pointerDown(e: PointerEvent) {
-    if (!paused && e.button === 0 && e.isPrimary) press.set(e.clientX, e.clientY);
+    if (!paused && !finale && e.button === 0 && e.isPrimary) press.set(e.clientX, e.clientY);
   }
   function pointerUp(e: PointerEvent) {
-    if (paused || e.button !== 0 || !e.isPrimary || Math.hypot(press.x - e.clientX, press.y - e.clientY) > 14) return;
+    if (paused || finale || e.button !== 0 || !e.isPrimary || Math.hypot(press.x - e.clientX, press.y - e.clientY) > 14) return;
     const rect = canvas.getBoundingClientRect();
     cursor.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -302,8 +340,7 @@ export function createVillage(
     age += delta;
     const pos = artist.figure.position;
     const reducedMotion = motionPreference.matches;
-    const still = charactersAreStill();
-    neighbors.update(age, still, pos.x, pos.z);
+    neighbors.update(age, false, pos.x, pos.z);
     let dx = desired.x,
       dz = desired.y;
     if (navigating) {
@@ -345,10 +382,10 @@ export function createVillage(
     const nearby = interaction(pos.x, pos.z);
     if (nearby !== zone) {
       zone = nearby;
-      onNear(zone);
+      events.onNear(zone);
     }
-    greetOnApproach(zone || navigating || flightStart !== null ? null : neighbors.nearest(pos.x, pos.z), age);
-    if (flightStart === null) {
+    meetResidents(pos.x, pos.z, zone, !navigating && !finale, age);
+    if (!finale) {
       cameraTarget.copy(pos);
       // Share the frame with the person speaking when the artist stops at a station.
       if (zone && !navigating && walked < 0.001) {
@@ -357,21 +394,20 @@ export function createVillage(
       }
       follow.lerp(cameraTarget, reducedMotion ? 1 : 1 - Math.exp(-6 * delta));
     } else {
-      const travel = Math.max(0, age - flightStart - 1.1);
-      follow.lerp(
-        cameraTarget.set(muralX + Math.min(6, travel * (0.18 + 0.09 * travel)), 0, 1.8),
-        1 - Math.exp(-2.8 * delta),
-      );
+      finaleTime = finale(delta);
+      mural.animate(finaleTime, reducedMotion);
+      if (!navigating) {
+        mural.headPoint(dragonFocus);
+        const turn = Math.atan2(dragonFocus.x - pos.x, dragonFocus.z - pos.z) - artist.figure.rotation.y;
+        artist.figure.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 6 * delta);
+      }
     }
     positionCamera();
-    teacher.update(age, still);
-    merchant.update(age, still, zone === 'market');
-    if (!still) {
-      cat.update(age);
-      const dogDistance = Math.hypot(pos.x - dogLocation.x, pos.z - dogLocation.z);
-      dog.update(age, 1 - THREE.MathUtils.smoothstep(dogDistance, 1.3, 3.3));
-    }
-    mural.animate(age);
+    teacher.update(age, false);
+    merchant.update(age, false, zone === 'market');
+    cat.update(age);
+    const dogDistance = Math.hypot(pos.x - dogLocation.x, pos.z - dogLocation.z);
+    dog.update(age, 1 - THREE.MathUtils.smoothstep(dogDistance, 1.3, 3.3));
     if (!reducedMotion) lamps.animate(age);
     renderer.render(scene, camera);
   }
@@ -384,23 +420,27 @@ export function createVillage(
       last = 0;
     },
     setMove(x: number, z: number) {
-      if (paused) return;
+      if (paused || finale) return;
       desired.set(x, z);
       navigating = false;
     },
     walkTo(zone: Exclude<Zone, null>) {
-      if (paused) return;
+      if (paused || finale) return;
       desired.set(0, 0);
       destination.set(zone === "market" ? marketX : muralX, spawn.z);
       navigating = true;
     },
     setMural(state: MuralState) {
-      if (state.awakened && flightStart === null) {
-        flightStart = age;
-        navigating = false;
+      if (state.awakened && !finale) {
+        shotStart.copy(camera.position);
+        shotStartLook.copy(cameraTarget);
+        finale = awakeningSequence(events.playFinale, events.onFinaleMoment);
+        finaleTime = 0;
+        destination.set(muralX + 2.6, 2.75);
+        navigating = true;
         desired.set(0, 0);
       }
-      if (!state.awakened) flightStart = null;
+      if (!state.awakened) finale = null;
       mural.update(state);
     },
     setCarried(hex: string | null) {
@@ -410,7 +450,7 @@ export function createVillage(
     setLives: lamps.setLives,
     setTeacherMood(mood: TeacherMood) {
       teacher.setMood(mood, age);
-      teacher.update(age, charactersAreStill());
+      teacher.update(age, false);
     },
     speakerPoint,
     dispose() {
