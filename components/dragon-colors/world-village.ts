@@ -8,6 +8,9 @@ export const muralX = -4.5,
 export const teacherLocation = new THREE.Vector3(muralX - 3.31, 0, 0.53);
 export const vendorLocation = new THREE.Vector3(marketX + 0.79, 0.04, -1.97);
 export const spawn = { x: muralX, z: 1.8 };
+const catPerch = { x: -1.63, z: 0.51, width: 1.1, depth: 0.85, height: 0.59 };
+export const catLocation = new THREE.Vector3(catPerch.x, catPerch.height, catPerch.z);
+export const dogLocation = new THREE.Vector3(4.35, 0, 3.55);
 const wallZ = -0.93;
 export const muralPosition = new THREE.Vector3(muralX, 2.05, wallZ + 0.29);
 export const obstacles = [
@@ -18,6 +21,8 @@ export const obstacles = [
   { x: teacherLocation.x, z: teacherLocation.z + 0.1, w: 0.8, d: 0.96 },
   { ...practiceSpot, w: 1.26, d: 0.65 },
   { x: writingSpot.x - 0.14, z: writingSpot.z + 0.25, w: 1.68, d: 1.63 },
+  { x: catPerch.x, z: catPerch.z, w: catPerch.width, d: catPerch.depth },
+  { x: dogLocation.x, z: dogLocation.z, w: 1.13, d: 0.86 },
   { x: 1.1, z: -6.25, w: 1.2, d: 1.2 },
 ];
 function randomSource(initial: number) {
@@ -161,6 +166,16 @@ function courtyard(a: Art, base: THREE.Object3D) {
       a.box(base, "#d2c4a7", i * 1.51, 0.007, z + 0.095, 1.49, 0.015, 0.045);
     }
   muralHouse(a, base);
+  const { x, z, width, depth, height } = catPerch;
+  const stool = group(base, x, 0, z);
+  a.box(stool, "#835938", 0, height - 0.085, 0, width, 0.13, depth);
+  a.box(stool, "#ba8c5e", 0, height - 0.024, 0, width - 0.09, 0.048, depth - 0.09);
+  for (const side of [-1, 1]) {
+    a.box(stool, "#765136", side * 0.42, 0.2, 0, 0.064, 0.073, 0.62);
+    for (const end of [-1, 1]) {
+      a.box(stool, "#694932", side * 0.42, (height - 0.13) / 2, end * 0.31, 0.1, height - 0.13, 0.1);
+    }
+  }
   market(a, base);
   plum(a, base, -9.4, -2.85, 1.62, 420);
   plum(a, base, 8.93, -4.32, 1.5, 54);

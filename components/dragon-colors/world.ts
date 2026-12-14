@@ -4,7 +4,11 @@ import { art, painter } from "./world-models";
 import { master, vendor, type TeacherMood } from "./world-people";
 import { templeLamps } from "./world-lamps";
 import { villageNeighbors } from "./world-neighbors";
+import { createVillageCat } from "./world-cat";
+import { createVillageDog } from "./world-dog";
 import {
+  catLocation,
+  dogLocation,
   makeVillageTerrain,
   marketX,
   muralPosition,
@@ -150,6 +154,13 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   vessel.visible = false;
   artist.arms[0].add(vessel);
   const animateNeighbors = villageNeighbors(models, scene);
+  const cat = createVillageCat(models);
+  cat.group.position.copy(catLocation);
+  cat.group.rotation.y = 0.42;
+  const dog = createVillageDog(models);
+  dog.group.position.copy(dogLocation);
+  dog.group.rotation.y = -1;
+  scene.add(cat.group, dog.group);
   const lamps = templeLamps(models, scene, muralPosition);
   models.dispose();
 
@@ -166,7 +177,16 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     }),
   );
   shadow.rotation.x = -Math.PI / 2;
-  scene.add(shadow);
+  const catShadow = shadow.clone();
+  catShadow.position.copy(catLocation);
+  catShadow.position.y += 0.009;
+  catShadow.scale.set(0.62, 0.76, 1);
+  const dogShadow = shadow.clone();
+  dogShadow.position.copy(dogLocation);
+  dogShadow.position.y += 0.025;
+  dogShadow.rotation.z = dog.group.rotation.y;
+  dogShadow.scale.set(0.65, 1.65, 1);
+  scene.add(shadow, catShadow, dogShadow);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const projection = new THREE.Vector3();
   function speakerPoint(speaker: "master" | "vendor") {
@@ -213,7 +233,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   }
   const canvas = renderer.domElement;
   canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
-  canvas.setAttribute("aria-label", "Calles de la aldea, mercado de pigmentos y mural del dragón");
+  canvas.setAttribute("aria-label", "Aldea con un gato junto al mural del dragón y un perro cerca del mercado de pigmentos");
   host.appendChild(canvas);
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -339,6 +359,9 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     if (!reducedMotion) {
       merchant.update(age);
       animateNeighbors(age);
+      cat.update(age);
+      const dogDistance = Math.hypot(pos.x - dogLocation.x, pos.z - dogLocation.z);
+      dog.update(age, 1 - THREE.MathUtils.smoothstep(dogDistance, 1.3, 3.3));
     }
     mural.animate(age);
     if (!reducedMotion) lamps.animate(age);
