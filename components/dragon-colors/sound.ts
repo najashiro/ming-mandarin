@@ -119,6 +119,12 @@ export function createDragonSound() {
 
   function speak(url: string) { return speakLine([url]); }
 
+  function tryNeighborVoice(url: string) {
+    if (disposed || document.hidden || !context || currentLine) return false;
+    void speak(url).catch(() => {});
+    return true;
+  }
+
   function onVisibility() {
     if (document.hidden) stopVoice();
     setMusic(musicEnabled);
@@ -140,5 +146,5 @@ export function createDragonSound() {
     if (context) void context.close().catch(() => {});
   }
 
-  return { unlock, setMusic, speak, speakLine, stopVoice, dispose };
+  return { unlock, setMusic, speak, speakLine, tryNeighborVoice, stopVoice, dispose };
 }

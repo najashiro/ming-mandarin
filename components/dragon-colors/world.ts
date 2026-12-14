@@ -4,6 +4,8 @@ import { art, painter } from "./world-models";
 import { master, vendor, type TeacherMood } from "./world-people";
 import { templeLamps } from "./world-lamps";
 import { villageNeighbors } from "./world-neighbors";
+import { neighborEncounters } from "./encounters";
+import type { NeighborId } from "./neighbor-audio";
 import { createVillageCat } from "./world-cat";
 import { createVillageDog } from "./world-dog";
 import {
@@ -22,12 +24,6 @@ import {
 type Zone = "mural" | "market" | null;
 const bounds = { left: -14, right: 14, front: 5.25, back: -9.1 };
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-function clearGround(x: number, z: number) {
-  return !obstacles.some(
-    (obstacle) =>
-      Math.abs(x - obstacle.x) < obstacle.w / 2 + 0.23 && Math.abs(z - obstacle.z) < obstacle.d / 2 + 0.23,
-  );
-}
 function interaction(x: number, z: number): Zone {
   if (Math.abs(x - muralX) < 3.85 && z > -0.65 && z < 3.25) return "mural";
   if (Math.abs(x - marketX) < 2.9 && z > -0.72 && z < 3.15) return "market";
@@ -61,7 +57,7 @@ function makeSky() {
   );
 }
 
-export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void) {
+export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void, onGreeting: (id: NeighborId) => boolean) {
   const renderer = new THREE.WebGLRenderer({
     alpha: false,
     antialias: true,
@@ -153,7 +149,13 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   vessel.position.set(-0.083, -0.33, 0.19);
   vessel.visible = false;
   artist.arms[0].add(vessel);
-  const animateNeighbors = villageNeighbors(models, scene);
+  const neighbors = villageNeighbors(models, scene);
+  const greetOnApproach = neighborEncounters(onGreeting);
+  function clearGround(x: number, z: number) {
+    return !neighbors.blocks(x, z) && !obstacles.some(
+      obstacle => Math.abs(x - obstacle.x) < obstacle.w / 2 + 0.23 && Math.abs(z - obstacle.z) < obstacle.d / 2 + 0.23,
+    );
+  }
   const cat = createVillageCat(models);
   cat.group.position.copy(catLocation);
   cat.group.rotation.y = 0.42;
@@ -187,7 +189,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
   dogShadow.rotation.z = dog.group.rotation.y;
   dogShadow.scale.set(0.65, 1.65, 1);
   scene.add(shadow, catShadow, dogShadow);
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const projection = new THREE.Vector3();
   function speakerPoint(speaker: "master" | "vendor") {
     const anchor = speaker === "master" ? teacher.anchor : merchant.anchor;
@@ -296,6 +298,8 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     last = now;
     age += delta;
     const pos = artist.figure.position;
+    const reducedMotion = motionPreference.matches;
+    neighbors.update(age, reducedMotion, pos.x, pos.z);
     let dx = desired.x,
       dz = desired.y;
     if (navigating) {
@@ -339,6 +343,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
       zone = nearby;
       onNear(zone);
     }
+    greetOnApproach(zone || navigating || flightStart !== null ? null : neighbors.nearest(pos.x, pos.z), age);
     if (flightStart === null) {
       cameraTarget.copy(pos);
       // Share the frame with the person speaking when the artist stops at a station.
@@ -356,9 +361,8 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     }
     positionCamera();
     teacher.update(age, reducedMotion);
+    merchant.update(age, reducedMotion);
     if (!reducedMotion) {
-      merchant.update(age);
-      animateNeighbors(age);
       cat.update(age);
       const dogDistance = Math.hypot(pos.x - dogLocation.x, pos.z - dogLocation.z);
       dog.update(age, 1 - THREE.MathUtils.smoothstep(dogDistance, 1.3, 3.3));
@@ -402,7 +406,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     setLives: lamps.setLives,
     setTeacherMood(mood: TeacherMood) {
       teacher.setMood(mood, age);
-      teacher.update(age, reducedMotion);
+      teacher.update(age, motionPreference.matches);
     },
     speakerPoint,
     dispose() {

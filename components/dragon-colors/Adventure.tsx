@@ -3,6 +3,7 @@ import { MingIcon } from '@/components/MingIcon';
 import { dragonName, PARTS, applyBrush, type Pigment, type Round } from './game';
 import { saveDragon } from './Gallery';
 import { dragonLine } from './dialogue';
+import { NEIGHBOR_AUDIO, type NeighborId } from './neighbor-audio';
 import { ComicSpeech } from './ComicSpeech';
 import { MarketThought } from './MarketThought';
 import { HelpButton } from './HelpButton';
@@ -47,7 +48,8 @@ type LineKind = Parameters<typeof dragonLine>[0];
 type TeacherKind = Exclude<LineKind, 'shop'>;
 type Speaker = 'master' | 'vendor';
 type Props = { initial: Round; onReplay: () => void; onMenu: () => void; helpOpen: boolean; onHelp: () => void;
-  onGuideScene: (scene: string) => void; speak: (clips: string[]) => Promise<void>; stopVoice: () => void };
+  onGuideScene: (scene: string) => void; speak: (clips: string[]) => Promise<void>;
+  tryNeighborVoice: (clip: string) => boolean; stopVoice: () => void };
 
 function StreetSpeech({ speaker, world, children }: { speaker: Speaker; world: RefObject<Village | null>; children: ReactNode }) {
   const anchor = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ function StreetSpeech({ speaker, world, children }: { speaker: Speaker; world: R
   return <div className="dc-street-speech" ref={anchor}>{children}</div>;
 }
 
-export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuideScene, speak, stopVoice }: Props) {
+export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuideScene, speak, tryNeighborVoice, stopVoice }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<Village | null>(null);
   const [round, setRound] = useState(initial);
@@ -95,6 +97,7 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
   const prompt = round.orders[mural.active];
   const lost = lives === 0;
   const over = mural.awakened || lost;
+  const paused = helpOpen || panel === 'menu';
   const teacherMood = teacher.kind === 'wrong' ? 'annoyed' : teacher.kind === 'order' ? 'stern' : 'pleased';
   const teacherSpeech = dragonLine(teacher.kind, teacher.color);
   const shopSpeech = dragonLine('shop');
@@ -138,24 +141,28 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
     firstOrderPending.current = false;
     playLine(teacherSpeech);
   });
+  const hearNeighbor = useEffectEvent((id: NeighborId) => {
+    if (over || panel || helpOpen || pendingGreeting.current || firstOrderPending.current) return false;
+    return tryNeighborVoice(NEIGHBOR_AUDIO[id]);
+  });
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const frame = window.requestAnimationFrame(() => {
-      try { world.current = createVillage(el, place => arrive(place)); setReady(true); }
+      try { world.current = createVillage(el, place => arrive(place), id => hearNeighbor(id)); setReady(true); }
       catch { setWorldError(true); }
     });
     return () => { pendingGreeting.current = null; window.cancelAnimationFrame(frame); world.current?.dispose(); world.current = null; };
   }, []);
-  useLayoutEffect(() => { world.current?.setPaused(helpOpen); }, [helpOpen, ready]);
-  useEffect(() => { if (ready && !helpOpen) giveFirstOrder(); }, [ready, helpOpen]);
+  useLayoutEffect(() => { world.current?.setPaused(paused); }, [paused, ready]);
+  useEffect(() => { if (ready && !paused) giveFirstOrder(); }, [ready, paused]);
   useEffect(() => { world.current?.setMural(mural); }, [mural, ready]);
   useEffect(() => { world.current?.setCarried(carried?.hex ?? null); }, [carried, ready]);
   useEffect(() => { world.current?.setLives(lives); }, [lives, ready]);
   useEffect(() => { world.current?.setTeacherMood(returningWithPaint ? 'stern' : teacherMood); },
     [teacher, teacherMood, returningWithPaint, ready]);
   useEffect(() => {
-    if (!mural.awakened || helpOpen || result) return;
+    if (!mural.awakened || paused || result) return;
     const started = performance.now();
     const remaining = flightTimeLeft.current;
     const timeout = window.setTimeout(() => setResult(true), remaining);
@@ -163,7 +170,13 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
       window.clearTimeout(timeout);
       flightTimeLeft.current = Math.max(0, remaining - (performance.now() - started));
     };
-  }, [mural.awakened, helpOpen, result]);
+  }, [mural.awakened, paused, result]);
+
+  function pauseGame() {
+    pendingGreeting.current = null;
+    stopVoice();
+    setPanel('menu');
+  }
 
   function pick(color: Pigment) {
     pendingGreeting.current = null;
@@ -241,7 +254,7 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
     {worldError ? <div className="dc-failure"><h2>La aldea necesita gráficos 3D</h2><p>Activa la aceleración gráfica del navegador y vuelve a entrar.</p><button className="dc-primary" onClick={onMenu}>Volver al inicio</button></div> : <>
       <div className="dc-playtop">
         <div className="dc-session"><span className="dc-small">{levelName} · {mural.active}/6</span><strong>{title}</strong></div>
-        <div className="dc-life"><LifeLamps lives={lives}/><button className="dc-circle" onClick={() => setPanel('menu')} aria-label="Menú de partida">Ⅱ</button></div>
+        <div className="dc-life"><LifeLamps lives={lives}/><button className="dc-circle" onClick={pauseGame} aria-label="Menú de partida">Ⅱ</button></div>
       </div>
       {!ready && <p className="dc-loading" role="status">Abriendo la aldea…</p>}
       {ready && zone && !panel && !over && (zone === 'market' ? !eye : !returningWithPaint) &&

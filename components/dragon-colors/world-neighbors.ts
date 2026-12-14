@@ -2,6 +2,8 @@ import * as THREE from "three";
 import ren from "../../public/hanzi-data/人.json";
 import { group, type Art } from "./world-models";
 import { band, sleeve } from "./world-people";
+import { neighborHead as head, porter, potter } from "./world-artisans";
+import type { NeighborId } from "./neighbor-audio";
 
 export const practiceSpot = { x: -0.1, z: -1.56 };
 export const writingSpot = { x: 2.04, z: 3.95 };
@@ -11,37 +13,41 @@ const linen = "#ece1c6",
   ink = "#2f3936",
   skin = "#ca9873";
 
-function head(a: Art, parent: THREE.Object3D, hair: string, tilt: number) {
-  const face = group(parent);
-  face.rotation.x = tilt;
-  a.oval(face, skin, 0, 0.192, 0.015, 0.195, 0.244, 0.17);
-  a.oval(face, skin, 0, 0.184, 0.175, 0.041, 0.051, 0.055);
-  a.oval(face, hair, 0, 0.318, -0.02, 0.207, 0.156, 0.179);
-  a.oval(face, hair, 0, 0.465, -0.102, 0.123, 0.121, 0.111);
-  for (const side of [-1, 1]) {
-    a.oval(face, skin, side * 0.182, 0.196, 0.018, 0.036, 0.05, 0.04);
-    const lid = a.oval(face, "#4b4039", side * 0.084, 0.222, 0.174, 0.043, 0.014, 0.011);
-    lid.rotation.z = side * 0.09;
-    a.oval(face, hair, side * 0.088, 0.266, 0.154, 0.051, 0.014, 0.017);
-  }
-  a.oval(face, "#9f6351", 0, 0.099, 0.168, 0.046, 0.011, 0.014);
-  return face;
-}
-
 function taichi(a: Art) {
   const figure = new THREE.Group(),
     trousers = new THREE.Group(),
     torso = group(figure, 0, 0.79, -0.02),
     tunic = new THREE.Group();
   const robe = "#a4bec0", border = "#55777a", pants = "#435760";
-  for (const side of [-1, 1]) {
+  const up = new THREE.Vector3(0, 1, 0), direction = new THREE.Vector3();
+  function legSegment(highRadius: number, lowRadius: number) {
+    const shape = new THREE.Group();
+    a.cone(shape, pants, 0, 0, 0, highRadius, lowRadius, 1);
+    const section = a.bake(shape);
+    figure.add(section);
+    return section;
+  }
+  function stretch(section: THREE.Mesh, low: THREE.Vector3, high: THREE.Vector3) {
+    direction.subVectors(high, low);
+    section.position.copy(low).addScaledVector(direction, 0.5);
+    section.scale.y = direction.length();
+    section.quaternion.setFromUnitVectors(up, direction.normalize());
+  }
+  const legs = [-1, 1].map((side) => {
     const kneeZ = side < 0 ? 0.18 : -0.015;
-    a.bar(trousers, pants, [side * 0.14, 0.8, 0], [side * 0.37, 0.46, kneeZ], 0.155, 0.139);
-    a.oval(trousers, pants, side * 0.37, 0.46, kneeZ, 0.145, 0.139, 0.145);
-    a.bar(trousers, pants, [side * 0.37, 0.46, kneeZ], [side * 0.46, 0.139, 0.036], 0.139, 0.083);
+    const hip = new THREE.Vector3(), knee = new THREE.Vector3(), ankle = new THREE.Vector3(side * 0.46, 0.112, 0.036);
+    const thigh = legSegment(0.155, 0.125), shin = legSegment(0.131, 0.083);
+    const jointShape = new THREE.Group();
+    a.oval(jointShape, pants, 0, 0, 0, 0.132, 0.131, 0.131);
+    const joint = a.bake(jointShape); figure.add(joint);
     a.oval(trousers, "#50483f", side * 0.47, 0.087, 0.09, 0.108, 0.079, 0.187).rotation.y = side * 0.35;
     a.oval(trousers, "#9d967f", side * 0.47, 0.035, 0.09, 0.112, 0.032, 0.19).rotation.y = side * 0.35;
-  }
+    return (shift: number, height: number) => {
+      hip.set(side * 0.143 + shift * 0.127, height, 0);
+      knee.set(side * 0.345 + shift * 0.078, 0.425 + side * 0.038 * shift, kneeZ + 0.047 * (1 + side * shift));
+      stretch(thigh, knee, hip); stretch(shin, ankle, knee); joint.position.copy(knee);
+    };
+  });
   figure.add(a.bake(trousers));
   const coat = a.cone(tunic, robe, 0, 0.18, 0, 0.231, 0.328, 0.72, 14);
   coat.scale.z = 0.73;
@@ -72,15 +78,15 @@ function taichi(a: Art) {
   figure.scale.setScalar(1.13);
   figure.rotation.y = 0.22;
   function animate(time: number) {
-    const phase = time * 0.74,
-      shift = Math.sin(phase),
-      circle = Math.cos(phase);
-    torso.position.x = shift * 0.058;
-    torso.position.y = 0.79 + 0.022 * circle;
-    torso.rotation.y = 0.27 * shift;
-    torso.rotation.z = -0.058 * shift;
-    arms[0].rotation.set(-0.23 + 0.21 * circle, -0.23 - 0.28 * circle, -0.16 - 0.39 * shift);
-    arms[1].rotation.set(-0.24 - 0.21 * circle, 0.3 + 0.28 * circle, -0.05 - 0.41 * shift);
+    const phase = time * 0.84, shift = Math.sin(phase), circle = Math.cos(phase);
+    const height = 0.754 + 0.038 * circle * circle;
+    for (const leg of legs) leg(shift, height);
+    torso.position.x = shift * 0.127;
+    torso.position.y = height;
+    torso.rotation.y = 0.46 * shift;
+    torso.rotation.z = -0.081 * shift;
+    arms[0].rotation.set(-0.37 + 0.44 * circle, -0.13 - 0.59 * circle, -0.28 - 0.64 * shift);
+    arms[1].rotation.set(-0.35 - 0.44 * circle, 0.19 + 0.59 * circle, 0.18 - 0.68 * shift);
   }
   animate(0.65);
   return { figure, animate };
@@ -151,9 +157,11 @@ function calligrapher(a: Art) {
   a.oval(clothes, coat, 0, 0.461, 0.026, 0.274, 0.157, 0.177);
   band(a, clothes, linen, [-0.102, 0.575, 0.153], [0.035, 0.414, 0.198], 0.051);
   band(a, clothes, cuff, [0.12, 0.58, 0.145], [-0.093, 0.267, 0.17], 0.064);
-  const face = head(a, group(clothes, 0, 0.565, 0.056), "#39343a", 0.28);
+  const neck = group(figure, 0, 0.954, -0.134), features = new THREE.Group();
+  const face = head(a, features, "#39343a", 0.22);
   a.bar(face, "#b89c69", [-0.189, 0.465, -0.113], [0.201, 0.496, -0.1], 0.018);
   a.oval(face, "#9da99a", 0.198, 0.496, -0.1, 0.036, 0.029, 0.028);
+  neck.add(a.bake(features));
   // The free hand holds the top corner of the paper against the table.
   a.bar(clothes, coat, [-0.216, 0.48, 0.03], [-0.278, 0.325, 0.273], 0.113, 0.094);
   a.bar(clothes, coat, [-0.278, 0.325, 0.273], [-0.232, 0.36, 0.534], 0.099, 0.108);
@@ -173,20 +181,51 @@ function calligrapher(a: Art) {
   figure.rotation.y = -0.57;
   figure.scale.setScalar(1.09);
   function animate(time: number) {
-    const stroke = time * 1.18;
-    hand.rotation.y = 0.145 * Math.sin(stroke) + 0.037 * Math.sin(stroke * 2);
-    hand.rotation.x = -0.064 * Math.pow(0.5 + 0.5 * Math.cos(stroke), 5);
-    hand.rotation.z = 0.037 * Math.sin(stroke + 0.5);
+    // Lower the tip, sweep across the character, then lift it clear to start a new line.
+    const cycle = (time % 4.8) / 4.8;
+    const along = 0.5 - 0.5 * Math.cos(cycle * Math.PI * 2);
+    const lifted = Math.sin(Math.max(0, (cycle - 0.5) * 2) * Math.PI);
+    hand.rotation.y = -0.31 + 0.59 * along;
+    hand.rotation.x = -0.018 - 0.39 * lifted;
+    hand.rotation.z = 0.045 * (1 - 2 * along) - 0.065 * lifted;
+    neck.rotation.x = 0.14 - 0.16 * lifted;
+    neck.rotation.y = 0.13 - 0.22 * along;
   }
   animate(0.7);
   return { figure, animate };
 }
 
 export function villageNeighbors(a: Art, scene: THREE.Scene) {
-  const practice = taichi(a), writing = calligrapher(a);
-  scene.add(practice.figure, writing.figure);
-  return (time: number) => {
-    practice.animate(time);
-    writing.animate(time);
-  };
+  const practice = taichi(a), writing = calligrapher(a), carrier = porter(a), artisan = potter(a);
+  const people: ReadonlyArray<readonly [NeighborId, THREE.Group]> = [
+    ["taichi", practice.figure], ["calligrapher", writing.figure], ["porter", carrier.figure], ["potter", artisan.figure],
+  ];
+  for (const [id, figure] of people) {
+    figure.name = id;
+    scene.add(figure);
+  }
+  let current: NeighborId | null = null;
+  let lastReduced: boolean | null = null;
+  function nearest(x: number, z: number): NeighborId | null {
+    let closest: NeighborId | null = null, range = 1.68;
+    for (const [id, figure] of people) {
+      const distance = Math.hypot(x - figure.position.x, z - figure.position.z);
+      if (id === current && distance < 2.02) return current;
+      if (distance < range) { closest = id; range = distance; }
+    }
+    current = closest;
+    return current;
+  }
+  function blocks(x: number, z: number) {
+    return people.some(([, figure]) =>
+      (x - figure.position.x) ** 2 + (z - figure.position.z) ** 2 < 0.49 ** 2);
+  }
+  function update(time: number, reduced: boolean, x: number, z: number) {
+    if (reduced && lastReduced === true) return;
+    lastReduced = reduced;
+    const poseTime = reduced ? 0.8 : time;
+    practice.animate(poseTime); writing.animate(poseTime); artisan.animate(poseTime);
+    carrier.update(time, reduced, x, z);
+  }
+  return { update, nearest, blocks };
 }

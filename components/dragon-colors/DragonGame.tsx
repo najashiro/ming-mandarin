@@ -69,7 +69,8 @@ export function DragonGame({ scope }: { scope: string }) {
       </div>
     </header>
     {round ? <Adventure key={serial} initial={round} onReplay={start} onMenu={menu} helpOpen={helpOpen} onHelp={showHelp} onGuideScene={setGuideScene}
-      speak={clips => audio().speakLine(clips)} stopVoice={() => sound.current?.stopVoice()}/> :
+      speak={clips => audio().speakLine(clips)} tryNeighborVoice={clip => sound.current?.tryNeighborVoice(clip) ?? false}
+      stopVoice={() => sound.current?.stopVoice()}/> :
       <div className="dc-landing">
         <div className="dc-illustration" role="img" aria-label="Un dragón de jade se alza sobre las casas y montañas de una antigua aldea china"/>
         <section className="dc-paper">

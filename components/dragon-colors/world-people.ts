@@ -203,13 +203,22 @@ export function master(a: Art) {
     const gesture = reducedMotion ? 0 : Math.sin(elapsed * 7.0) * Math.max(0, 1 - elapsed / 1.8);
     const annoyed = mood === "annoyed",
       pleased = mood === "pleased";
-    upper.rotation.x = annoyed ? -0.1 : pleased ? 0.07 : 0.025;
-    head.rotation.y = annoyed ? -0.18 + 0.34 * gesture : pleased ? 0.07 : 0.035;
-    head.rotation.x = annoyed ? -0.065 : pleased ? 0.13 + 0.22 * gesture : 0.055;
+    const breath = reducedMotion ? 0 : Math.sin(now * 1.65);
+    const glance = reducedMotion ? 0 : Math.sin(now * 0.63 + 0.35);
+    // He raises the brush to give an assignment, holds the direction, then rests it.
+    const instruction = reducedMotion || annoyed || pleased ? 0
+      : THREE.MathUtils.smoothstep(elapsed, 0.15, 0.8)
+        * (1 - THREE.MathUtils.smoothstep(elapsed, 2.15, 3.15));
+    upper.scale.y = 1 + 0.009 * breath;
+    upper.rotation.x = (annoyed ? -0.1 : pleased ? 0.07 : 0.025) + 0.012 * breath + 0.025 * instruction;
+    upper.rotation.y = 0.045 * glance - 0.035 * instruction;
+    head.rotation.y = (annoyed ? -0.18 + 0.34 * gesture : pleased ? 0.07 : 0.035) + 0.13 * glance - 0.1 * instruction;
+    head.rotation.x = (annoyed ? -0.065 : pleased ? 0.13 + 0.22 * gesture : 0.055) + 0.025 * breath + 0.035 * instruction;
     head.rotation.z = annoyed ? 0.08 : 0;
-    right.pivot.rotation.x = annoyed ? -1.02 + 0.12 * gesture : pleased ? -0.12 : -0.32;
-    right.pivot.rotation.z = annoyed ? -0.12 : pleased ? 0.41 : 0.07;
-    left.pivot.rotation.x = pleased ? -0.33 : 0;
+    right.pivot.rotation.x = (annoyed ? -1.02 + 0.12 * gesture : pleased ? -0.12 : -0.32) + 0.075 * breath - 0.54 * instruction;
+    right.pivot.rotation.y = 0.065 * glance - 0.24 * instruction;
+    right.pivot.rotation.z = (annoyed ? -0.12 : pleased ? 0.41 : 0.07) - 0.16 * instruction;
+    left.pivot.rotation.x = (pleased ? -0.33 : 0) + 0.035 * breath;
     for (const [i, brow] of brows.entries()) {
       const side = i === 0 ? -1 : 1;
       brow.rotation.z = side * (annoyed ? 0.45 : pleased ? -0.1 : 0.22);
@@ -293,16 +302,33 @@ export function vendor(a: Art) {
   );
   const sample = new THREE.Group(),
     [x, y, z] = left.hand;
-  a.cone(sample, "#74523e", x, y + 0.049, z, 0.115, 0.065, 0.083, 16);
-  a.cone(sample, "#cba77b", x, y + 0.092, z, 0.116, 0.115, 0.022, 16);
-  a.oval(sample, "#be513b", x, y + 0.108, z, 0.095, 0.026, 0.095);
-  left.pivot.add(a.bake(sample));
+  const sampleGrip = group(left.pivot, x, y, z);
+  a.cone(sample, "#74523e", 0, 0.049, 0, 0.115, 0.065, 0.083, 16);
+  a.cone(sample, "#cba77b", 0, 0.092, 0, 0.116, 0.115, 0.022, 16);
+  a.oval(sample, "#be513b", 0, 0.108, 0, 0.095, 0.026, 0.095);
+  sampleGrip.add(a.bake(sample));
   right.pivot.rotation.z = 0.13;
   const anchor = group(head, 0, 0.666, 0.05);
-  function update(time: number) {
-    const breath = Math.sin(time * 1.63);
-    head.rotation.y = 0.06 + 0.035 * breath;
-    right.pivot.rotation.x = -0.08 + 0.056 * breath;
+  function update(time: number, reducedMotion = false) {
+    const breath = reducedMotion ? 0 : Math.sin(time * 1.63);
+    const glance = reducedMotion ? 0 : Math.sin(time * 0.58 + 0.4);
+    const cycle = time % 9.2;
+    // First present the sample steadily; the free hand greets the next passerby.
+    const offer = reducedMotion ? 0 : THREE.MathUtils.smoothstep(cycle, 0.15, 1.1)
+      * (1 - THREE.MathUtils.smoothstep(cycle, 3.2, 4.1));
+    const greeting = reducedMotion ? 0 : THREE.MathUtils.smoothstep(cycle, 4.4, 5.05)
+      * (1 - THREE.MathUtils.smoothstep(cycle, 6.7, 7.4));
+    head.rotation.y = 0.06 + 0.12 * glance + 0.08 * offer - 0.09 * greeting;
+    head.rotation.x = 0.02 * breath - 0.055 * offer;
+    head.rotation.z = -0.05 + 0.035 * glance;
+    left.pivot.rotation.x = -0.12 + 0.025 * breath - 0.44 * offer;
+    left.pivot.rotation.y = 0.12 * offer;
+    left.pivot.rotation.z = -0.07 * offer;
+    // The wrist keeps the pigment level while the arm lifts the bowl.
+    sampleGrip.quaternion.copy(left.pivot.quaternion).invert();
+    right.pivot.rotation.x = -0.08 + 0.045 * breath - 1.08 * greeting;
+    right.pivot.rotation.z = 0.13 + greeting * (-0.16 + 0.18 * Math.sin(time * 6.2));
   }
+  update(0, true);
   return { figure, anchor, update };
 }

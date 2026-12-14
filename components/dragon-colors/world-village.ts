@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type Art, group, house, lantern, palette, roof } from "./world-models";
 
+import { loadingPorch, potterySpot } from "./world-artisans";
 import { practiceSpot, writingSpot } from "./world-neighbors";
 
 export const muralX = -4.5,
@@ -23,7 +24,11 @@ export const obstacles = [
   { x: writingSpot.x - 0.14, z: writingSpot.z + 0.25, w: 1.68, d: 1.63 },
   { x: catPerch.x, z: catPerch.z, w: catPerch.width, d: catPerch.depth },
   { x: dogLocation.x, z: dogLocation.z, w: 1.13, d: 0.86 },
-  { x: 1.1, z: -6.25, w: 1.2, d: 1.2 },
+  { x: -1.64, z: -6.25, w: 1.2, d: 1.2 },
+  { x: loadingPorch.x, z: loadingPorch.z, w: loadingPorch.width, d: loadingPorch.depth },
+  { x: potterySpot.x - 0.11, z: potterySpot.z + 0.47, w: 1.06, d: 1.42 },
+  { x: potterySpot.x - 1.05, z: potterySpot.z - 0.64, w: 1.47, d: 0.74 },
+  { x: potterySpot.x + 0.91, z: potterySpot.z - 0.14, w: 0.71, d: 0.71 },
 ];
 function randomSource(initial: number) {
   let seed = initial;
@@ -177,6 +182,18 @@ function courtyard(a: Art, base: THREE.Object3D) {
     }
   }
   market(a, base);
+  const porch = group(base, loadingPorch.x, 0, loadingPorch.z);
+  a.box(porch, "#897c66", 0, loadingPorch.height / 2, 0, loadingPorch.width, loadingPorch.height, loadingPorch.depth);
+  for (let i = -3; i < 4; i++) {
+    a.box(porch, i % 2 ? "#ad9171" : "#b29778", i * 0.69, loadingPorch.height - 0.013, 0, 0.67, 0.04, loadingPorch.depth);
+  }
+  // Inlaid edging follows the passage under the lanterns to the pottery wheel.
+  for (let i = 0; i < 7; i++) {
+    const laneZ = -0.82 - i * 0.85;
+    for (const side of [-1, 1]) {
+      a.box(base, i % 2 ? "#a59277" : "#ac9e86", potterySpot.x + side * 0.91, 0.01, laneZ, 0.071, 0.013, 0.74);
+    }
+  }
   plum(a, base, -9.4, -2.85, 1.62, 420);
   plum(a, base, 8.93, -4.32, 1.5, 54);
   house(a, base, -12, -4.2, 4.5, 4, 3.2, 0.045);
@@ -187,7 +204,7 @@ function courtyard(a: Art, base: THREE.Object3D) {
   }
   for (const x of [-16, 16.65]) house(a, base, x, 2.5, 4.4, 3.85, 2.9, x < 0 ? Math.PI / 2 : -Math.PI / 2);
   for (const [x, z, s] of [
-    [1.1, -6.25, 1.25],
+    [-1.64, -6.25, 1.25],
     [-13.7, -7.8, 1.62],
     [9, -7.2, 1.12],
     [-8, -8, 1.18],
