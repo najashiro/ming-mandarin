@@ -3,6 +3,7 @@ import ren from "../../public/hanzi-data/人.json";
 import { group, type Art } from "./world-models";
 import { band, sleeve } from "./world-people";
 import { neighborHead as head, porter, potter } from "./world-artisans";
+import { paperCourier } from "./world-pedestrian";
 import type { NeighborId } from "./neighbor-audio";
 
 export const practiceSpot = { x: -0.1, z: -1.56 };
@@ -197,8 +198,10 @@ function calligrapher(a: Art) {
 
 export function villageNeighbors(a: Art, scene: THREE.Scene) {
   const practice = taichi(a), writing = calligrapher(a), carrier = porter(a), artisan = potter(a);
+  const courier = paperCourier(a);
   const people: ReadonlyArray<readonly [NeighborId, THREE.Group]> = [
     ["taichi", practice.figure], ["calligrapher", writing.figure], ["porter", carrier.figure], ["potter", artisan.figure],
+    ["pedestrian", courier.figure],
   ];
   for (const [id, figure] of people) {
     figure.name = id;
@@ -226,6 +229,7 @@ export function villageNeighbors(a: Art, scene: THREE.Scene) {
     const poseTime = reduced ? 0.8 : time;
     practice.animate(poseTime); writing.animate(poseTime); artisan.animate(poseTime);
     carrier.update(time, reduced, x, z);
+    courier.update(time, reduced, x, z);
   }
   return { update, nearest, blocks };
 }

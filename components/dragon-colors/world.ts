@@ -57,7 +57,10 @@ function makeSky() {
   );
 }
 
-export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void, onGreeting: (id: NeighborId) => boolean) {
+export function createVillage(
+  host: HTMLDivElement, onNear: (zone: Zone) => void,
+  onGreeting: (id: NeighborId) => boolean, charactersAreStill: () => boolean,
+) {
   const renderer = new THREE.WebGLRenderer({
     alpha: false,
     antialias: true,
@@ -299,7 +302,8 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     age += delta;
     const pos = artist.figure.position;
     const reducedMotion = motionPreference.matches;
-    neighbors.update(age, reducedMotion, pos.x, pos.z);
+    const still = charactersAreStill();
+    neighbors.update(age, still, pos.x, pos.z);
     let dx = desired.x,
       dz = desired.y;
     if (navigating) {
@@ -360,9 +364,9 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
       );
     }
     positionCamera();
-    teacher.update(age, reducedMotion);
-    merchant.update(age, reducedMotion);
-    if (!reducedMotion) {
+    teacher.update(age, still);
+    merchant.update(age, still, zone === 'market');
+    if (!still) {
       cat.update(age);
       const dogDistance = Math.hypot(pos.x - dogLocation.x, pos.z - dogLocation.z);
       dog.update(age, 1 - THREE.MathUtils.smoothstep(dogDistance, 1.3, 3.3));
@@ -406,7 +410,7 @@ export function createVillage(host: HTMLDivElement, onNear: (zone: Zone) => void
     setLives: lamps.setLives,
     setTeacherMood(mood: TeacherMood) {
       teacher.setMood(mood, age);
-      teacher.update(age, motionPreference.matches);
+      teacher.update(age, charactersAreStill());
     },
     speakerPoint,
     dispose() {

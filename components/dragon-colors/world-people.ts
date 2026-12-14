@@ -231,13 +231,21 @@ export function master(a: Art) {
 
 export function vendor(a: Art) {
   const figure = new THREE.Group(),
+    walking = group(figure),
+    body = group(walking),
     clothes = new THREE.Group();
   const wrap = a.cone(clothes, colors.jade, 0, 0.43, 0, 0.213, 0.315, 0.82, 16);
   wrap.scale.z = 0.72;
   const hem = a.cone(clothes, "#537e73", 0, 0.065, 0, 0.306, 0.315, 0.048, 16);
   hem.scale.z = 0.73;
+  const feet = [-1, 1].map((side) => {
+    const foot = group(walking, side * 0.119, 0.15, 0.033),
+      shoe = new THREE.Group();
+    a.oval(shoe, "#383837", 0, -0.087, 0, 0.088, 0.056, 0.146);
+    foot.add(a.bake(shoe));
+    return foot;
+  });
   for (const side of [-1, 1]) {
-    a.oval(clothes, "#383837", side * 0.119, 0.063, 0.033, 0.088, 0.056, 0.146);
     a.bar(clothes, "#6f9282", [side * 0.105, 0.795, 0.123], [side * 0.207, 0.105, 0.156], 0.015);
   }
   const waist = a.cone(clothes, colors.madder, 0, 1.041, 0, 0.241, 0.248, 0.462, 16);
@@ -249,9 +257,9 @@ export function vendor(a: Art) {
   band(a, clothes, "#e0bf92", [0.127, 1.364, 0.129], [-0.11, 0.958, 0.185], 0.065);
   band(a, clothes, colors.rose, [0.148, 1.345, 0.135], [-0.084, 0.944, 0.192], 0.02);
   a.oval(clothes, "#d4a17e", 0, 1.33, 0, 0.094, 0.12, 0.09);
-  figure.add(a.bake(clothes));
+  body.add(a.bake(clothes));
 
-  const head = group(figure, 0, 1.363, 0);
+  const head = group(body, 0, 1.363, 0);
   features(a, head, "#d4a17e", false);
   const hair = new THREE.Group();
   for (const side of [-1, 1]) {
@@ -282,7 +290,7 @@ export function vendor(a: Art) {
   head.rotation.z = -0.05;
   const left = sleeve(
     a,
-    figure,
+    body,
     [-0.222, 1.197, 0],
     [-0.075, -0.237, 0.032],
     [0.004, -0.124, 0.271],
@@ -292,7 +300,7 @@ export function vendor(a: Art) {
   );
   const right = sleeve(
     a,
-    figure,
+    body,
     [0.222, 1.197, 0],
     [0.114, -0.224, 0.041],
     [0.257, -0.114, 0.264],
@@ -309,24 +317,60 @@ export function vendor(a: Art) {
   sampleGrip.add(a.bake(sample));
   right.pivot.rotation.z = 0.13;
   const anchor = group(head, 0, 0.666, 0.05);
-  function update(time: number, reducedMotion = false) {
+  let previousTime = 0, patrolTime = 0, stepTime = 0, pace = 0,
+    arrivedAt = -Infinity, wasNearby = false;
+  function update(time: number, reducedMotion = false, customerNearby = false) {
+    const delta = Math.max(0, Math.min(0.1, time - previousTime));
+    previousTime = time;
+    if (customerNearby && !wasNearby) arrivedAt = time;
+    wasNearby = customerNearby;
+    const attending = customerNearby && time - arrivedAt < 2.1;
+    pace = reducedMotion ? 0 : THREE.MathUtils.damp(pace, attending ? 0 : 1, 9, delta);
+    patrolTime = reducedMotion ? 0 : patrolTime + delta * pace;
+    const patrol = patrolTime % 12.8;
+    let offset = 0, movement = 0, direction = 0;
+    function walk(from: number, to: number, start: number, end: number) {
+      const progress = THREE.MathUtils.clamp((patrol - start) / (end - start), 0, 1);
+      offset = THREE.MathUtils.lerp(from, to, THREE.MathUtils.smoothstep(progress, 0, 1));
+      movement = Math.sin(progress * Math.PI) * pace;
+      direction = Math.sign(to - from);
+    }
+    // A short aisle beside the bowls leaves the storage jars and both posts clear.
+    if (patrol < 3) walk(0, -0.92, 0.8, 3);
+    else if (patrol < 4.1) offset = -0.92;
+    else if (patrol < 7.5) walk(-0.92, 0.55, 4.1, 7.5);
+    else if (patrol < 8.7) offset = 0.55;
+    else if (patrol < 10.2) walk(0.55, 0, 8.7, 10.2);
+    // Translate along the counter, independently of the figure's facing direction.
+    walking.position.set(offset * Math.cos(figure.rotation.y), 0, offset * Math.sin(figure.rotation.y));
+    walking.rotation.y = direction * 0.38 * movement;
+    stepTime = reducedMotion ? 0 : stepTime + delta * 5.8 * movement;
+    const step = Math.sin(stepTime);
+    body.position.y = 0.017 * Math.abs(step) * movement;
+    body.rotation.z = -0.022 * step * movement;
+    feet.forEach((foot, i) => {
+      const side = i === 0 ? -1 : 1, stride = side * step;
+      foot.position.x = side * 0.119 + direction * 0.13 * stride * movement;
+      foot.position.y = 0.15 + 0.045 * Math.max(0, stride) * movement;
+      foot.rotation.z = -direction * 0.13 * stride * movement;
+    });
     const breath = reducedMotion ? 0 : Math.sin(time * 1.63);
     const glance = reducedMotion ? 0 : Math.sin(time * 0.58 + 0.4);
     const cycle = time % 9.2;
     // First present the sample steadily; the free hand greets the next passerby.
     const offer = reducedMotion ? 0 : THREE.MathUtils.smoothstep(cycle, 0.15, 1.1)
-      * (1 - THREE.MathUtils.smoothstep(cycle, 3.2, 4.1));
+      * (1 - THREE.MathUtils.smoothstep(cycle, 3.2, 4.1)) * (1 - movement);
     const greeting = reducedMotion ? 0 : THREE.MathUtils.smoothstep(cycle, 4.4, 5.05)
-      * (1 - THREE.MathUtils.smoothstep(cycle, 6.7, 7.4));
-    head.rotation.y = 0.06 + 0.12 * glance + 0.08 * offer - 0.09 * greeting;
+      * (1 - THREE.MathUtils.smoothstep(cycle, 6.7, 7.4)) * (1 - movement);
+    head.rotation.y = 0.06 + 0.12 * glance + 0.08 * offer - 0.09 * greeting - walking.rotation.y * 0.75;
     head.rotation.x = 0.02 * breath - 0.055 * offer;
     head.rotation.z = -0.05 + 0.035 * glance;
     left.pivot.rotation.x = -0.12 + 0.025 * breath - 0.44 * offer;
     left.pivot.rotation.y = 0.12 * offer;
     left.pivot.rotation.z = -0.07 * offer;
     // The wrist keeps the pigment level while the arm lifts the bowl.
-    sampleGrip.quaternion.copy(left.pivot.quaternion).invert();
-    right.pivot.rotation.x = -0.08 + 0.045 * breath - 1.08 * greeting;
+    sampleGrip.quaternion.copy(body.quaternion).multiply(left.pivot.quaternion).invert();
+    right.pivot.rotation.x = -0.08 + 0.045 * breath - 1.08 * greeting + 0.14 * step * movement;
     right.pivot.rotation.z = 0.13 + greeting * (-0.16 + 0.18 * Math.sin(time * 6.2));
   }
   update(0, true);

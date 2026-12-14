@@ -10,6 +10,7 @@ import { HelpButton } from './HelpButton';
 import { MuralCanvas } from './MuralCanvas';
 import { Walk, type Village } from './Walk';
 import { createVillage } from './world';
+import { CharacterMotionSelect, type CharacterMotion } from './CharacterMotion';
 
 type Panel = 'market' | 'paint' | 'menu' | null;
 type Zone = 'market' | 'mural' | null;
@@ -48,6 +49,7 @@ type LineKind = Parameters<typeof dragonLine>[0];
 type TeacherKind = Exclude<LineKind, 'shop'>;
 type Speaker = 'master' | 'vendor';
 type Props = { initial: Round; onReplay: () => void; onMenu: () => void; helpOpen: boolean; onHelp: () => void;
+  characterMotion: CharacterMotion;
   onGuideScene: (scene: string) => void; speak: (clips: string[]) => Promise<void>;
   tryNeighborVoice: (clip: string) => boolean; stopVoice: () => void };
 
@@ -74,7 +76,7 @@ function StreetSpeech({ speaker, world, children }: { speaker: Speaker; world: R
   return <div className="dc-street-speech" ref={anchor}>{children}</div>;
 }
 
-export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuideScene, speak, tryNeighborVoice, stopVoice }: Props) {
+export function Adventure({ initial, characterMotion, onReplay, onMenu, helpOpen, onHelp, onGuideScene, speak, tryNeighborVoice, stopVoice }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<Village | null>(null);
   const [round, setRound] = useState(initial);
@@ -145,11 +147,12 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
     if (over || panel || helpOpen || pendingGreeting.current || firstOrderPending.current) return false;
     return tryNeighborVoice(NEIGHBOR_AUDIO[id]);
   });
+  const charactersAreStill = useEffectEvent(() => characterMotion.still);
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const frame = window.requestAnimationFrame(() => {
-      try { world.current = createVillage(el, place => arrive(place), id => hearNeighbor(id)); setReady(true); }
+      try { world.current = createVillage(el, place => arrive(place), id => hearNeighbor(id), () => charactersAreStill()); setReady(true); }
       catch { setWorldError(true); }
     });
     return () => { pendingGreeting.current = null; window.cancelAnimationFrame(frame); world.current?.dispose(); world.current = null; };
@@ -215,14 +218,14 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
   }
   const interact = useEffectEvent(act);
   useEffect(() => {
-    if (helpOpen) return;
+    if (helpOpen || panel) return;
     function onKey(e: KeyboardEvent) {
       if (e.key.toLowerCase() !== 'e' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault(); interact();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [helpOpen]);
+  }, [helpOpen, panel]);
 
   function teacherBubble(compact = false) {
     return <ComicSpeech speaker="master" mood={teacherMood} hanzi={teacherSpeech.hanzi} sequence={sequence}
@@ -298,6 +301,7 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
       </Sheet>}
       {panel === 'menu' && <Sheet onHelp={onHelp} title="Partida en pausa" onClose={closePanel}>
         <p>{title} · {levelName} · {mural.active} de 6 zonas completas.</p>
+        <CharacterMotionSelect motion={characterMotion}/>
         <p><a href="/audio/dragon-colors/creditos.txt" target="_blank" rel="noreferrer">Créditos de música y voces</a></p>
         <div className="dc-sheet-actions"><button className="dc-secondary" onClick={onMenu}>Salir de la partida</button><button className="dc-primary" onClick={closePanel}>Seguir jugando</button></div>
       </Sheet>}
