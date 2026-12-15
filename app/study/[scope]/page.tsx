@@ -23,7 +23,6 @@ export default async function ScopePage({ params }: { params: Promise<{ scope: s
     { href: 'radicals', icon: 'sun', hanzi: '部首', pinyin: 'bùshǒu', title: 'Radicales', description: 'Reconoce las piezas que forman los caracteres.', detail: 'Explorar y practicar' },
     ...(hasReadings ? [
       { href: 'readings', icon: 'book' as const, hanzi: '阅读', pinyin: 'yuèdú', title: 'Lecturas', description: 'Lleva lo aprendido a textos más largos.', detail: 'Lecturas de la lección' },
-      { href: 'exercises', icon: 'check' as const, hanzi: '练习', pinyin: 'liànxí', title: 'Ejercicios', description: 'Practica con las actividades de la lección.', detail: 'Actividades del libro y del cuaderno' },
     ] : []),
   ];
   return <SiteShell><main id="main-content" className="study-overview">

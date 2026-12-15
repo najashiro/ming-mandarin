@@ -21,7 +21,9 @@ test('el catálogo explica las habilidades y se adapta sin desbordes', async ({ 
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/study/${fullScope}/games`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
-    await expect(page.locator('.game-grid article h2')).toHaveText(['Reto triple', 'Reto Mixto', 'Vocabulario Mix', '¿Qué hora es?', '¿Dónde se escondió?', 'Una llamada, mil vueltas', 'Práctica gramatical', 'El ojo del dragón', 'El mercado de frutas de Ming', 'Conversación', 'Hanzi Lab', 'Organiza el cumpleaños']);
+    await expect(page.locator('.game-grid article h2')).toHaveText(['Reto triple', 'Reto Mixto', 'Vocabulario Mix', '¿Qué hora es?', '¿Dónde se escondió?', 'Una llamada, mil vueltas', 'Práctica gramatical', 'El ojo del dragón', 'El mercado de frutas de Ming', 'Conversación', 'Hanzi Lab', 'Organiza el cumpleaños', 'Lianxi · Ejercicios']);
+    await expect(page.locator('.game-grid article').last()).toHaveAttribute('data-game', 'lianxi');
+    await expect(page.locator('[data-game="lianxi"] .game-beta-badge')).toHaveText('Beta');
     await expect(page.locator('.arcade-catalog')).toBeVisible();
     await expect(page.locator('[data-game="escena-viva"], [data-game="historia-detective"]')).toHaveCount(0);
     await expect(page.locator('#arena')).toBeHidden();

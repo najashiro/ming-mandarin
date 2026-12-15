@@ -21,8 +21,8 @@ const BirthdayGame = dynamic(() => import('./games/birthday/BirthdayGame').then(
 const ConversationGame = dynamic(() => import('./games/conversation/ConversationGame').then(module => module.ConversationGame), { ssr: false, loading: GameLoading });
 const HanziLabGame = dynamic(() => import('./games/hanzi-lab/HanziLabGame').then(module => module.HanziLabGame), { ssr: false, loading: GameLoading });
 const HideAndSeekGame = dynamic(() => import('./games/hide-and-seek/HideAndSeekGame').then(module => module.HideAndSeekGame));
-const betaGames = new Set<ArcadeGameId>(['gramatica', 'mercado-frutas', 'conversacion', 'hanzi-lab', 'cumpleanos', 'direcciones']);
-const gameIcons: Record<string, MingIconName> = { conversation: 'chat', hanzi: 'write', grammar: 'write' };
+const betaGames = new Set<ArcadeGameId>(['gramatica', 'mercado-frutas', 'conversacion', 'hanzi-lab', 'cumpleanos', 'direcciones', 'lianxi']);
+const gameIcons: Record<string, MingIconName> = { conversation: 'chat', hanzi: 'write', grammar: 'write', lianxi: 'check' };
 
 function GameLoading() {
   return <p role="status">Cargando juego…</p>;
@@ -68,7 +68,7 @@ export function Arcade({ hanziCharacters, scope, playerName, canCompete, initial
       </div>
       <h2>{item.name}</h2><p>{item.description}</p>
       {scope === 'l1-l2-l3-l4' && ['scene','conversation','story'].includes(item.kind) && <small className="game-coverage">Con contenido de las lecciones 1–3</small>}
-      {item.kind === 'vocabulary' || item.kind === 'directions' || item.kind === 'grammar' || item.kind === 'fruit-market' || item.kind === 'dragon-colors' ? <Link prefetch={false} className="game-play" href={getArcadeGamePath(scope, item)}>Jugar <MingIcon name="arrow" width="18" height="18"/></Link> : <button className="game-play" type="button" onClick={event => play(item, event.currentTarget)}>Jugar <MingIcon name="arrow" width="18" height="18"/></button>}
+      {item.kind === 'lianxi' || item.kind === 'vocabulary' || item.kind === 'directions' || item.kind === 'grammar' || item.kind === 'fruit-market' || item.kind === 'dragon-colors' ? <Link prefetch={false} className="game-play" href={getArcadeGamePath(scope, item)}>Jugar <MingIcon name="arrow" width="18" height="18"/></Link> : <button className="game-play" type="button" onClick={event => play(item, event.currentTarget)}>Jugar <MingIcon name="arrow" width="18" height="18"/></button>}
     </article>)}</section></div>
     <section id="arena" className="arcade-arena shell" tabIndex={-1} hidden={!game} aria-label={game ? "Juego: " + game.name : undefined}>{game && game.kind !== 'mixed' && <div className="game-session-context"><span>{getStudyScopeLabel(scope)}</span><span>{game.skill}</span></div>}{!game ? null : game.kind === 'mixed' ? <RetoMixto key={scope} scope={scope} sessionSkill={game.skill} onClose={close}/> : <div className="new-game-shell" key={`${scope}-${selected}-${session}`}><header><div><h2>{game.name}</h2><p className="game-objective">{game.description}</p></div><button type="button" onClick={close}>Cerrar</button></header>
       {game.kind === 'conversation' && <ConversationGame scope={scope} characters={hanziCharacters}/>}

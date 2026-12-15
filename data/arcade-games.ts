@@ -12,6 +12,7 @@ export const arcadeGames = [
   { id: 'conversacion', name: 'Conversación', description: 'Asume un papel y completa el diálogo en una misión guiada. Practica con opciones, bloques o de memoria.', kind: 'conversation', skill: 'Roles y comunicación', cover: null },
   { id: 'hanzi-lab', name: 'Hanzi Lab', description: 'Escucha, reconoce y escribe caracteres. Revisa tus errores y distingue la práctica guiada del recuerdo.', kind: 'hanzi', skill: 'Caracteres y escritura', cover: null },
   { id: 'cumpleanos', name: 'Organiza el cumpleaños', description: 'Practica fechas, regalos y felicitaciones. Reconoce, construye y recuerda las frases de la lección 5.', kind: 'birthday', skill: 'Fechas y comunicación', cover: null },
+  { id: 'lianxi', name: 'Lianxi · Ejercicios', description: 'Practica vocabulario y explora las actividades del libro y del cuaderno a tu ritmo.', kind: 'lianxi', skill: 'Vocabulario · Lectura · Producción', cover: null },
 ] as const;
 export const ARCADE_GAME_COUNT = arcadeGames.length;
 export type ArcadeGame = (typeof arcadeGames)[number];
@@ -33,6 +34,7 @@ export function getArcadeGamePath(scope: CurriculumScope, game: ArcadeGame) {
   if (game.kind === 'fruit-market' || game.kind === 'dragon-colors') return `${base}/${game.kind}`;
   if (game.kind === 'directions') return `${base}/directions`;
   if (game.kind === 'grammar') return `${base}/grammar`;
+  if (game.kind === 'lianxi') return `${base}/lianxi`;
   if (game.kind === 'vocabulary') return `${base}/vocabulary-mix`;
   return `${base}?game=${game.id}`;
 }
