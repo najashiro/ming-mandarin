@@ -21,7 +21,7 @@ const BirthdayGame = dynamic(() => import('./games/birthday/BirthdayGame').then(
 const ConversationGame = dynamic(() => import('./games/conversation/ConversationGame').then(module => module.ConversationGame), { ssr: false, loading: GameLoading });
 const HanziLabGame = dynamic(() => import('./games/hanzi-lab/HanziLabGame').then(module => module.HanziLabGame), { ssr: false, loading: GameLoading });
 const HideAndSeekGame = dynamic(() => import('./games/hide-and-seek/HideAndSeekGame').then(module => module.HideAndSeekGame));
-const betaGames = new Set<ArcadeGameId>(['gramatica', 'mercado-frutas', 'conversacion', 'hanzi-lab', 'cumpleanos']);
+const betaGames = new Set<ArcadeGameId>(['gramatica', 'mercado-frutas', 'conversacion', 'hanzi-lab', 'cumpleanos', 'direcciones']);
 const gameIcons: Record<string, MingIconName> = { conversation: 'chat', hanzi: 'write', grammar: 'write' };
 
 function GameLoading() {
