@@ -200,6 +200,44 @@ async function checkJoystick() {
     const returned = await knob.boundingBox();
     return returned ? Math.hypot(returned.x - rest.x, returned.y - rest.y) : Infinity;
   }).toBeLessThan(1);
+
+  // Exercise endings that WebKit can deliver outside the stick, without pointer capture.
+  const touch = { pointerId: 71, pointerType: "touch", isPrimary: true, button: 0, buttons: 1,
+    clientX: centerX + base.width * 0.3, clientY: centerY };
+  const outside = page.locator(".dc-action");
+  for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    await stick.dispatchEvent("pointerdown", touch);
+    await expect(stick).toHaveAttribute("data-active", "true");
+    await outside.dispatchEvent(end, { ...touch, buttons: 0 });
+    await expect(stick).toHaveAttribute("data-active", "false");
+  }
+  await stick.dispatchEvent("pointerdown", touch);
+  await outside.dispatchEvent("pointermove", { ...touch, clientX: -1 });
+  await expect(stick).toHaveAttribute("data-active", "false");
+
+  // Releasing a second finger must leave the thumb in control. A system cancellation
+  // of the thumb must stop walking even if its pointerup was never delivered.
+  await stick.dispatchEvent("pointerdown", touch);
+  const touchEnd = (type, thumbHeld) => stick.evaluate((el, { type, thumbHeld }) => {
+    const event = new Event(type, { bubbles: true });
+    Object.defineProperty(event, "touches", { value: thumbHeld ? [{ target: el }] : [] });
+    document.body.dispatchEvent(event);
+  }, { type, thumbHeld });
+  await touchEnd("touchend", true);
+  await expect(stick).toHaveAttribute("data-active", "true");
+  await touchEnd("touchcancel", false);
+  await expect(stick).toHaveAttribute("data-active", "false");
+
+  await stick.dispatchEvent("pointerdown", touch);
+  await outside.dispatchEvent("pointerdown", { ...touch, pointerId: 73 });
+  await expect(stick).toHaveAttribute("data-active", "false");
+
+  await stick.dispatchEvent("pointerdown", touch);
+  const nextTouch = { ...touch, pointerId: touch.pointerId + 1, clientX: centerX - base.width * 0.3 };
+  await stick.dispatchEvent("pointerdown", nextTouch);
+  await expect.poll(() => knob.boundingBox().then(box => box?.x ?? Infinity)).toBeLessThan(rest.x - 3);
+  await outside.dispatchEvent("pointerup", { ...nextTouch, buttons: 0 });
+  await expect(stick).toHaveAttribute("data-active", "false");
 }
 function voiceCount() {
   return page.evaluate(() => window.dragonAudioProbe.voices.length);
@@ -487,6 +525,11 @@ async function play(level, first) {
     const utterances = await heardSince(instructionFrom);
     const lastInstruction = utterances.filter((line) => line.path?.endsWith("/" + clip)).at(-1);
     await button(/Voy al mercado/).tap();
+    if (first && round === 0 && !repeatMove) {
+      await expect(button(/Recordar encargo/)).toBeVisible();
+      await expect(button(/Voy al mercado/)).toBeInViewport({ ratio: 1 });
+      await button(/Voy al mercado/).tap();
+    }
     await expect(comic(street, "vendor", "welcoming")).toHaveText("您好，您要什么？", { timeout: 15000 });
     await expect(comic(street, "vendor", "welcoming")).toBeVisible({ timeout: 15000 });
     const greetingFile = "fmv-chen-greeting-v2.mp3";
@@ -535,6 +578,10 @@ async function play(level, first) {
     await expect(page.locator('.dc-life [data-lit="true"]')).toHaveCount(lives);
     await expect(page.locator(".dc-session .dc-small")).toContainText(round + "/6");
     await button(/Caminar al mural/).tap();
+    if (first && round === 0 && !repeatMove) {
+      await expect(button(/Elegir pigmento/)).toBeHidden();
+      await expect(button(/Caminar al mural/)).toBeInViewport({ ratio: 1 });
+    }
     const paintButton = button(/Acercarse a pintar/);
     await expect(paintButton).toBeVisible({ timeout: 15000 });
     await expect(page.locator(".dc-adventure")).not.toContainText(colorHint);

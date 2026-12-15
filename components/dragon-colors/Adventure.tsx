@@ -224,8 +224,10 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
   }
   function act() {
     if (panel || over || helpOpen || !ready) return;
-    if (zone === 'market' && !eye) { setShopReminder(false); setPanel('market'); }
-    if (zone === 'mural') setPanel('paint');
+    if (!zone || (zone === 'market' && eye)) return;
+    world.current?.stopWalking();
+    if (zone === 'market') { setShopReminder(false); setPanel('market'); }
+    else setPanel('paint');
   }
   const interact = useEffectEvent(act);
   useEffect(() => {
@@ -285,8 +287,8 @@ export function Adventure({ initial, onReplay, onMenu, helpOpen, onHelp, onGuide
         <div className="dc-action">
           <span className="dc-small">{direction}{carried && <i className="dc-carried" style={{background: carried.hex}} aria-label="Cuenco que llevas"/>}</span>
           <strong>{objective}</strong>
+          {zone !== destination && <button className="dc-primary" disabled={!ready} onClick={() => world.current?.walkTo(destination)}>{destination === 'market' ? 'Voy al mercado' : 'Caminar al mural'} <MingIcon name="arrow" width={16}/></button>}
           {!zone && !carried && !eye && <button className="dc-alternate" onClick={() => playLine(teacherSpeech)}><MingIcon name="sound" width={15} height={15}/> Recordar encargo</button>}
-          {zone && zone !== destination && <button className="dc-primary" disabled={!ready} onClick={() => world.current?.walkTo(destination)}>{destination === 'market' ? 'Voy al mercado' : 'Caminar al mural'} <MingIcon name="arrow" width={16}/></button>}
           {zone && (zone !== 'market' || !eye) && <button className={zone === destination ? 'dc-primary' : 'dc-alternate'} disabled={!ready} onClick={act}>{zone === 'market' ? 'Elegir pigmento' : (carried || eye ? 'Acercarse a pintar' : 'Ver el mural')} <span aria-hidden="true">↗</span></button>}
         </div>
       </div>}

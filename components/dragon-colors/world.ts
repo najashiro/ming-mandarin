@@ -10,6 +10,7 @@ import type { PetSound } from "./sound";
 import { awakeningSequence, FINALE, type FinaleMoment, type FinaleSound } from "./finale";
 import { createVillageCat } from "./world-cat";
 import { createVillageDog } from "./world-dog";
+import { clearVillageSegment, villageBounds as bounds, villageRoute } from "./village-route";
 import {
   catLocation,
   dogLocation,
@@ -32,7 +33,6 @@ type VillageEvents = {
   playFinale: (cue: FinaleSound) => Promise<boolean>;
   onFinaleMoment: (moment: FinaleMoment) => void;
 };
-const bounds = { left: -14, right: 14, front: 5.25, back: -9.1 };
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function interaction(x: number, z: number): Zone {
   if (Math.abs(x - muralX) < 3.85 && z > -0.65 && z < 3.25) return "mural";
@@ -176,10 +176,12 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
     const neighbor = exploring && !zone ? neighbors.nearest(x, z) : null;
     greetOnApproach(nearbyPet ?? neighbor, age);
   }
+  function clearPath(from: { x: number; z: number }, to: { x: number; z: number }) {
+    return clearVillageSegment(from, to, obstacles, neighbors.positions);
+  }
   function clearGround(x: number, z: number) {
-    return !neighbors.blocks(x, z) && !obstacles.some(
-      obstacle => Math.abs(x - obstacle.x) < obstacle.w / 2 + 0.23 && Math.abs(z - obstacle.z) < obstacle.d / 2 + 0.23,
-    );
+    const point = { x, z };
+    return clearPath(point, point);
   }
   const cat = createVillageCat(models);
   cat.group.position.copy(catLocation);
@@ -224,11 +226,9 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
       return null;
     return { x: 0.5 + 0.5 * projection.x, y: 0.5 - 0.5 * projection.y };
   }
-  const desired = new THREE.Vector2(),
-    destination = new THREE.Vector2(),
-    cameraTarget = new THREE.Vector3();
-  let navigating = false,
-    zone: Zone = interaction(spawn.x, spawn.z),
+  const desired = new THREE.Vector2(), cameraTarget = new THREE.Vector3();
+  let route: { x: number; z: number }[] = [];
+  let zone: Zone = interaction(spawn.x, spawn.z),
     last = 0,
     age = 0,
     steps = 0,
@@ -297,10 +297,26 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
   const facade = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0.72),
     facadeHit = new THREE.Vector3();
   const press = new THREE.Vector2();
+  let streetPointer: number | null = null;
+  function walkTo(x: number, z: number) {
+    desired.set(0, 0);
+    route = villageRoute(artist.figure.position, { x, z }, clearPath);
+  }
+  function stopWalking() {
+    desired.set(0, 0);
+    route = [];
+  }
   function pointerDown(e: PointerEvent) {
-    if (!paused && !finale && e.button === 0 && e.isPrimary) press.set(e.clientX, e.clientY);
+    if (!e.isPrimary || e.button !== 0) return;
+    streetPointer = !paused && !finale && e.target === canvas ? e.pointerId : null;
+    if (streetPointer !== null) press.set(e.clientX, e.clientY);
+  }
+  function cancelStreetTap(e: PointerEvent) {
+    if (e.pointerId === streetPointer) streetPointer = null;
   }
   function pointerUp(e: PointerEvent) {
+    if (e.pointerId !== streetPointer) return;
+    streetPointer = null;
     if (paused || finale || e.button !== 0 || !e.isPrimary || Math.hypot(press.x - e.clientX, press.y - e.clientY) > 14) return;
     const rect = canvas.getBoundingClientRect();
     cursor.set(
@@ -314,8 +330,7 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
         [marketX, 2.45],
       ]) {
         if (Math.abs(facadeHit.x - center) < width) {
-          destination.set(center, 1.55);
-          navigating = true;
+          walkTo(center, 1.55);
           return;
         }
       }
@@ -329,10 +344,11 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
       !clearGround(hit.x, hit.z)
     )
       return;
-    destination.set(hit.x, hit.z);
-    navigating = true;
+    walkTo(hit.x, hit.z);
   }
-  canvas.addEventListener("pointerdown", pointerDown);
+  // A release over the street can also belong to a drag that started on the joystick.
+  window.addEventListener("pointerdown", pointerDown, true);
+  canvas.addEventListener("pointercancel", cancelStreetTap);
   canvas.addEventListener("pointerup", pointerUp);
   function loop(now: number) {
     if (disposed) return;
@@ -347,30 +363,34 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
     const pos = artist.figure.position;
     const reducedMotion = motionPreference.matches;
     neighbors.update(age, false, pos.x, pos.z);
-    let dx = desired.x,
-      dz = desired.y;
-    if (navigating) {
-      dx = destination.x - pos.x;
-      dz = destination.y - pos.z;
-      if (Math.hypot(dx, dz) < 0.11) {
-        navigating = false;
-        dx = 0;
-        dz = 0;
-      }
-    }
+    if (route.length && Math.hypot(route[0].x - pos.x, route[0].z - pos.z) < 0.001) route.shift();
+    const waypoint = route[0];
+    const dx = waypoint ? waypoint.x - pos.x : desired.x;
+    const dz = waypoint ? waypoint.z - pos.z : desired.y;
     const len = Math.hypot(dx, dz);
     const fullStep = 4.2 * delta;
-    const move = navigating ? Math.min(len, fullStep) : fullStep * Math.min(1, len);
+    const move = waypoint ? Math.min(len, fullStep) : fullStep * Math.min(1, len);
     let walked = 0;
     if (len > 0.001) {
       const oldX = pos.x,
         oldZ = pos.z;
       const x = THREE.MathUtils.clamp(pos.x + (dx / len) * move, bounds.left, bounds.right);
       const z = THREE.MathUtils.clamp(pos.z + (dz / len) * move, bounds.back, bounds.front);
-      if (clearGround(x, pos.z)) pos.x = x;
-      if (clearGround(pos.x, z)) pos.z = z;
+      if (waypoint && !finale) {
+        if (clearPath(pos, { x, z })) {
+          pos.x = x;
+          pos.z = z;
+        } else {
+          // A walking resident may have entered the planned path.
+          const goal = route[route.length - 1];
+          walkTo(goal.x, goal.z);
+        }
+      } else {
+        if (clearGround(x, pos.z)) pos.x = x;
+        if (clearGround(pos.x, z)) pos.z = z;
+      }
       walked = Math.hypot(pos.x - oldX, pos.z - oldZ);
-      if (walked < 0.002 && delta > 0) navigating = false;
+      if (finale && walked < 0.002 && delta > 0) route = [];
       const turn = Math.atan2(dx, dz) - artist.figure.rotation.y;
       artist.figure.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, delta * 14);
     }
@@ -390,6 +410,7 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
       zone = nearby;
       events.onNear(zone);
     }
+    const navigating = route.length > 0;
     meetResidents(pos.x, pos.z, zone, !navigating && !finale, age);
     if (!finale) {
       cameraTarget.copy(pos);
@@ -422,19 +443,19 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
     setPaused(value: boolean) {
       if (paused === value) return;
       paused = value;
+      streetPointer = null;
       desired.set(0, 0);
       last = 0;
     },
     setMove(x: number, z: number) {
       if (paused || finale) return;
       desired.set(x, z);
-      navigating = false;
+      if (x || z) route = [];
     },
+    stopWalking,
     walkTo(zone: Exclude<Zone, null>) {
       if (paused || finale) return;
-      desired.set(0, 0);
-      destination.set(zone === "market" ? marketX : muralX, spawn.z);
-      navigating = true;
+      walkTo(zone === "market" ? marketX : muralX, spawn.z);
     },
     setMural(state: MuralState) {
       if (state.stage === "hatchling" && state.active >= 5) neighbors.watchFromTemple();
@@ -444,8 +465,7 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
         shotStartLook.copy(cameraTarget);
         finale = awakeningSequence(events.playFinale, events.onFinaleMoment);
         finaleTime = 0;
-        destination.set(muralX + (hatchlingFinale ? 1.95 : 2.6), hatchlingFinale ? 2.3 : 2.75);
-        navigating = true;
+        route = [{ x: muralX + (hatchlingFinale ? 1.95 : 2.6), z: hatchlingFinale ? 2.3 : 2.75 }];
         desired.set(0, 0);
       }
       if (!state.awakened) finale = null;
@@ -466,7 +486,8 @@ export function createVillage(host: HTMLDivElement, events: VillageEvents) {
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
-      canvas.removeEventListener("pointerdown", pointerDown);
+      window.removeEventListener("pointerdown", pointerDown, true);
+      canvas.removeEventListener("pointercancel", cancelStreetTap);
       canvas.removeEventListener("pointerup", pointerUp);
       scene.remove(mural.group);
       mural.dispose();

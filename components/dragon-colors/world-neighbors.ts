@@ -219,10 +219,7 @@ export function villageNeighbors(a: Art, scene: THREE.Scene) {
     current = closest;
     return current;
   }
-  function blocks(x: number, z: number) {
-    return people.some(([, figure]) =>
-      (x - figure.position.x) ** 2 + (z - figure.position.z) ** 2 < 0.49 ** 2);
-  }
+  const positions = people.map(([, figure]) => figure.position);
   function update(time: number, reduced: boolean, x: number, z: number) {
     if (reduced && lastReduced === true) return;
     lastReduced = reduced;
@@ -231,5 +228,5 @@ export function villageNeighbors(a: Art, scene: THREE.Scene) {
     carrier.update(time, reduced, x, z);
     courier.update(time, reduced, x, z);
   }
-  return { update, nearest, blocks, watchFromTemple: courier.watchFromTemple };
+  return { update, nearest, positions, watchFromTemple: courier.watchFromTemple };
 }

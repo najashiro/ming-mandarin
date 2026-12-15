@@ -18,19 +18,19 @@ export function Walk({ world, enabled }: { world: RefObject<Village | null>; ena
     const listeners = new AbortController();
     const options = { signal: listeners.signal };
     const pressed = new Set<string>();
-    let pointerId: number | null = null;
+    let pointer: PointerEvent | null = null;
     let centerX = 0, centerY = 0;
     let travel = (stick.offsetWidth - thumb.offsetWidth) / 2;
 
     function move(x: number, z: number) {
-      stick.dataset.active = String(pointerId !== null || pressed.size > 0);
+      stick.dataset.active = String(pointer !== null || pressed.size > 0);
       stick.style.setProperty('--stick-x', `${x * travel}px`);
       stick.style.setProperty('--stick-y', `${z * travel}px`);
       village.setMove(x, z);
     }
 
     function moveFromKeys() {
-      if (pointerId !== null) return;
+      if (pointer !== null) return;
       const active = new Set(Array.from(pressed, key => directions[key]));
       const x = Number(active.has('right')) - Number(active.has('left'));
       const z = Number(active.has('down')) - Number(active.has('up'));
@@ -51,7 +51,9 @@ export function Walk({ world, enabled }: { world: RefObject<Village | null>; ena
     }
 
     function drag(e: PointerEvent) {
-      if (e.pointerId !== pointerId) return;
+      if (e.pointerId !== pointer?.pointerId) return;
+      const outsideScreen = e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight;
+      if (outsideScreen || (e.buttons === 0 && e.pointerType !== 'touch')) { releasePointer(); return; }
       const x = e.clientX - centerX, z = e.clientY - centerY;
       const distance = Math.hypot(x, z);
       const fraction = Math.min(1, distance / travel);
@@ -60,43 +62,59 @@ export function Walk({ world, enabled }: { world: RefObject<Village | null>; ena
       move(x / distance * speed, z / distance * speed);
     }
     function grab(e: PointerEvent) {
-      if (pointerId !== null || !e.isPrimary || e.button !== 0) return;
+      if (!e.isPrimary || e.button !== 0 || (pointer && pointer.pointerType !== e.pointerType)) return;
+      // A fresh primary contact can take over if the browser missed the previous release.
+      if (pointer) releasePointer();
+      if (!(e.target instanceof Node) || !stick.contains(e.target)) return;
       e.preventDefault();
       const bounds = stick.getBoundingClientRect();
       centerX = bounds.left + bounds.width / 2;
       centerY = bounds.top + bounds.height / 2;
       travel = Math.max(1, (Math.min(bounds.width, bounds.height) - thumb.offsetWidth) / 2);
-      pointerId = e.pointerId;
-      stick.setPointerCapture(e.pointerId);
+      pointer = e;
+      try {
+        stick.setPointerCapture(e.pointerId);
+      } catch {
+        // Window listeners still track the drag when capture is unavailable.
+      }
       drag(e);
     }
     function releasePointer() {
-      const id = pointerId;
-      pointerId = null;
-      if (id !== null && stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+      if (!pointer) return;
+      const id = pointer.pointerId;
+      pointer = null;
+      moveFromKeys();
+      if (stick.hasPointerCapture?.(id)) stick.releasePointerCapture(id);
     }
     function release(e: PointerEvent) {
-      if (e.pointerId !== pointerId) return;
-      releasePointer();
-      moveFromKeys();
+      if (e.pointerId === pointer?.pointerId) releasePointer();
+    }
+    function finishTouch(e: TouchEvent) {
+      if (pointer?.pointerType !== 'touch') return;
+      // Safari may end a system gesture with touchcancel instead of pointerup.
+      const stillHeld = Array.from(e.touches).some(touch => touch.target instanceof Node && stick.contains(touch.target));
+      if (!stillHeld) releasePointer();
     }
     function stop() {
       pressed.clear();
-      releasePointer();
-      move(0, 0);
-    }
-    function cancel(e: PointerEvent) {
-      if (e.pointerId === pointerId) stop();
+      if (pointer) releasePointer();
+      else move(0, 0);
     }
 
-    stick.addEventListener('pointerdown', grab, options);
-    stick.addEventListener('pointermove', drag, options);
-    stick.addEventListener('pointerup', release, options);
-    stick.addEventListener('pointercancel', cancel, options);
-    stick.addEventListener('lostpointercapture', cancel, options);
+    const capture = { ...options, capture: true };
+    window.addEventListener('pointerdown', grab, capture);
+    window.addEventListener('pointermove', drag, capture);
+    window.addEventListener('pointerup', release, capture);
+    window.addEventListener('pointercancel', release, capture);
+    window.addEventListener('lostpointercapture', release, capture);
+    window.addEventListener('pointerout', e => { if (!e.relatedTarget) release(e); }, capture);
+    window.addEventListener('touchend', finishTouch, capture);
+    window.addEventListener('touchcancel', finishTouch, capture);
     window.addEventListener('keydown', keyDown, options);
     window.addEventListener('keyup', keyUp, options);
     window.addEventListener('blur', stop, options);
+    window.addEventListener('pagehide', stop, options);
+    window.addEventListener('orientationchange', stop, options);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, options);
     return () => { listeners.abort(); stop(); };
   }, [enabled, world]);
