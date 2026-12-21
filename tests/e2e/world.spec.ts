@@ -202,6 +202,9 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
   await tap(page, 'Mostrar español');
   const translation = page.locator('.mw-utterance [lang="es"]');
   await expect(translation).toBeInViewport({ ratio: 0.99 });
+  await resize({ width: 667, height: 275 });
+  await expect(page.locator('[data-reply="l7t12"]')).toBeInViewport({ ratio: 0.99 });
+  await expect(button(page, 'Responder por voz')).toBeInViewport({ ratio: 0.99 });
   await resize(portrait);
   await expect(translation).toBeInViewport({ ratio: 0.99 });
   await resize(landscape);

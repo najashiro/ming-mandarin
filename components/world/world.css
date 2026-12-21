@@ -891,7 +891,7 @@ body:has(.mw) {
   }
   .mw-dialogue:not(.mw-call) .mw-utterance {
     align-self: flex-end;
-    max-width: 64%;
+    max-width: clamp(64%, 444px, 69%);
     margin-right: 1%;
     border-radius: 19px;
     padding-left: 15px;
@@ -900,5 +900,21 @@ body:has(.mw) {
   .mw-stats span {
     font-size: 15px;
     padding: 6px 11px;
+  }
+  @media (max-width: 825px) {
+    .mw-dialogue:not(.mw-call) .mw-utterance {
+      padding: 4px 4px 4px 12px;
+    }
+    .mw-words {
+      font-size: 17px;
+      line-height: 1.2;
+      padding: 2px 0;
+    }
+    .mw-choice button:first-child {
+      line-height: 1.23;
+    }
+    .mw-conversation .mw-help-text {
+      line-height: 1.25;
+    }
   }
 }
