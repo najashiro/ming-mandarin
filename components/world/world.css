@@ -868,16 +868,6 @@ body:has(.mw) {
   }
 }
 
-.mw-safari-tip {
-  display: none;
-}
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: browser) {
-    .mw-safari-tip {
-      display: block;
-    }
-  }
-}
 /* On an iPhone with the tabs visible, use the spare width instead of
    putting the incoming call and the reading aids over the characters. */
 @media (max-height: 350px) and (min-aspect-ratio: 2/1) {
@@ -916,5 +906,82 @@ body:has(.mw) {
     .mw-conversation .mw-help-text {
       line-height: 1.25;
     }
+  }
+}
+
+.mw-screen-tip {
+  position: absolute;
+  z-index: 2;
+  top: var(--t);
+  left: calc(var(--l) + 192px);
+  right: calc(var(--right) + 172px);
+  width: fit-content;
+  max-width: calc(100% - var(--l) - var(--right) - 364px);
+  margin-inline: auto;
+  padding: 3px 2px 3px 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #11372ef7;
+  box-shadow: 0 3px 12px #0e2f2945;
+  font: 500 13px/1.3 system-ui;
+}
+.mw-screen-tip strong,
+.mw-screen-help strong {
+  display: block;
+  color: var(--gold);
+}
+.mw .mw-menu-glyph svg {
+  vertical-align: -0.28em;
+  height: 1.3em;
+  width: 1.3em;
+  margin-inline: 1px;
+}
+.mw button.mw-screen-dismiss {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.mw button.mw-screen-dismiss svg {
+  width: 20px;
+  height: 20px;
+}
+.mw button.mw-screen-action {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--gold);
+}
+.mw-screen-help {
+  font-size: 15px;
+  margin-block: 12px;
+}
+@media (max-width: 819px) {
+  .mw:has(.mw-screen-tip) .mw-stats span {
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .mw:has(.mw-screen-tip) .mw-tools,
+  .mw:has(.mw-screen-tip) .mw-stats {
+    gap: 6px;
+  }
+  .mw-screen-tip {
+    left: calc(var(--l) + 164px);
+    right: calc(var(--right) + 155px);
+    max-width: calc(100% - var(--l) - var(--right) - 319px);
+  }
+}
+@media (max-width: 660px) {
+  /* Keep all touch targets accessible on the smallest phones. */
+  .mw:has(.mw-screen-tip) .mw-stats {
+    visibility: hidden;
+  }
+  .mw-screen-tip {
+    left: var(--l);
+    max-width: calc(100% - var(--l) - var(--right) - 160px);
+    margin-inline: 0;
   }
 }

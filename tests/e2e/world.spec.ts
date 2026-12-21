@@ -227,3 +227,123 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
   await tap(page, 'Cerrar');
   await expect(phone).toContainText('1/3');
 });
+
+test.describe('aviso de pantalla completa al girar', () => {
+  const portrait = { width: 393, height: 710 };
+  const landscape = { width: 852, height: 294 };
+
+  async function openMobile(page: Page, device: 'safari' | 'android' | 'standalone' | 'crios' | 'denied') {
+    await page.setViewportSize(portrait);
+    await page.addInitScript((device) => {
+      const android = device === 'android' || device === 'denied';
+      Object.defineProperties(navigator, {
+        userAgent: {
+          value:
+            device === 'crios'
+              ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/131.0.0.0 Mobile/15E148 Safari/604.1'
+              : android
+                ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'
+                : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+        },
+        standalone: { value: device === 'standalone' },
+      });
+      Object.defineProperties(screen, {
+        width: { get: () => (innerWidth > innerHeight ? 852 : 393) },
+        height: { get: () => (innerWidth > innerHeight ? 393 : 852) },
+      });
+      let fullscreen: Element | null = null;
+      Object.defineProperties(document, {
+        fullscreenEnabled: { value: android },
+        webkitFullscreenEnabled: { value: false },
+        fullscreenElement: { get: () => fullscreen },
+      });
+      Object.defineProperties(Element.prototype, {
+        webkitRequestFullscreen: { value: undefined },
+        requestFullscreen: {
+          value: android
+            ? async function (this: Element) {
+                if (this !== document.documentElement || navigator.userActivation?.isActive === false) {
+                  throw new Error('La pantalla completa requiere un gesto sobre el documento');
+                }
+                if (device === 'denied') throw new TypeError('Fullscreen denied');
+                fullscreen = document.documentElement;
+                document.dispatchEvent(new Event('fullscreenchange'));
+              }
+            : undefined,
+        },
+      });
+    }, device);
+    await page.goto(world, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.mw-stick')).toBeVisible({ timeout: 25_000 });
+    const tip = page.locator('.mw-screen-tip');
+    await expect(tip).toBeHidden();
+    await page.setViewportSize(landscape);
+    return tip;
+  }
+
+  test('Safari explica cómo ocultar la barra y retira el aviso al recuperar la altura', async ({ page }) => {
+    const tip = await openMobile(page, 'safari');
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('Ocultar barra de herramientas');
+    await expect(button(page, 'Activar pantalla completa')).toHaveCount(0);
+    await page.setViewportSize({ width: 852, height: 393 });
+    await expect(tip).toBeHidden();
+    await page.setViewportSize(portrait);
+    await expect(tip).toBeHidden();
+  });
+
+  test('el aviso se puede cerrar y no cubre la ayuda ni la llamada', async ({ page }) => {
+    const tip = await openMobile(page, 'safari');
+    for (const action of ['Ayuda en español', 'Contestar a Song Hua']) {
+      await expect(tip).toBeVisible();
+      await tap(page, action);
+      await expect(tip).toBeHidden();
+      await page.setViewportSize(portrait);
+      await tap(page, 'Cerrar');
+      await expect(page.locator('.mw-stick')).toBeVisible();
+      await page.setViewportSize(landscape);
+    }
+    await tap(page, 'Cerrar aviso de pantalla completa');
+    await expect(tip).toBeHidden();
+    await expect(button(page, 'Contestar a Song Hua')).toBeVisible();
+    await page.setViewportSize(portrait);
+    await page.setViewportSize(landscape);
+    await page.waitForTimeout(650);
+    await expect(tip).toBeHidden();
+    await tap(page, 'Ayuda en español');
+    await expect(page.locator('.mw-screen-help')).toContainText('Ocultar barra de herramientas');
+  });
+
+  test('otro navegador de iPhone dirige a Safari sin ofrecer un botón incompatible', async ({ page }) => {
+    const tip = await openMobile(page, 'crios');
+    await expect(tip).toContainText('Ábrelo en Safari');
+    await expect(button(page, 'Activar pantalla completa')).toHaveCount(0);
+  });
+
+  test('si se deniega el cambio se puede cerrar el aviso y seguir jugando', async ({ page }) => {
+    const tip = await openMobile(page, 'denied');
+    await tap(page, 'Activar pantalla completa');
+    await expect(tip).toContainText('El navegador bloqueó');
+    await tap(page, 'Cerrar aviso de pantalla completa');
+    await tap(page, 'Contestar a Song Hua');
+    await expect(exact(page, '你现在在什么地方？')).toBeVisible();
+  });
+
+  test('Android solo solicita pantalla completa al tocar y escucha fullscreenchange', async ({ page }) => {
+    const tip = await openMobile(page, 'android');
+    await expect(tip).toBeVisible();
+    expect(await page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+    await tap(page, 'Activar pantalla completa');
+    await expect
+      .poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement))
+      .toBe(true);
+    await expect(tip).toBeHidden();
+  });
+
+  test('el juego ya abierto como app no muestra el aviso', async ({ page }) => {
+    const tip = await openMobile(page, 'standalone');
+    // Wait past the delayed appearance to avoid a trivially true negative assertion.
+    await page.waitForTimeout(650);
+    await expect(tip).toBeHidden();
+  });
+});

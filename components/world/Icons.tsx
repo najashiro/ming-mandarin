@@ -7,6 +7,8 @@ const paths = {
   clue: 'M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 20h4m-3 2h2',
   mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6',
   replay: 'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',
+  expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
+  pageMenu: 'M3 4h18v7H3zM3 15h18M3 19h12',
   close: 'M5 5l14 14M19 5 5 19',
   check: 'M4 12l5 5L20 6',
   hint: 'M12 2a10 10 0 1 0 .01 0M9 9c0-4 6-4 6 0 0 2-3 2-3 5m0 3v.35',

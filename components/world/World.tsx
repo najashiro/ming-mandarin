@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { Icon, Letter, Strawberry, type IconName } from './Icons';
+import { ScreenGuide } from './ScreenGuide';
 import type { GameScene, Site } from './scene';
 import { lines, type LineId } from './lines';
 import { listen, speechEngine, streetAudio } from './media';
@@ -374,6 +375,7 @@ export default function World() {
           )}
         </div>
       )}
+      <ScreenGuide street={ready && !lost && outside} />
       {ready && !lost && outside && (
         <>
           <div className="mw-stats">
@@ -534,10 +536,7 @@ export default function World() {
                   vuelve al inicio con el botón de abajo. En computadora, usa WASD o las flechas y arrastra para
                   girar.
                 </p>
-                <p className="mw-safari-tip">
-                  Para ver más calle en Safari, toca el menú a la izquierda de la dirección y elige «Ocultar barra
-                  de herramientas».
-                </p>
+                <ScreenGuide help />
                 <p>
                   Toca una frase para responder. El altavoz solo reproduce el audio. La bombilla muestra primero el
                   pinyin y después el español. Usar el micrófono es opcional.
