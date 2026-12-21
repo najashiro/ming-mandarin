@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { verticalFov } from './camera';
 import { buildStreet } from './street';
 import { createMarket, createWalker } from './market';
 import { home, move } from './path';
@@ -12,6 +13,7 @@ export function mountStreet(
   focus: (site: Site | null) => void,
   visit: (site: Site) => void,
   lost: () => void,
+  releaseStick: () => void,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power', alpha: false });
   const scene = new T.Scene();
@@ -60,16 +62,31 @@ export function mountStreet(
   const vendorEye = new T.Vector3(0, 1.53, 2.5).applyMatrix4(seller.group.matrixWorld);
   const guestEye = new T.Vector3(-10.13, 1.53, -6.5);
   const ahead = new T.Vector3();
+  let lastWidth = 0,
+    lastHeight = 0;
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
+    if (lastWidth && (w !== lastWidth || h !== lastHeight)) {
+      // Never carry a pointer displacement across two coordinate systems.
+      clearInput();
+      releaseStick();
+      sampleStart = 0;
+      samples = 0;
+    }
+    lastWidth = w;
+    lastHeight = h;
     const ratio = Math.min(dpr, Math.sqrt(1920000 / (w * h)));
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
       renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = camera.aspect < 1 ? 75 : mode === 'market' || mode === 'door' ? 48 : 62;
-    camera.updateProjectionMatrix();
+    const closeUp = mode === 'market' || mode === 'door';
+    camera.fov = verticalFov(camera.aspect, closeUp);
+    // Compose to the left of the response bubble on a short display. This shifts
+    // the image plane without turning the character or stretching their face.
+    if (closeUp && h <= 350 && w >= 2 * h) camera.setViewOffset(w, h, 0.255 * w, 0, w, h);
+    else camera.clearViewOffset();
     last = 0;
   }
   const observer = new ResizeObserver(resize);
@@ -83,6 +100,13 @@ export function mountStreet(
     drag = null;
   }
   window.addEventListener('blur', clearInput, options);
+  window.visualViewport?.addEventListener(
+    'resize',
+    () => {
+      if (lastWidth !== canvas.clientWidth || lastHeight !== canvas.clientHeight) resize();
+    },
+    options,
+  );
   window.addEventListener(
     'keydown',
     (e) => {
@@ -178,7 +202,10 @@ export function mountStreet(
       }
       if (!next && x < -4.1 && Math.abs(z + 6.5) < 1.95) show('door', -12.94, 1.38, -7.36);
       if (!next && x >= -4.1 && z < -0.7 && z > -13) show('lane', -4.5, 1.85, -6.5);
-      if (!next && x > -3.6 && x < 2.4 && Math.hypot(x - 3, z - 2) < 9.4) show('market', 2.1, 2.25, 1.35);
+      if (!next && x > -3.6 && x < 2.4 && Math.hypot(x - 3, z - 2) < 9.4) {
+        // The canopy can leave the frame while the counter is still in reach.
+        if (!show('market', 2.1, 2.25, 1.35)) show('market', 1.94, 1.62, 1.23);
+      }
     }
     if (next !== near) {
       near = next;
@@ -206,7 +233,9 @@ export function mountStreet(
       gait += dt * speed * 10;
       bob = T.MathUtils.damp(bob, reduced ? 0 : Math.min(1, speed) * 0.025, 10, dt);
       camera.position.set(player.x, 1.54 + Math.sin(gait) * bob, player.z);
-      camera.rotation.set(pitch, angle, 0, 'YXZ');
+      // Leave room for the HUD above the restaurant sign when the tab bar is open.
+      const headroom = T.MathUtils.clamp((camera.aspect - 2.15) * 0.125, 0, 0.1);
+      camera.rotation.set(pitch + headroom, angle, 0, 'YXZ');
     } else if (mode !== 'pause') {
       const sale = mode === 'market';
       camera.position.copy(sale ? vendorEye : guestEye);

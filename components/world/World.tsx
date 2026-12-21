@@ -67,6 +67,7 @@ export default function World() {
   const engine = useRef<GameScene | null>(null),
     audio = useRef<ReturnType<typeof streetAudio> | null>(null);
   const stickId = useRef<number | null>(null);
+  const stickElement = useRef<HTMLDivElement>(null);
   const cancelVoice = useRef<(() => void) | null>(null),
     permissionShown = useRef(false);
   const [ready, setReady] = useState(false),
@@ -258,6 +259,14 @@ export default function World() {
           setSite,
           (s) => onVisit(s),
           () => setLost(true),
+          () => {
+            const id = stickId.current;
+            const pad = stickElement.current;
+            if (id === null || !pad) return;
+            stickId.current = null;
+            if (pad.hasPointerCapture(id)) pad.releasePointerCapture(id);
+            pad.removeAttribute('style');
+          },
         );
         setReady(true);
       })
@@ -392,6 +401,7 @@ export default function World() {
             />
           </div>
           <div
+            ref={stickElement}
             className="mw-stick"
             role="group"
             aria-label="Palanca para caminar"
@@ -520,9 +530,13 @@ export default function World() {
                   </div>
                 ))}
                 <p>
-                  Gira el teléfono en horizontal. Mueve la palanca para caminar y desliza para mirar. Toca los
-                  símbolos de la calle. Si te pierdes, vuelve al inicio con el botón de abajo. En computadora, usa
-                  WASD o las flechas y arrastra para girar.
+                  Mueve la palanca para caminar y desliza para mirar. Toca los símbolos de la calle. Si te pierdes,
+                  vuelve al inicio con el botón de abajo. En computadora, usa WASD o las flechas y arrastra para
+                  girar.
+                </p>
+                <p className="mw-safari-tip">
+                  Para ver más calle en Safari, toca el menú a la izquierda de la dirección y elige «Ocultar barra
+                  de herramientas».
                 </p>
                 <p>
                   Toca una frase para responder. El altavoz solo reproduce el audio. La bombilla muestra primero el

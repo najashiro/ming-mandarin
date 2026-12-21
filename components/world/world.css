@@ -867,3 +867,38 @@ body:has(.mw) {
     transition: none !important;
   }
 }
+
+.mw-safari-tip {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) {
+    .mw-safari-tip {
+      display: block;
+    }
+  }
+}
+/* On an iPhone with the tabs visible, use the spare width instead of
+   putting the incoming call and the reading aids over the characters. */
+@media (max-height: 350px) and (min-aspect-ratio: 2/1) {
+  .mw-bottom {
+    left: auto;
+    right: var(--right);
+    transform: none;
+  }
+  .mw-stick {
+    width: clamp(84px, 30dvh, 104px);
+  }
+  .mw-dialogue:not(.mw-call) .mw-utterance {
+    align-self: flex-end;
+    max-width: 64%;
+    margin-right: 1%;
+    border-radius: 19px;
+    padding-left: 15px;
+  }
+  .mw-dialogue .mw-person,
+  .mw-stats span {
+    font-size: 15px;
+    padding: 6px 11px;
+  }
+}

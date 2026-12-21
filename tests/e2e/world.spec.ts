@@ -169,3 +169,58 @@ test('el dictado exige una frase completa, respeta la elección del jugador y pe
   await tap(page, 'Cerrar');
   expect(api).toEqual([]);
 });
+
+test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mochila', async ({ page }) => {
+  test.setTimeout(60_000);
+  const portrait = { width: 393, height: 710 };
+  const landscape = { width: 852, height: 294 };
+  const resize = async (viewport: typeof portrait) => {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(() => page.locator('.mw canvas').evaluate((el: HTMLCanvasElement) => el.width / el.height))
+      .toBeCloseTo(viewport.width / viewport.height, 1);
+  };
+  await page.setViewportSize(portrait);
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  const stick = page.locator('.mw-stick');
+  await expect(stick).toBeVisible({ timeout: 25_000 });
+  const bounds = await stick.boundingBox();
+  if (!bounds) throw new Error('Falta la palanca');
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height * 0.4);
+  await page.mouse.down();
+  try {
+    await expect(stick).toHaveAttribute('style', /--y:/);
+    await resize(landscape);
+    await expect(stick).not.toHaveAttribute('style', /--y:/);
+  } finally {
+    await page.mouse.up();
+  }
+  await tap(page, 'Hablar con la vendedora');
+  await tap(page, '草莓怎么卖？');
+  await tap(page, '您的草莓真贵。');
+  await tap(page, 'Mostrar pinyin');
+  await tap(page, 'Mostrar español');
+  const translation = page.locator('.mw-utterance [lang="es"]');
+  await expect(translation).toBeInViewport({ ratio: 0.99 });
+  await resize(portrait);
+  await expect(translation).toBeInViewport({ ratio: 0.99 });
+  await resize(landscape);
+  await expect(translation).toBeInViewport({ ratio: 0.99 });
+  await page.locator('[data-reply="l7t12"]').tap();
+  await tap(page, '我要两斤草莓。');
+  await tap(page, '我给您钱。');
+  await resize(portrait);
+  await resize(landscape);
+  await expect(button(page, 'Hablar con la vendedora')).toBeInViewport();
+  const phone = button(page, 'Contestar a Song Hua');
+  await expect(phone).toContainText('1/3');
+  const call = await phone.boundingBox();
+  expect(call?.x).toBeGreaterThan(landscape.width / 2);
+  await resize({ width: 852, height: 393 });
+  await expect(exact(page, '¥0')).toBeVisible();
+  await tap(page, 'Mochila');
+  await resize(landscape);
+  await expect(button(page, 'Fresas')).toHaveAttribute('aria-pressed', 'true');
+  await tap(page, 'Cerrar');
+  await expect(phone).toContainText('1/3');
+});
