@@ -7,13 +7,16 @@ import { ANALYTICS_HEARTBEAT_MS, ANALYTICS_IDLE_TIMEOUT_MS, effectiveElapsedSeco
 
 export function AnalyticsTracker() {
   const pathname = usePathname();
+  const standalone = pathname.startsWith('/world/');
 
   useEffect(() => {
+    if (standalone) return;
     setCurrentAnalyticsRoute(pathname);
     trackAnalyticsEvent('page_view');
-  }, [pathname]);
+  }, [pathname, standalone]);
 
   useEffect(() => {
+    if (standalone) return;
     let lastInteractionAt = Date.now();
     let lastTickAt = lastInteractionAt;
     let lastSessionTouchAt = lastInteractionAt;
@@ -66,7 +69,7 @@ export function AnalyticsTracker() {
       document.removeEventListener('visibilitychange', visibilityChanged);
       window.removeEventListener('pagehide', pageHidden);
     };
-  }, []);
+  }, [standalone]);
 
   return null;
 }

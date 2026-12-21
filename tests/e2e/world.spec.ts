@@ -1,0 +1,171 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const world = '/world/beijing-08a4a065c30cdbac0a74191994917d98';
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const tap = (page: Page, name: string) => button(page, name).tap();
+const exact = (page: Page, text: string) => page.getByText(text, { exact: true });
+
+if (process.env.WORLD_BASE_URL) test.use({ baseURL: process.env.WORLD_BASE_URL });
+test.use({
+  viewport: { width: 844, height: 390 },
+  hasTouch: true,
+  isMobile: true,
+  deviceScaleFactor: 1,
+});
+
+test('la prueba solo abre con su enlace y no figura en inicio ni en Juegos', async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const response = await request.get(world);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['x-robots-tag']).toMatch(/noindex, nofollow/);
+  expect(response.headers()['referrer-policy']).toBe('no-referrer');
+  expect((await request.get('/world/beijing')).status()).toBe(404);
+  await page.goto('/');
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.locator('a[href*="/world/"]')).toHaveCount(0);
+  await page.goto('/study/l1-l2-l3-l4-l5-l6-l7/games');
+  await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
+  await expect(page.locator('.game-grid [data-game="mercado-frutas"]')).toBeVisible();
+  await expect(page.locator('a[href*="/world/"]')).toHaveCount(0);
+  await expect(page.getByText(/Míng World/i)).toHaveCount(0);
+});
+
+test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fresas en el 35', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const phone = button(page, 'Contestar a Song Hua');
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await expect(phone).toBeVisible({ timeout: 25_000 });
+  await expect(phone).toContainText('0/3');
+  await expect(exact(page, '¥30')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await tap(page, 'Mochila');
+  await expect(page.locator('.mw-pin')).toBeHidden();
+  await expect(button(page, 'Invitación')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Fresas')).toHaveCount(0);
+  await tap(page, 'Cerrar');
+
+  await test.step('la voz se reproduce sin enviar la opción y las ayudas se ocultan en el turno siguiente', async () => {
+    await phone.tap();
+    await expect(exact(page, '你现在在什么地方？')).toBeVisible();
+    await expect(exact(page, 'Nǐ xiànzài zài shénme dìfang?')).toHaveCount(0);
+    const audio = page.waitForResponse(
+      (r) => r.ok() && r.url().endsWith('/audio/mandarin/example-2cfc2f549173fb21.mp3'),
+    );
+    await tap(page, 'Escuchar 我在超市前边。');
+    await audio;
+    await expect(exact(page, '你现在在什么地方？')).toBeVisible();
+    await tap(page, 'Mostrar pinyin');
+    await expect(exact(page, 'Nǐ xiànzài zài shénme dìfang?')).toBeVisible();
+    await expect(exact(page, '¿Dónde estás ahora?')).toHaveCount(0);
+    await tap(page, 'Mostrar español');
+    await expect(exact(page, '¿Dónde estás ahora?')).toBeVisible();
+    await page.getByRole('button', { name: /^我在超市前边/ }).tap();
+    await expect(button(page, 'Mostrar pinyin')).toBeVisible();
+    await expect(exact(page, '¿Hay un restaurante enfrente?')).toHaveCount(0);
+    await tap(page, '有。有一个很大的饭馆。');
+    await tap(page, '等一下，你说什么？');
+    await tap(page, '什么叫“胡同”？');
+    await expect(exact(page, '就是小街道。')).toBeVisible();
+    await tap(page, '对，这儿有一条胡同。');
+    await expect(exact(page, '我家就在这条胡同里，是35号。')).toBeVisible();
+    await tap(page, '谢谢！');
+  });
+
+  await test.step('el vendedor acepta la oferta y el cobro ocurre al pagar', async () => {
+    await tap(page, 'Hablar con la vendedora');
+    await tap(page, '草莓怎么卖？');
+    await tap(page, '您的草莓真贵。');
+    await tap(page, '便宜点儿吧，十四块一斤，好吗？');
+    await expect(exact(page, '三十块两斤。')).toBeVisible();
+    await tap(page, '我要两斤草莓。');
+    await expect(exact(page, '两斤草莓 · ¥30')).toBeVisible();
+    await tap(page, '我给您钱。');
+    await expect(exact(page, '¥0')).toBeVisible();
+    await tap(page, 'Mochila');
+    await expect(button(page, 'Fresas')).toHaveAttribute('aria-pressed', 'true');
+    await tap(page, 'Mostrar pinyin');
+    await expect(exact(page, 'cǎoméi')).toBeVisible();
+    await tap(page, 'Cerrar');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(button(page, 'Consultar misión')).toContainText('2/3', { timeout: 20_000 });
+    await tap(page, 'Hablar con la vendedora');
+    await expect(button(page, 'Fresas')).toBeVisible();
+    await tap(page, 'Cerrar');
+    await expect(exact(page, '¥0')).toBeVisible();
+  });
+
+  await test.step('camina hasta ver el callejón y entrega el regalo en el número 35', async () => {
+    const lane = button(page, 'Entrar al callejón');
+    const stick = await page.locator('.mw-stick').boundingBox();
+    if (!stick) throw new Error('Falta la palanca');
+    await page.mouse.move(stick.x + stick.width / 2, stick.y + 8);
+    await page.mouse.down();
+    try {
+      await expect(lane).toBeVisible({ timeout: 20_000 });
+    } finally {
+      await page.mouse.up();
+    }
+    await lane.tap();
+    await tap(page, 'Visitar el número 35');
+    await tap(page, '生日快乐！这是你的生日礼物。');
+    await tap(page, '干杯！祝林强生日快乐！');
+    await expect(exact(page, '3 / 3')).toBeVisible();
+    await tap(page, 'Mostrar pinyin');
+    await expect(page.getByText(/Completaste 2 de 3 escenas sin pistas de lectura/)).toBeVisible();
+    await tap(page, 'Cerrar');
+    await tap(page, 'Mochila');
+    await expect(button(page, 'Fresas')).toHaveCount(0);
+    await tap(page, 'Cerrar');
+  });
+
+  await test.step('cancelar conserva la partida y reiniciar devuelve el saldo inicial', async () => {
+    await tap(page, 'Ver resultado');
+    await tap(page, '重新开始');
+    await tap(page, 'Cancelar');
+    await expect(exact(page, '3 / 3')).toBeVisible();
+    await tap(page, '重新开始');
+    await tap(page, 'Reiniciar');
+    await expect(phone).toContainText('0/3');
+    await expect(exact(page, '¥30')).toBeVisible();
+    await expect(button(page, 'Hablar con la vendedora')).toBeVisible();
+  });
+  expect(errors).toEqual([]);
+});
+
+test('el dictado exige una frase completa, respeta la elección del jugador y permite seguir por toque', async ({
+  page,
+}) => {
+  // Fake recognition results only. No microphone is used and no voice leaves the test.
+  await page.addInitScript(() => {
+    const utterances = ['草莓', '我不知道。'];
+    class Dictation {
+      lang = '';
+      onresult?: (e: unknown) => void;
+      start() {
+        if (this.lang !== 'zh-CN') throw Error('locale');
+        setTimeout(() => this.onresult?.({ results: [[{ transcript: utterances.shift() }]] }), 120);
+      }
+      abort() {}
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { value: Dictation });
+  });
+  const api: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/api/')) api.push(req.url());
+  });
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await tap(page, 'Contestar a Song Hua');
+  await tap(page, 'Responder por voz');
+  await expect(page.getByText(/Tu navegador puede enviar/)).toBeVisible();
+  await tap(page, 'Usar micrófono');
+  await expect(page.getByText(/No reconocí/)).toBeVisible();
+  await expect(exact(page, '你现在在什么地方？')).toBeVisible();
+  await tap(page, 'Responder por voz');
+  await expect(exact(page, '对面有没有一个饭馆？')).toBeVisible();
+  await tap(page, '有。有一个很大的饭馆。');
+  await expect(exact(page, '你先过马路。饭馆后边有一条胡同。')).toBeVisible();
+  await tap(page, 'Cerrar');
+  expect(api).toEqual([]);
+});
