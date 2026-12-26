@@ -14,7 +14,15 @@ Para contenido curricular, consulta solo los shards pertinentes. No inventes voc
 
 Los Hanzi Writer usan assets versionados en `public/hanzi-data/`. El audio de mandarín se reproduce desde MP3 estáticos en `public/audio/`; no regeneres TTS ni hagas llamadas de pago salvo pedido expreso. Prioriza móvil/iPhone, accesibilidad y controles táctiles. Conserva los IDs de currículo, Hanzi y progreso; cualquier cambio de ID requiere una migración diseñada.
 
-No publiques `.env*`, claves, tokens ni contraseñas. Nunca expongas secretos en `NEXT_PUBLIC_*`. No ejecutes migraciones, cambios de RLS ni despliegues en producción sin autorización. Trabaja cada cambio en su propia rama y ejecuta las validaciones pertinentes. Codex puede preparar, revisar y, con permisos suficientes de GitHub, fusionar un PR expresamente autorizado por el usuario; nunca debe fusionar a `main` por iniciativa propia.
+No publiques `.env*`, claves, tokens ni contraseñas. Nunca expongas secretos en `NEXT_PUBLIC_*`. Las migraciones y los cambios de RLS requieren autorización expresa del usuario. Trabaja cada cambio en su propia rama. Fusionar un PR a `main` requiere autorización expresa aparte.
+
+## Publicación de la web de Míng
+
+Por instrucción permanente del usuario, publica en producción cada cambio solicitado en la web en cuanto esté listo y haya superado las validaciones pertinentes. No vuelvas a pedir confirmación para publicar, salvo que el usuario indique lo contrario.
+
+1. Comprueba qué versión está activa en el proyecto `ming-mandarin` de Vercel. La rama `main` puede estar desactualizada. Conserva los cambios ya publicados.
+2. Sube la rama de trabajo a GitHub y despliega en producción el commit validado de esa rama. No hace falta fusionarlo a `main`.
+3. Comprueba que el dominio público sirve el commit previsto y prueba allí el flujo modificado. Informa del resultado con el enlace público. Si algo impide publicar o verificar el cambio, explica qué quedó pendiente.
 
 ## Revisión activa L1–L3 · 2026-11-04
 

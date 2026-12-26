@@ -1,10 +1,11 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { CharacterEntry, CurriculumScope, Exercise, ListeningEntry } from '@/data/types';
-import { arcadeGames as games, getArcadeGamePath, isArcadeGameAvailable, type ArcadeGame, type ArcadeGameId } from '@/data/arcade-games';
+import { arcadeGames as games, getArcadeGame, getArcadeGamePath, hasArcadeGamePage, isArcadeGameAvailable, type ArcadeGame, type ArcadeGameId } from '@/data/arcade-games';
 import { trackAnalyticsEvent } from '@/lib/analytics/client';
 import { RetoMixto } from './RetoMixto';
 import { MingIcon, type MingIconName } from './MingIcon';
@@ -28,34 +29,54 @@ function GameLoading() {
   return <p role="status">Cargando juego…</p>;
 }
 
-type Props = { exercises: Exercise[]; hanziCharacters: CharacterEntry[]; listeningEntries: ListeningEntry[]; scope: CurriculumScope; playerName:string; canCompete:boolean; initialGame?: ArcadeGameId };
-export function Arcade({ hanziCharacters, scope, playerName, canCompete, initialGame }: Props) {
+type Props = { exercises: Exercise[]; hanziCharacters: CharacterEntry[]; listeningEntries: ListeningEntry[]; scope: CurriculumScope; playerName:string; canCompete:boolean };
+export function Arcade({ hanziCharacters, scope, playerName, canCompete }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const launcherRef = useRef<HTMLButtonElement | null>(null);
-  const [selected, setSelected] = useState<ArcadeGameId | null>(initialGame ?? null);
-  const [session, setSession] = useState(0);
-  const game = selected === null ? null : games.find(item => item.id === selected);
+  const catalogReturn = useRef<{ id: ArcadeGameId; scrollY?: number } | null>(null);
+  const searchParams = useSearchParams();
+  const requestedGame = getArcadeGame(scope, searchParams.get('game') ?? undefined);
+  const game = requestedGame && !hasArcadeGamePage(requestedGame) ? requestedGame : null;
+
   useEffect(() => {
     rootRef.current?.setAttribute('data-hydrated', 'true');
-    if (selected === null) return;
+    if (!game) {
+      const previous = catalogReturn.current;
+      if (!previous) return;
+      catalogReturn.current = null;
+      if (typeof previous.scrollY === 'number') {
+        const launcher = rootRef.current?.querySelector<HTMLElement>(`[data-game="${previous.id}"] .game-play`);
+        launcher?.focus({ preventScroll: true });
+        window.scrollTo({ top: previous.scrollY, behavior: 'instant' });
+      } else {
+        rootRef.current?.querySelector<HTMLElement>('.ming-games-grid')?.focus();
+      }
+      return;
+    }
+    catalogReturn.current = { id: game.id, scrollY: window.history.state?.arcadeScrollY };
     const frame = window.requestAnimationFrame(() => {
       const arena = rootRef.current?.querySelector<HTMLElement>('#arena');
       arena?.focus({ preventScroll: true });
-      arena?.scrollIntoView({ behavior: 'auto', block: 'start' });
+      // A smooth scroll can keep moving the catalog after a quick Back.
+      arena?.scrollIntoView({ behavior: 'instant', block: 'start' });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [selected, session, scope]);
-  function play(item: ArcadeGame, launcher: HTMLButtonElement) {
-    launcherRef.current = launcher;
+  }, [game, scope]);
+
+  function play(item: ArcadeGame) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('game', item.id);
+    window.history.pushState({ arcadeScrollY: window.scrollY }, '', url);
     if (item.kind !== 'mixed' && item.kind !== 'time') trackAnalyticsEvent('game_started', { contentId: item.id + ':' + scope });
-    setSelected(item.id); setSession(value => value + 1);
   }
   function close() {
-    setSelected(null);
-    window.requestAnimationFrame(() => {
-      if (launcherRef.current?.isConnected) launcherRef.current.focus();
-      else rootRef.current?.querySelector<HTMLElement>('.ming-games-grid')?.focus();
-    });
+    if (typeof window.history.state?.arcadeScrollY === 'number') {
+      window.history.back();
+      return;
+    }
+    // A shared link has no preceding catalog entry to go back to.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('game');
+    window.history.replaceState(null, '', url);
   }
   return <div className="arcade-root" ref={rootRef}>
     <div className="arcade-catalog" hidden={Boolean(game)}>
@@ -68,9 +89,9 @@ export function Arcade({ hanziCharacters, scope, playerName, canCompete, initial
       </div>
       <h2>{item.name}</h2><p>{item.description}</p>
       {scope === 'l1-l2-l3-l4' && ['scene','conversation','story'].includes(item.kind) && <small className="game-coverage">Con contenido de las lecciones 1–3</small>}
-      {item.kind === 'lianxi' || item.kind === 'vocabulary' || item.kind === 'directions' || item.kind === 'grammar' || item.kind === 'fruit-market' || item.kind === 'dragon-colors' ? <Link prefetch={false} className="game-play" href={getArcadeGamePath(scope, item)}>Jugar <MingIcon name="arrow" width="18" height="18"/></Link> : <button className="game-play" type="button" onClick={event => play(item, event.currentTarget)}>Jugar <MingIcon name="arrow" width="18" height="18"/></button>}
+      {hasArcadeGamePage(item) ? <Link prefetch={false} className="game-play" href={getArcadeGamePath(scope, item)}>Jugar <MingIcon name="arrow" width="18" height="18"/></Link> : <button className="game-play" type="button" onClick={() => play(item)}>Jugar <MingIcon name="arrow" width="18" height="18"/></button>}
     </article>)}</section></div>
-    <section id="arena" className="arcade-arena shell" tabIndex={-1} hidden={!game} aria-label={game ? "Juego: " + game.name : undefined}>{game && game.kind !== 'mixed' && <div className="game-session-context"><span>{getStudyScopeLabel(scope)}</span><span>{game.skill}</span></div>}{!game ? null : game.kind === 'mixed' ? <RetoMixto key={scope} scope={scope} sessionSkill={game.skill} onClose={close}/> : <div className="new-game-shell" key={`${scope}-${selected}-${session}`}><header><div><h2>{game.name}</h2><p className="game-objective">{game.description}</p></div><button type="button" onClick={close}>Cerrar</button></header>
+    <section id="arena" className="arcade-arena shell" tabIndex={-1} hidden={!game} aria-label={game ? "Juego: " + game.name : undefined}>{game && game.kind !== 'mixed' && <div className="game-session-context"><span>{getStudyScopeLabel(scope)}</span><span>{game.skill}</span></div>}{!game ? null : game.kind === 'mixed' ? <RetoMixto key={scope} scope={scope} sessionSkill={game.skill} onClose={close}/> : <div className="new-game-shell" key={`${scope}-${game.id}`}><header><div><h2>{game.name}</h2><p className="game-objective">{game.description}</p></div><button type="button" onClick={close}>Cerrar</button></header>
       {game.kind === 'conversation' && <ConversationGame scope={scope} characters={hanziCharacters}/>}
       {game.kind === 'hanzi' && <HanziLabGame scope={scope} characters={hanziCharacters}/>}
       {game.kind === 'hide-and-seek' && <HideAndSeekGame/>}

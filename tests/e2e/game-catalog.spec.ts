@@ -55,6 +55,54 @@ test('abrir un juego aparta el catálogo, enfoca la actividad y devuelve el foco
   }
 });
 
+test('Atrás devuelve cada juego al mismo punto del catálogo y Adelante lo vuelve a abrir', async ({ page }) => {
+  const catalog = `/study/${fullScope}/games`;
+  await page.goto('/course');
+  await page.getByRole('link', { name: 'Juegos', exact: true }).click();
+  await expect(page).toHaveURL(catalog);
+  await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
+  for (const id of ['reto-mixto', 'hora', 'escondites', 'conversacion', 'hanzi-lab', 'cumpleanos']) {
+    const launcher = page.locator(`[data-game="${id}"]`).getByRole('button', { name: 'Jugar', exact: true });
+    const position = await launcher.evaluateHandle(button => {
+      button.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // El navegador aún puede ajustar la posición antes de hacer clic.
+      const click = { y: 0 };
+      button.addEventListener('click', () => { click.y = window.scrollY; }, { once: true });
+      return click;
+    });
+    await launcher.click();
+    await expect(page).toHaveURL(`${catalog}?game=${id}`);
+    await expect(page.locator('.arcade-catalog')).toBeHidden();
+    await expect(page.locator('#arena')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(catalog);
+    await expect(page.locator('.arcade-catalog')).toBeVisible();
+    await expect(launcher).toBeFocused();
+    await expect.poll(() => position.evaluate(({ y }) => Math.abs(window.scrollY - y))).toBeLessThanOrEqual(2);
+    await position.dispose();
+  }
+
+  await page.goForward();
+  await expect(page).toHaveURL(`${catalog}?game=cumpleanos`);
+  await expect(page.locator('.birthday-game')).toBeVisible();
+  await page.locator('#arena').getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(page).toHaveURL(catalog);
+  await expect(page.locator('.arcade-catalog')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/course');
+});
+
+test('Cerrar un enlace directo conserva la unidad y reemplaza el juego en el historial', async ({ page }) => {
+  await page.goto('/course');
+  await page.goto('/study/l1/games?game=hanzi-lab&unit=1.1');
+  await expect(page.locator('#arena')).toBeFocused();
+  await page.locator('#arena').getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(page).toHaveURL('/study/l1/games?unit=1.1');
+  await expect(page.getByRole('region', { name: 'Juegos disponibles' })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL('/course');
+});
+
 test('los dos juegos configurables conservan las opciones de estudio dentro del juego', async ({ page }) => {
   await page.goto(`/study/${fullScope}/games?game=reto-mixto`);
   const content = page.locator('.mixed-challenge').getByRole('group', { name: 'Contenido', exact: true });

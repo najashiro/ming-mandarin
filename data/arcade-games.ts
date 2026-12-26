@@ -29,12 +29,21 @@ export function getArcadeGame(scope: CurriculumScope, id: string | undefined) {
   return arcadeGames.find(game => game.id === id && isArcadeGameAvailable(game, scope));
 }
 
+const gamePages: Partial<Record<ArcadeGame['kind'], string>> = {
+  'fruit-market': 'fruit-market',
+  'dragon-colors': 'dragon-colors',
+  directions: 'directions',
+  grammar: 'grammar',
+  lianxi: 'lianxi',
+  vocabulary: 'vocabulary-mix',
+};
+
+export function hasArcadeGamePage(game: ArcadeGame) {
+  return Boolean(gamePages[game.kind]);
+}
+
 export function getArcadeGamePath(scope: CurriculumScope, game: ArcadeGame) {
   const base = `/study/${scope}/games`;
-  if (game.kind === 'fruit-market' || game.kind === 'dragon-colors') return `${base}/${game.kind}`;
-  if (game.kind === 'directions') return `${base}/directions`;
-  if (game.kind === 'grammar') return `${base}/grammar`;
-  if (game.kind === 'lianxi') return `${base}/lianxi`;
-  if (game.kind === 'vocabulary') return `${base}/vocabulary-mix`;
-  return `${base}?game=${game.id}`;
+  const page = gamePages[game.kind];
+  return page ? `${base}/${page}` : `${base}?game=${game.id}`;
 }

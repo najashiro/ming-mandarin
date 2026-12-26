@@ -1,4 +1,4 @@
-import { getArcadeGame, getArcadeGamePath } from '@/data/arcade-games';
+import { getArcadeGame, getArcadeGamePath, hasArcadeGamePage } from '@/data/arcade-games';
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/app/auth';
 import { Arcade } from '@/components/Arcade';
@@ -14,7 +14,7 @@ export default async function ScopeGamesPage({params,searchParams}:{params:Promi
   const [{scope:rawScope},query] = await Promise.all([params,searchParams]);
   if (!isCurriculumScope(rawScope)) notFound();
   const initialGame = getArcadeGame(rawScope, query.game);
-  if (initialGame?.kind === 'lianxi' || initialGame?.kind === 'directions' || initialGame?.kind === 'vocabulary' || initialGame?.kind === 'grammar' || initialGame?.kind === 'fruit-market' || initialGame?.kind === 'dragon-colors') redirect(getArcadeGamePath(rawScope, initialGame));
+  if (initialGame && hasArcadeGamePage(initialGame)) redirect(getArcadeGamePath(rawScope, initialGame));
   const data = getCurriculum(rawScope);
   const activeUnit = query.unit && isHanziUnitId(query.unit) && data.stages.some((unit) => unit.id === query.unit) ? query.unit : undefined;
   const unitCharacters = activeUnit ? data.characters.filter((item) => item.appearsIn.includes(activeUnit)) : data.characters;
@@ -23,6 +23,6 @@ export default async function ScopeGamesPage({params,searchParams}:{params:Promi
   const characters = recommendHanziCharacters(unitCharacters,progress,unitCharacters.length);
   return <SiteShell><main>
     <GamesHeader/>
-    <Arcade key={`${rawScope}:${initialGame?.id ?? 'catalog'}`} scope={rawScope} playerName={user?.displayName??'Estudiante'} canCompete={Boolean(user)} initialGame={initialGame?.id} exercises={data.exercises} hanziCharacters={characters} listeningEntries={getListeningEntriesForScope(rawScope)}/>
+    <Arcade key={rawScope} scope={rawScope} playerName={user?.displayName??'Estudiante'} canCompete={Boolean(user)} exercises={data.exercises} hanziCharacters={characters} listeningEntries={getListeningEntriesForScope(rawScope)}/>
   </main></SiteShell>;
 }
