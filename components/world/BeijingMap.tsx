@@ -1,5 +1,5 @@
-import { memo, useId, useSyncExternalStore } from 'react';
-import { mapHeight, mapWidth, projectPlayer, radarOffset, radarSpan, type Locator } from './location';
+import { memo, useId } from 'react';
+import { mapHeight, mapWidth, projectPlayer, type PlayerPosition } from './location';
 import { Icon } from './Icons';
 import { isJob, jobs, story, type Chapter } from './mission';
 import './beijing-map.css';
@@ -227,7 +227,7 @@ const MapArtwork = memo(function MapArtwork() {
 function CompassArrow({ heading }: { heading: number }) {
   return (
     <svg
-      className="mw-radar-arrow"
+      className="mw-map-arrow"
       viewBox="0 0 32 32"
       aria-hidden="true"
       style={{ transform: `rotate(${heading}deg)` }}
@@ -244,8 +244,7 @@ function CompassArrow({ heading }: { heading: number }) {
   );
 }
 
-function MapPlayer({ locator }: { locator: Locator }) {
-  const player = useSyncExternalStore(locator.subscribe, locator.read, locator.read);
+function MapPlayer({ player }: { player: PlayerPosition }) {
   const point = projectPlayer(player);
   return (
     <span
@@ -262,58 +261,14 @@ function MapPlayer({ locator }: { locator: Locator }) {
   );
 }
 
-export function MiniMap({ locator, onOpen }: { locator: Locator; onOpen: () => void }) {
-  const player = useSyncExternalStore(locator.subscribe, locator.read, locator.read);
-  const point = projectPlayer(player);
-  const left = radarOffset(point.x, mapWidth);
-  const top = radarOffset(point.y, mapHeight);
-  return (
-    <button
-      className="mw-minimap"
-      type="button"
-      aria-label="Ver mi ubicación"
-      aria-haspopup="dialog"
-      data-x={player.x}
-      data-z={player.z}
-      data-heading={player.heading}
-      onClick={onOpen}
-    >
-      <span className="mw-radar-clip" aria-hidden="true">
-        <span
-          className="mw-city-map mw-radar-ground"
-          style={{
-            width: `${(mapWidth / radarSpan) * 100}%`,
-            height: `${(mapHeight / radarSpan) * 100}%`,
-            transform: `translate(${(-left / mapWidth) * 100}%, ${(-top / mapHeight) * 100}%)`,
-          }}
-        >
-          <MapArtwork />
-        </span>
-        <span
-          className="mw-map-player"
-          style={{
-            left: `${((point.x - left) / radarSpan) * 100}%`,
-            top: `${((point.y - top) / radarSpan) * 100}%`,
-          }}
-        >
-          <CompassArrow heading={player.heading} />
-        </span>
-      </span>
-      <span className="mw-radar-north" aria-hidden="true">
-        北
-      </span>
-    </button>
-  );
-}
-
 export function BeijingMap({
-  locator,
+  player,
   help,
   selected,
   done,
   onSelect,
 }: {
-  locator: Locator;
+  player: PlayerPosition;
   help: boolean;
   selected: Chapter;
   done: readonly Chapter[];
@@ -323,7 +278,7 @@ export function BeijingMap({
   return (
     <div className="mw-city-map" role="group" aria-label="Mapa de Pekín">
       <MapArtwork />
-      <MapPlayer locator={locator} />
+      <MapPlayer player={player} />
       <span className="mw-map-key" aria-hidden="true">
         <CompassArrow heading={0} />
         {help ? 'Tú' : '我'}

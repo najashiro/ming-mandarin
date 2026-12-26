@@ -3,6 +3,7 @@ import { verticalFov } from './camera';
 import { buildStreet } from './street';
 import { createMarket, createWalker } from './market';
 import { home, move } from './path';
+import { playerPosition } from './location';
 
 import type { Chapter, Encounter } from './mission';
 import { arrivals, neighbours, residents, type Neighbour } from './places';
@@ -17,7 +18,6 @@ export function mountStreet(
   visit: (site: Site) => void,
   lost: () => void,
   releaseStick: () => void,
-  locate: (x: number, z: number, yaw: number) => void,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -79,8 +79,6 @@ export function mountStreet(
   const vendorEye = new T.Vector3(0, 1.53, 2.5).applyMatrix4(seller.group.matrixWorld);
 
   const ahead = new T.Vector3();
-  let radarRight = 0,
-    radarBottom = 0;
   let lastWidth = 0,
     lastHeight = 0;
   function resize() {
@@ -92,14 +90,6 @@ export function mountStreet(
       releaseStick();
       sampleStart = 0;
       samples = 0;
-    }
-    // Reserve the map corner for touch input. Measure on resize or a change
-    // of panel, never while projecting the conversation pin on each frame.
-    const radar = canvas.parentElement?.querySelector<HTMLElement>('.mw-minimap');
-    if (radar) {
-      const gap = 30; // The bubble has a 23px radius and an outer ring.
-      radarRight = ((radar.offsetLeft + radar.offsetWidth + gap) / w) * 100;
-      radarBottom = ((radar.offsetTop + radar.offsetHeight + gap) / h) * 100;
     }
     lastWidth = w;
     lastHeight = h;
@@ -215,8 +205,7 @@ export function mountStreet(
         return false;
       next = site;
       const top = T.MathUtils.clamp((1 - project.y) * 50, 24, 69);
-      const minLeft = top < radarBottom ? Math.max(11, radarRight) : 11;
-      const left = T.MathUtils.clamp((project.x + 1) * 50, minLeft, 89);
+      const left = T.MathUtils.clamp((project.x + 1) * 50, 11, 89);
       const horizontal = left.toFixed(2) + '%',
         vertical = top.toFixed(2) + '%';
       if (marker.style.left !== horizontal) marker.style.left = horizontal;
@@ -284,7 +273,6 @@ export function mountStreet(
       // Leave room for the HUD above the restaurant sign when the tab bar is open.
       const headroom = T.MathUtils.clamp((camera.aspect - 2.15) * 0.125, 0, 0.1);
       camera.rotation.set(pitch + headroom, angle, 0, 'YXZ');
-      locate(player.x, player.z, angle);
     } else {
       if (mode === 'market') {
         camera.position.copy(vendorEye);
@@ -351,6 +339,9 @@ export function mountStreet(
   visibility();
   return {
     stick,
+    position() {
+      return playerPosition(player, angle);
+    },
     speaking(value: boolean) {
       talking = value;
     },
@@ -370,7 +361,6 @@ export function mountStreet(
         pitch = -0.074;
       }
       mode = next;
-      locate(player.x, player.z, angle);
       sampleStart = 0;
       samples = 0;
       resize();
@@ -378,7 +368,6 @@ export function mountStreet(
     travel(id: Chapter) {
       destination = id;
       [player.x, player.z, angle, pitch] = arrivals[id];
-      locate(player.x, player.z, angle);
       clearInput();
     },
     afternoon(fraction: number) {
@@ -401,7 +390,6 @@ export function mountStreet(
       Object.assign(player, home);
       angle = 0;
       pitch = -0.074;
-      locate(player.x, player.z, angle);
       clearInput();
     },
     enterLane() {
@@ -409,7 +397,6 @@ export function mountStreet(
       player.z = -6.5;
       angle = Math.PI / 2;
       pitch = -0.07;
-      locate(player.x, player.z, angle);
       clearInput();
     },
     dispose() {

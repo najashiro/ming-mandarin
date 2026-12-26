@@ -5,8 +5,7 @@ import type { PointerEvent } from 'react';
 import { Icon, Letter, Strawberry, type IconName } from './Icons';
 import { FamilyPhoto } from './FamilyPhoto';
 import { Atlas, missions } from './Atlas';
-import { MiniMap } from './BeijingMap';
-import { createLocator } from './location';
+import type { PlayerPosition } from './location';
 import { ScreenGuide } from './ScreenGuide';
 import type { GameScene, Site } from './scene';
 import { lines, type LineId } from './lines';
@@ -36,7 +35,7 @@ import {
 } from './mission';
 
 type Message = { id: LineId; role: Voice; index: number };
-type Panel = 'street' | 'phone' | 'bag' | 'instructions' | 'dialogue' | 'complete' | 'restart';
+type Panel = 'street' | 'map' | 'bag' | 'instructions' | 'dialogue' | 'complete' | 'restart';
 const markerLabel: Record<Site, string> = {
   intro: 'Conocer a Ma Dawei',
   plaza: 'Hablar con Xiaoyun',
@@ -60,6 +59,7 @@ function Round({ name, label, onClick, active, extra = '' }: ButtonProps) {
       type="button"
       className={'mw-round ' + extra + (active ? ' is-active' : '')}
       aria-label={label}
+      aria-haspopup={name === 'map' ? 'dialog' : undefined}
       title={label}
       onClick={onClick}
     >
@@ -81,15 +81,15 @@ export default function World() {
     marker = useRef<HTMLButtonElement>(null);
   const engine = useRef<GameScene | null>(null),
     audio = useRef<ReturnType<typeof streetAudio> | null>(null);
-  const [locator] = useState(createLocator);
   const stickId = useRef<number | null>(null);
   const stickElement = useRef<HTMLDivElement>(null);
   const cancelVoice = useRef<(() => void) | null>(null),
     permissionShown = useRef(false);
   const [ready, setReady] = useState(false),
     [lost, setLost] = useState(false);
-  const [panel, setPanel] = useState<Panel>('phone'),
+  const [panel, setPanel] = useState<Panel>('street'),
     [site, setSite] = useState<Site | null>(null);
+  const [mapPosition, setMapPosition] = useState<PlayerPosition | null>(null);
   const [destination, setDestination] = useState<Chapter>('intro');
   const [guided, setGuided] = useState(false);
   const [restartFrom, setRestartFrom] = useState<Panel>('complete');
@@ -106,8 +106,8 @@ export default function World() {
   );
   const [progress, setProgress] = useState<Progress>(fresh),
     [canSave, setCanSave] = useState(true);
-  const [toast, setToast] = useState(''),
-    [item, setItem] = useState<LineId>('gift');
+  const [toast, setToast] = useState<{ icon: 'check' | 'lock'; text: string } | null>(null);
+  const [item, setItem] = useState<LineId>('gift');
   const [silent, setSilent] = useState(false);
   const [returnTo, setReturnTo] = useState<Panel>('street');
   const step = completed(progress);
@@ -152,9 +152,12 @@ export default function World() {
     setHistory([]);
     setLevel(0);
     setSilent(false);
-    setToast('');
+    setToast(null);
     stickId.current = null;
-    if (next === 'phone') setDestination(suggest(progress));
+    if (next === 'map' && engine.current) {
+      setMapPosition(engine.current.position());
+      setDestination(suggest(progress));
+    }
     setPanel(next);
   }
   function travel(key: Chapter | null) {
@@ -211,8 +214,7 @@ export default function World() {
         return;
       }
       if (!progress.market || !progress.call) {
-        open('phone');
-        setDestination('door');
+        setToast({ icon: 'lock', text: (progress.call ? '两斤草莓' : '宋华') + ' → 35号' });
         return;
       }
     }
@@ -260,7 +262,7 @@ export default function World() {
               : chapter === 'market'
                 ? '两斤草莓'
                 : missions[chapter].title;
-          setToast(result + reward);
+          setToast({ icon: 'check', text: result + reward });
         }
         return;
       }
@@ -331,7 +333,6 @@ export default function World() {
           setCanSave(false);
         }
         setProgress(saved);
-        setDestination(suggest(saved));
         engine.current = mountStreet(
           screen,
           pin,
@@ -346,7 +347,6 @@ export default function World() {
             if (pad.hasPointerCapture(id)) pad.releasePointerCapture(id);
             pad.removeAttribute('style');
           },
-          locator.update,
         );
         setReady(true);
       })
@@ -373,7 +373,7 @@ export default function World() {
       document.removeEventListener('visibilitychange', pause);
       window.removeEventListener('keydown', onKey);
     };
-  }, [locator]);
+  }, []);
   useEffect(() => {
     engine.current?.mode(
       outside ? 'outside' : panel === 'dialogue' && chapter !== 'call' ? chapter : 'pause',
@@ -390,7 +390,7 @@ export default function World() {
   }, [playing, dialogue.speaker]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 2500);
+    const t = setTimeout(() => setToast(null), 2500);
     return () => clearTimeout(t);
   }, [toast]);
   function steer(e: PointerEvent<HTMLDivElement>) {
@@ -444,7 +444,7 @@ export default function World() {
   function follow() {
     if (phoneStep === 'call') start('call');
     else if (active && active === site) interact(site);
-    else open('phone');
+    else open('map');
   }
   const currentSite = site ?? 'market';
   return (
@@ -502,13 +502,12 @@ export default function World() {
               <Icon name="wallet" />¥{balance(progress)}
             </span>
           </div>
-          <MiniMap locator={locator} onOpen={() => open('phone')} />
           <div className="mw-tools">
             {hint}
             <Round
               name="map"
-              label="Teléfono y progreso"
-              onClick={() => open('phone')}
+              label="Mapa y misiones"
+              onClick={() => open('map')}
               extra={step < steps.length ? 'mw-notify' : ''}
             />
             <Round
@@ -539,8 +538,8 @@ export default function World() {
           <div className="mw-bottom">
             {toast ? (
               <span className="mw-toast" role="status">
-                <Icon name="check" />
-                {toast}
+                <Icon name={toast.icon} />
+                {toast.text}
               </span>
             ) : (
               <button
@@ -689,9 +688,9 @@ export default function World() {
           {turn === 'payment' && <span className="mw-receipt">两斤草莓 · ¥30</span>}
         </section>
       )}
-      {ready && !lost && panel === 'phone' && (
+      {ready && !lost && panel === 'map' && mapPosition && (
         <Atlas
-          locator={locator}
+          player={mapPosition}
           progress={progress}
           canSave={canSave}
           selected={destination}
@@ -701,7 +700,7 @@ export default function World() {
           onClose={close}
         />
       )}
-      {panel !== 'dialogue' && panel !== 'phone' && !outside && (
+      {panel !== 'dialogue' && panel !== 'map' && !outside && (
         <div className="mw-backdrop">
           <section className={'mw-panel mw-' + panel} role="dialog" aria-modal="true" aria-label={panel}>
             {exit}
@@ -710,12 +709,12 @@ export default function World() {
                 <small>MÍNG WORLD　/　北京</small>
                 <h2>{progress.name ? 'Hola, ' + progress.name : 'Tu tarde en Pekín'}</h2>
                 <p>
-                  Abre el mapa y escribe tu nombre junto al lápiz. Elige una misión por lección o ayuda a los
-                  vecinos. El signo de interrogación del mapa muestra los objetivos en español.
+                  Toca el ícono del mapa junto a la mochila. La flecha azul indica dónde estás y hacia dónde
+                  miras. Cierra el mapa con la X para seguir en el mismo sitio.
                 </p>
                 <p>
-                  La flecha azul indica dónde estás y hacia dónde miras. Toca el minimapa bajo el reloj
-                  para ampliar el plano y ciérralo con la X para seguir en el mismo sitio.
+                  En el mapa puedes escribir tu nombre junto al lápiz, elegir una misión por lección o ayudar
+                  a los vecinos. El signo de interrogación muestra los objetivos en español.
                 </p>
                 <p>
                   Camina con la palanca y desliza para mirar. Toca el símbolo sobre un personaje para hablar.
@@ -931,7 +930,7 @@ export default function World() {
                       </p>
                     )}
                     <div className="mw-actions">
-                      <button className="mw-primary" onClick={() => open('phone')}>
+                      <button className="mw-primary" onClick={() => open('map')}>
                         <Icon name="map" /> 北京 · {step}/{steps.length}
                       </button>
                       <button className="mw-text" aria-label="Reiniciar partida" onClick={restart}>

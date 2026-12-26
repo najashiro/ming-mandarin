@@ -10,9 +10,13 @@ const tap = (page: Page, name: string) => button(page, name).tap();
 const exact = (page: Page, text: string) => page.getByText(text, { exact: true });
 
 async function enterStreet(page: Page) {
-  await expect(page.locator('.mw-atlas')).toBeVisible({ timeout: 25_000 });
-  await tap(page, 'Explorar libremente');
   await expect(page.locator('.mw-stick')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('.mw-atlas, .mw-minimap')).toHaveCount(0);
+}
+
+async function openMap(page: Page) {
+  await tap(page, 'Mapa y misiones');
+  await expect(page.locator('.mw-atlas')).toBeVisible();
 }
 
 async function explore(page: Page) {
@@ -63,29 +67,34 @@ test('la prueba solo abre con su enlace y no figura en inicio ni en Juegos', asy
   await expect(page.getByText(/Míng World/i)).toHaveCount(0);
 });
 
-test('el minimapa sigue los pasos y el giro y distingue la posición de la misión elegida', async ({ page }) => {
+test('el mapa se abre junto a la mochila y distingue la posición de la misión elegida', async ({ page }) => {
   test.setTimeout(60_000);
-  const radar = button(page, 'Ver mi ubicación');
+  const map = button(page, 'Mapa y misiones');
   const atlas = page.locator('.mw-atlas');
   const marker = atlas.locator('.mw-map-player');
   const plaza = atlas.locator('[data-mission="plaza"]');
-  const position = (target: typeof radar) =>
-    target.evaluate(({ dataset }) => ({
+  const position = () =>
+    marker.evaluate(({ dataset }) => ({
       x: parseFloat(dataset.x ?? ''),
       z: parseFloat(dataset.z ?? ''),
       heading: (parseFloat(dataset.heading ?? '') + 360) % 360,
     }));
 
   await explore(page);
-  await expect(radar).toBeVisible();
-  await expect.poll(() => position(radar)).toEqual({ x: 0, z: 8, heading: 0 });
-  const ground = radar.locator('.mw-radar-ground');
-  const arrow = radar.locator('.mw-radar-arrow');
-  const start = await ground.evaluate((el) => el.style.transform);
+  await expect(
+    page.locator('.mw-tools [aria-label="Mapa y misiones"] + [aria-label="Mochila"]'),
+  ).toBeVisible();
+  await expect(map).toBeInViewport({ ratio: 0.99 });
+  expect(await map.evaluate((el) => el.getBoundingClientRect().left > innerWidth / 2)).toBe(true);
+  await openMap(page);
+  await expect(marker).toBeVisible();
+  expect(await position()).toEqual({ x: 0, z: 8, heading: 0 });
+  const start = await marker.evaluate((el) => parseFloat(el.style.top));
+  await tap(page, 'Explorar libremente');
+  await enterStreet(page);
   await page.keyboard.down('ArrowUp');
   try {
-    await expect.poll(async () => (await position(radar)).z).toBeLessThan(2.9);
-    await expect.poll(() => ground.evaluate((el) => el.style.transform)).not.toBe(start);
+    await expect(button(page, 'Entrar al callejón')).toBeVisible({ timeout: 20_000 });
   } finally {
     await page.keyboard.up('ArrowUp');
   }
@@ -93,32 +102,37 @@ test('el minimapa sigue los pasos y el giro y distingue la posición de la misi�
   await page.mouse.down();
   await page.mouse.move(500, 195);
   await page.mouse.up();
-  await expect.poll(async () => (await position(radar)).heading).toBeGreaterThan(5);
-  const walked = await position(radar);
+  await openMap(page);
+  const walked = await position();
+  expect(walked.z).toBeLessThan(0);
+  expect(await marker.evaluate((el) => parseFloat(el.style.top))).toBeLessThan(start);
+  expect(walked.heading).toBeGreaterThan(5);
   expect(walked.heading).toBeLessThan(45);
-  const rotation = await arrow.evaluate((el) => el.style.transform);
+  const rotation = await marker.locator('.mw-map-arrow').evaluate((el) => el.style.transform);
   expect(parseFloat(rotation.replace('rotate(', ''))).toBeCloseTo(walked.heading, 2);
-
-  await radar.tap();
-  await expect(marker).toBeVisible();
   await expect(atlas.locator('[data-mission="intro"]')).toHaveAttribute('aria-pressed', 'true');
-  expect(await position(marker)).toEqual(walked);
   await plaza.tap();
   await expect(plaza).toHaveAttribute('aria-pressed', 'true');
-  expect(await position(marker)).toEqual(walked);
+  expect(await position()).toEqual(walked);
   await tap(page, 'Cerrar');
-  await expect.poll(() => position(radar)).toEqual(walked);
-
-  await radar.tap();
+  await enterStreet(page);
+  await openMap(page);
+  expect(await position()).toEqual(walked);
   await plaza.tap();
   await atlas.locator('.mw-travel').tap();
-  await expect.poll(() => position(radar)).toEqual({ x: 8, z: -29, heading: 90 });
+  await enterStreet(page);
+  await openMap(page);
+  expect(await position()).toEqual({ x: 8, z: -29, heading: 90 });
+  await expect(plaza).toHaveAttribute('aria-pressed', 'true');
+  await tap(page, 'Cerrar');
   await page.locator('.mw-pin[data-site="plaza"]').tap();
   await expect(page.locator('.mw-dialogue')).toHaveAttribute('data-turn', 'plaza');
-  await expect(radar).toBeHidden();
+  await expect(map).toBeHidden();
+  await expect(atlas).toBeHidden();
   await tap(page, 'Cerrar');
-  await expect(radar).toBeVisible();
-  await expect.poll(async () => (await position(radar)).x).toBeGreaterThan(12);
+  await enterStreet(page);
+  await openMap(page);
+  expect((await position()).x).toBeGreaterThan(12);
 });
 
 test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fresas en el 35', async ({
@@ -241,10 +255,10 @@ test('elige misiones en cualquier orden y conserva el nombre y el progreso entre
 }) => {
   test.setTimeout(90_000);
   await fasterAudio(page);
-  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await explore(page);
+  await openMap(page);
   const atlas = page.locator('.mw-atlas');
   const name = atlas.getByLabel('Nombre del jugador', { exact: true });
-  await expect(atlas).toBeVisible({ timeout: 25_000 });
   await name.fill('Luz');
 
   async function travel(id: 'intro' | 'plaza' | 'visit') {
@@ -257,7 +271,7 @@ test('elige misiones en cualquier orden y conserva el nombre y el progreso entre
 
   async function reopenMap(count: number) {
     await expect(page.locator('.mw')).toHaveAttribute('data-stage', String(count));
-    await tap(page, 'Teléfono y progreso');
+    await openMap(page);
     await expect(name).toHaveValue('Luz');
   }
 
@@ -291,10 +305,10 @@ test('elige misiones en cualquier orden y conserva el nombre y el progreso entre
     await reply(page, lines.interestingPhoto.zh);
     await reopenMap(3);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(name).toHaveValue('Luz', { timeout: 25_000 });
     await enterStreet(page);
     await expect(button(page, 'Contestar a Song Hua')).toContainText('3/8');
     await expect(exact(page, '¥30')).toBeVisible();
+    await reopenMap(3);
   });
 });
 
@@ -594,8 +608,7 @@ test('da la hora, orienta a una alumna, gana yuanes solo una vez y completa el p
 }) => {
   test.setTimeout(100_000);
   await fasterAudio(page);
-  await page.goto(world, { waitUntil: 'domcontentloaded' });
-  await page.locator('.mw-atlas').waitFor();
+  await explore(page);
   const storageKey = 'ming-world:beijing-35:v1';
   await page.evaluate((key) => {
     localStorage.setItem(
@@ -614,8 +627,9 @@ test('da la hora, orienta a una alumna, gana yuanes solo una vez y completa el p
     );
   }, storageKey);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await enterStreet(page);
+  await openMap(page);
   const atlas = page.locator('.mw-atlas');
-  await expect(atlas).toBeVisible();
   await expect(atlas.getByLabel('Nombre del jugador')).toHaveValue('Yue');
   await expect(atlas.locator('.mw-wallet')).toHaveText('¥0');
   async function job(key: 'time' | 'directions') {
@@ -637,13 +651,13 @@ test('da la hora, orienta a una alumna, gana yuanes solo una vez y completa el p
   await choose('at545', 'clockThanks');
   await choose('youreWelcome');
   await expect(page.locator('.mw-stats')).toContainText('¥5');
-  await tap(page, 'Teléfono y progreso');
+  await openMap(page);
   await job('time');
   await expect(page.locator('.mw-time-clue')).toContainText('18:00');
   await choose('at600', 'clockThanks');
   await choose('goodbye');
   await expect(page.locator('.mw-stats')).toContainText('¥5');
-  await tap(page, 'Teléfono y progreso');
+  await openMap(page);
   await job('directions');
   await expect(page.locator('.mw-campus-clue')).toContainText('食堂');
   await choose('office', 'directions');
@@ -659,6 +673,8 @@ test('da la hora, orienta a una alumna, gana yuanes solo una vez y completa el p
   await tap(page, 'Cerrar');
   await expect(page.locator('.mw-stats')).toContainText('¥15');
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await enterStreet(page);
+  await openMap(page);
   await expect(atlas.locator('.mw-wallet')).toHaveText('¥15');
   await expect(page.locator('.mw')).toHaveAttribute('data-stage', '8');
 });
