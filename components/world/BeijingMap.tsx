@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { memo, useId, useSyncExternalStore } from 'react';
+import { mapHeight, mapWidth, projectPlayer, radarOffset, radarSpan, type Locator } from './location';
 import { Icon } from './Icons';
 import { isJob, jobs, story, type Chapter } from './mission';
 import './beijing-map.css';
@@ -6,12 +7,12 @@ import './beijing-map.css';
 // A visitor's map, with the hutong to the west and the garden beyond the campus.
 // Buildings and pins have separate anchors to keep their proportions on rotation.
 const stops = {
-  intro: { name: 'Universidad', x: 146, y: 99 },
-  plaza: { name: 'Jardín', x: 297, y: 92 },
+  intro: { name: 'Universidad', x: 72, y: 93 },
+  plaza: { name: 'Jardín', x: 392, y: 95 },
   visit: { name: 'Cine', x: 239, y: 161 },
-  call: { name: 'Supermercado', x: 187, y: 312 },
+  call: { name: 'Supermercado', x: 240, y: 312 },
   market: { name: 'Mercado', x: 261, y: 249 },
-  door: { name: 'Casa 35', x: 86, y: 210 },
+  door: { name: 'Casa 35', x: 40, y: 207 },
   time: { name: 'Restaurante', x: 127, y: 248 },
   directions: { name: 'Universidad', x: 53, y: 52 },
 };
@@ -206,20 +207,11 @@ function Hutong() {
   );
 }
 
-export function BeijingMap({
-  selected,
-  done,
-  onSelect,
-}: {
-  selected: Chapter;
-  done: readonly Chapter[];
-  onSelect: (id: Chapter) => void;
-}) {
-  const visible = isJob(selected) ? jobs : story;
+const MapArtwork = memo(function MapArtwork() {
   return (
-    <div className="mw-city-map" role="group" aria-label="Mapa de Pekín">
+    <>
       <Streets />
-      <div className="mw-map-places" aria-hidden="true">
+      <span className="mw-map-places" aria-hidden="true">
         <Campus />
         <Pavilion />
         <Cinema />
@@ -227,7 +219,115 @@ export function BeijingMap({
         <Restaurant />
         <Market />
         <Hutong />
-      </div>
+      </span>
+    </>
+  );
+});
+
+function CompassArrow({ heading }: { heading: number }) {
+  return (
+    <svg
+      className="mw-radar-arrow"
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      style={{ transform: `rotate(${heading}deg)` }}
+    >
+      <path
+        d="M16 2 28 28 16 23 4 28Z"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinejoin="round"
+        fill="#0757df"
+      />
+      <path d="M16 6 16 21 7 25Z" fill="#3397ff" />
+    </svg>
+  );
+}
+
+function MapPlayer({ locator }: { locator: Locator }) {
+  const player = useSyncExternalStore(locator.subscribe, locator.read, locator.read);
+  const point = projectPlayer(player);
+  return (
+    <span
+      className="mw-map-player"
+      role="img"
+      aria-label="Tu ubicación"
+      data-x={player.x}
+      data-z={player.z}
+      data-heading={player.heading}
+      style={{ left: `${(point.x / mapWidth) * 100}%`, top: `${(point.y / mapHeight) * 100}%` }}
+    >
+      <CompassArrow heading={player.heading} />
+    </span>
+  );
+}
+
+export function MiniMap({ locator, onOpen }: { locator: Locator; onOpen: () => void }) {
+  const player = useSyncExternalStore(locator.subscribe, locator.read, locator.read);
+  const point = projectPlayer(player);
+  const left = radarOffset(point.x, mapWidth);
+  const top = radarOffset(point.y, mapHeight);
+  return (
+    <button
+      className="mw-minimap"
+      type="button"
+      aria-label="Ver mi ubicación"
+      aria-haspopup="dialog"
+      data-x={player.x}
+      data-z={player.z}
+      data-heading={player.heading}
+      onClick={onOpen}
+    >
+      <span className="mw-radar-clip" aria-hidden="true">
+        <span
+          className="mw-city-map mw-radar-ground"
+          style={{
+            width: `${(mapWidth / radarSpan) * 100}%`,
+            height: `${(mapHeight / radarSpan) * 100}%`,
+            transform: `translate(${(-left / mapWidth) * 100}%, ${(-top / mapHeight) * 100}%)`,
+          }}
+        >
+          <MapArtwork />
+        </span>
+        <span
+          className="mw-map-player"
+          style={{
+            left: `${((point.x - left) / radarSpan) * 100}%`,
+            top: `${((point.y - top) / radarSpan) * 100}%`,
+          }}
+        >
+          <CompassArrow heading={player.heading} />
+        </span>
+      </span>
+      <span className="mw-radar-north" aria-hidden="true">
+        北
+      </span>
+    </button>
+  );
+}
+
+export function BeijingMap({
+  locator,
+  help,
+  selected,
+  done,
+  onSelect,
+}: {
+  locator: Locator;
+  help: boolean;
+  selected: Chapter;
+  done: readonly Chapter[];
+  onSelect: (id: Chapter) => void;
+}) {
+  const visible = isJob(selected) ? jobs : story;
+  return (
+    <div className="mw-city-map" role="group" aria-label="Mapa de Pekín">
+      <MapArtwork />
+      <MapPlayer locator={locator} />
+      <span className="mw-map-key" aria-hidden="true">
+        <CompassArrow heading={0} />
+        {help ? 'Tú' : '我'}
+      </span>
       {visible.map((id, i) => {
         const { x, y, name } = stops[id];
         const symbol = id === 'time' ? 'clock' : id === 'directions' ? 'map' : null;
@@ -238,7 +338,7 @@ export function BeijingMap({
             key={id}
             type="button"
             className="mw-map-stop"
-            style={{ left: `${x / 432 * 100}%`, top: `${y / 360 * 100}%` }}
+            style={{ left: `${(x / mapWidth) * 100}%`, top: `${(y / mapHeight) * 100}%` }}
             aria-label={label}
             title={label}
             aria-pressed={selected === id}

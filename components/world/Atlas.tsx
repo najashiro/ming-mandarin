@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Locator } from './location';
 import { BeijingMap } from './BeijingMap';
 import { Icon, type IconName } from './Icons';
 import {
@@ -121,6 +122,7 @@ export const missions = {
 >;
 
 export function Atlas({
+  locator,
   progress,
   canSave,
   onName,
@@ -129,6 +131,7 @@ export function Atlas({
   selected,
   onSelect,
 }: {
+  locator: Locator;
   progress: Progress;
   canSave: boolean;
   onName: (name: string) => void;
@@ -218,7 +221,7 @@ export function Atlas({
           </button>
         </header>
         <div className="mw-atlas-map">
-          <BeijingMap selected={selected} done={done} onSelect={onSelect} />
+          <BeijingMap locator={locator} help={help} selected={selected} done={done} onSelect={onSelect} />
         </div>
         <div className="mw-atlas-route" lang={help ? 'es' : 'zh-Hans'}>
           <nav>

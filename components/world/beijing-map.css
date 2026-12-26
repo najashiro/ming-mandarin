@@ -145,3 +145,115 @@
     transform: translateY(-2px);
   }
 }
+
+.mw .mw-map-player {
+  position: absolute;
+  pointer-events: none;
+  translate: -50% -50%;
+  width: clamp(23px, min(8cqw, 10cqh), 32px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #2585ff38;
+  box-shadow: 0 0 0 4px #177dff2c, 0 0 0 5px #147afb4a;
+  z-index: 1;
+}
+
+.mw svg.mw-radar-arrow {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 0 #0d398e);
+}
+
+.mw-map-key,
+.mw-radar-north {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  color: var(--ivory);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  box-shadow: 0 2px 4px #173a3133;
+  pointer-events: none;
+}
+
+.mw-map-key {
+  right: 7px;
+  bottom: 7px;
+  gap: 4px;
+  padding: 4px 8px 4px 5px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.mw .mw-map-key svg {
+  width: 17px;
+  height: 17px;
+}
+
+.mw button.mw-minimap {
+  position: absolute;
+  top: calc(var(--t) + 61px);
+  left: var(--l);
+  width: clamp(84px, 18vmin, 136px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  box-sizing: border-box;
+  background: var(--glass);
+  box-shadow: 0 3px 10px #142d3255;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mw-radar-clip {
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  container-type: size;
+}
+
+.mw .mw-radar-ground {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 0;
+  will-change: transform;
+}
+
+.mw .mw-radar-clip .mw-map-player {
+  width: clamp(18px, 24cqw, 26px);
+}
+
+.mw-radar-north {
+  width: 21px;
+  height: 21px;
+  top: -9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (orientation: portrait) {
+  .mw button.mw-minimap {
+    top: calc(var(--t) + 56px);
+    width: clamp(88px, 24vw, 126px);
+  }
+}
+
+@media (max-height: 450px) {
+  .mw button.mw-minimap {
+    top: calc(var(--t) + 55px);
+    width: clamp(62px, 25dvh, 86px);
+  }
+
+  .mw-radar-north {
+    width: 18px;
+    height: 18px;
+    top: -11px;
+    font-size: 11px;
+  }
+}

@@ -5,6 +5,8 @@ import type { PointerEvent } from 'react';
 import { Icon, Letter, Strawberry, type IconName } from './Icons';
 import { FamilyPhoto } from './FamilyPhoto';
 import { Atlas, missions } from './Atlas';
+import { MiniMap } from './BeijingMap';
+import { createLocator } from './location';
 import { ScreenGuide } from './ScreenGuide';
 import type { GameScene, Site } from './scene';
 import { lines, type LineId } from './lines';
@@ -79,6 +81,7 @@ export default function World() {
     marker = useRef<HTMLButtonElement>(null);
   const engine = useRef<GameScene | null>(null),
     audio = useRef<ReturnType<typeof streetAudio> | null>(null);
+  const [locator] = useState(createLocator);
   const stickId = useRef<number | null>(null);
   const stickElement = useRef<HTMLDivElement>(null);
   const cancelVoice = useRef<(() => void) | null>(null),
@@ -343,6 +346,7 @@ export default function World() {
             if (pad.hasPointerCapture(id)) pad.releasePointerCapture(id);
             pad.removeAttribute('style');
           },
+          locator.update,
         );
         setReady(true);
       })
@@ -369,7 +373,7 @@ export default function World() {
       document.removeEventListener('visibilitychange', pause);
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [locator]);
   useEffect(() => {
     engine.current?.mode(
       outside ? 'outside' : panel === 'dialogue' && chapter !== 'call' ? chapter : 'pause',
@@ -498,6 +502,7 @@ export default function World() {
               <Icon name="wallet" />¥{balance(progress)}
             </span>
           </div>
+          <MiniMap locator={locator} onOpen={() => open('phone')} />
           <div className="mw-tools">
             {hint}
             <Round
@@ -686,6 +691,7 @@ export default function World() {
       )}
       {ready && !lost && panel === 'phone' && (
         <Atlas
+          locator={locator}
           progress={progress}
           canSave={canSave}
           selected={destination}
@@ -706,6 +712,10 @@ export default function World() {
                 <p>
                   Abre el mapa y escribe tu nombre junto al lápiz. Elige una misión por lección o ayuda a los
                   vecinos. El signo de interrogación del mapa muestra los objetivos en español.
+                </p>
+                <p>
+                  La flecha azul indica dónde estás y hacia dónde miras. Toca el minimapa bajo el reloj
+                  para ampliar el plano y ciérralo con la X para seguir en el mismo sitio.
                 </p>
                 <p>
                   Camina con la palanca y desliza para mirar. Toca el símbolo sobre un personaje para hablar.

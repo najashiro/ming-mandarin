@@ -63,6 +63,64 @@ test('la prueba solo abre con su enlace y no figura en inicio ni en Juegos', asy
   await expect(page.getByText(/Míng World/i)).toHaveCount(0);
 });
 
+test('el minimapa sigue los pasos y el giro y distingue la posición de la misión elegida', async ({ page }) => {
+  test.setTimeout(60_000);
+  const radar = button(page, 'Ver mi ubicación');
+  const atlas = page.locator('.mw-atlas');
+  const marker = atlas.locator('.mw-map-player');
+  const plaza = atlas.locator('[data-mission="plaza"]');
+  const position = (target: typeof radar) =>
+    target.evaluate(({ dataset }) => ({
+      x: parseFloat(dataset.x ?? ''),
+      z: parseFloat(dataset.z ?? ''),
+      heading: (parseFloat(dataset.heading ?? '') + 360) % 360,
+    }));
+
+  await explore(page);
+  await expect(radar).toBeVisible();
+  await expect.poll(() => position(radar)).toEqual({ x: 0, z: 8, heading: 0 });
+  const ground = radar.locator('.mw-radar-ground');
+  const arrow = radar.locator('.mw-radar-arrow');
+  const start = await ground.evaluate((el) => el.style.transform);
+  await page.keyboard.down('ArrowUp');
+  try {
+    await expect.poll(async () => (await position(radar)).z).toBeLessThan(2.9);
+    await expect.poll(() => ground.evaluate((el) => el.style.transform)).not.toBe(start);
+  } finally {
+    await page.keyboard.up('ArrowUp');
+  }
+  await page.mouse.move(420, 195);
+  await page.mouse.down();
+  await page.mouse.move(500, 195);
+  await page.mouse.up();
+  await expect.poll(async () => (await position(radar)).heading).toBeGreaterThan(5);
+  const walked = await position(radar);
+  expect(walked.heading).toBeLessThan(45);
+  const rotation = await arrow.evaluate((el) => el.style.transform);
+  expect(parseFloat(rotation.replace('rotate(', ''))).toBeCloseTo(walked.heading, 2);
+
+  await radar.tap();
+  await expect(marker).toBeVisible();
+  await expect(atlas.locator('[data-mission="intro"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await position(marker)).toEqual(walked);
+  await plaza.tap();
+  await expect(plaza).toHaveAttribute('aria-pressed', 'true');
+  expect(await position(marker)).toEqual(walked);
+  await tap(page, 'Cerrar');
+  await expect.poll(() => position(radar)).toEqual(walked);
+
+  await radar.tap();
+  await plaza.tap();
+  await atlas.locator('.mw-travel').tap();
+  await expect.poll(() => position(radar)).toEqual({ x: 8, z: -29, heading: 90 });
+  await page.locator('.mw-pin[data-site="plaza"]').tap();
+  await expect(page.locator('.mw-dialogue')).toHaveAttribute('data-turn', 'plaza');
+  await expect(radar).toBeHidden();
+  await tap(page, 'Cerrar');
+  await expect(radar).toBeVisible();
+  await expect.poll(async () => (await position(radar)).x).toBeGreaterThan(12);
+});
+
 test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fresas en el 35', async ({
   page,
 }) => {
