@@ -29,7 +29,7 @@ test('hora: práctica construye respuesta y espera tras un error',async({page})=
   await expect(page.locator('.time-start')).toContainText('现在几点？');
   await page.getByRole('button',{name:/Comenzar/}).click();
   await expect(page.locator('.time-clock')).toBeVisible();
-  await expect(page.locator('.time-timer')).toHaveText('∞');
+  await expect(page.locator('.time-hud')).toContainText('Pregunta 1 de 10');
   await page.getByRole('button',{name:'Añadir 差'}).click();
   await page.getByRole('button',{name:/Confirmar/}).click();
   await expect(page.locator('.time-answer.incorrect')).toBeVisible();
@@ -37,6 +37,7 @@ test('hora: práctica construye respuesta y espera tras un error',async({page})=
   const firstClock=await page.locator('.time-clock').getAttribute('aria-label');
   await page.getByRole('button',{name:/Continuar/}).click();
   await expect(page.locator('.time-correction')).toHaveCount(0);
+  await expect(page.locator('.time-hud')).toContainText('Pregunta 2 de 10');
   expect(await page.locator('.time-clock').getAttribute('aria-label')).not.toBeNull();
   expect(firstClock).not.toBeNull();
 });

@@ -71,3 +71,71 @@
 .time-correction>.time-alternatives{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
 .time-alternatives article{display:grid;grid-template-columns:minmax(82px,.7fr) minmax(0,1.8fr);align-items:center;gap:8px;padding:7px 9px}
 .time-alternatives .time-answer-line>div{justify-content:flex-start}
+
+.time-answer {padding-top:16px}
+.time-answer:has(.time-form-label:enabled) {cursor:pointer;touch-action:manipulation}
+.time-answer .time-form-label {min-height:0;border-radius:3px}
+.time-answer .font-hanzi {display:grid;place-items:center;min-height:44px}
+.time-answer .time-remove {padding:3px;min-width:44px;font-size:24px;border:1px solid #cddbd0;border-radius:7px}
+.time-answer button:disabled {opacity:1}
+.time-answer .time-remove:enabled:is(:hover,:focus-visible,:active) {color:#9e382f;border-color:#bb5947;background:#fff0ec}
+
+/* Practice has a fixed number of questions. Only the timed challenge uses points. */
+.time-start .time-modes {grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0}
+.time-modes button {padding-inline:4px}
+.time-length {margin:0;padding:0;border:0;min-width:0}
+.time-length legend {margin:0 auto 10px;padding:0;font-weight:700}
+.time-length>div {display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.time-length button {font:inherit;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.time-start .time-note {margin:12px 0;font-size:14px;line-height:1.45}
+.time-start>.button-primary {width:100%}
+.time-game:not(.time-game-hard) .time-hard-label {color:#345b4e}
+.time-hud.time-practice-progress {
+  position:sticky;
+  top:82px;
+  z-index:2;
+  grid-template-columns:1fr;
+  gap:6px;
+  margin:0 0 6px;
+  padding:6px 0;
+  background:#fffdf8;
+  font-variant-numeric:tabular-nums;
+}
+.time-game-hard .time-practice-progress {background:#faf1ee}
+.time-practice-progress>div {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 8px}
+.time-practice-progress span {font-size:13px;color:#496457}
+.time-practice-progress progress {accent-color:#245d4c}
+.time-practice-result {display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
+.time-practice-result h3 {margin:0;font-size:18px}
+.time-result-heading {display:grid;gap:10px}
+.time-result-heading strong {font-size:clamp(22px,5vw,34px)}
+.time-result-heading span {color:#48665c;font-size:14px}
+.time-result-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.time-practice-result .time-ranking {width:100%}
+.time-mistakes {width:100%;text-align:left;border-top:1px solid #cedcd3}
+.time-mistakes summary {cursor:pointer;padding:14px 0;font-size:15px;font-weight:650}
+.time-mistakes article {border:1px solid #d8e3da;border-radius:12px;background:#fff;padding:14px;margin-bottom:12px}
+.time-mistakes h4 {display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:14px}
+.time-mistakes h4 span {font-size:19px;font-variant-numeric:tabular-nums}
+.time-comparison {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+.time-comparison small {font-weight:600;color:#526c61}
+.time-comparison p {margin:6px 0 0;font-size:13px;color:#983c32}
+.time-submitted {display:flex;align-items:center;gap:6px;min-height:44px;flex-wrap:wrap;overflow-wrap:anywhere}
+.time-submitted .font-hanzi {font-size:22px}
+.time-mistakes .time-audio-icon {flex-shrink:0}
+@media(max-width:540px){
+  .time-comparison {grid-template-columns:minmax(0,1fr);gap:8px}
+  .time-result-actions {display:grid;width:100%}
+  .time-mistakes article {padding:12px}
+}
+@media(max-width:800px){
+  .time-hud.time-practice-progress {top:66px}
+}
+@media(max-width:520px){
+  .time-start .time-intro {grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .time-intro h3 {font-size:clamp(28px,10vw,48px);white-space:nowrap}
+}
+@media(max-width:440px){
+  .time-modes .time-mode-title {font-size:clamp(16px,5.1vw,21px)}
+  .time-practice-progress strong {font-size:14px}
+}

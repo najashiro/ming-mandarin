@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { TIME_CHALLENGE_SECONDS, timeTokens, type TimeRuleMode } from '@/data/time-game';
+import { shuffledBlockOrder } from '@/lib/games-session';
 import { Hanzi } from '@/components/Hanzi';
 import { ClockVisual } from './ClockVisual';
 import { playTimeAudio, stopTimeAudio } from '@/lib/time-audio';
@@ -35,31 +36,329 @@ function TimeHelp({seconds,onClose}: {seconds:number|null;onClose:()=>void}) {co
 <section><h4>Resumen rápido</h4><div className="time-summary">{[['9:00',examples.nine],['9:05',examples.nine05],['9:10',examples.nine10],['9:15',examples.nine15q],['9:30',examples.nine30h],['9:45',examples.nine45q],['9:50',examples.nine50]].map(([clock,answer])=><div key={clock as string}><b>{clock as string}</b><AnswerLine answer={answer as TimeAnswerVariant} linkHanzi/></div>)}</div><p><HelpHanzi>点</HelpHanzi> → hora · <HelpHanzi>分</HelpHanzi> → minutos · <HelpHanzi>半</HelpHanzi> → y media · 一<HelpHanzi>刻</HelpHanzi> → un cuarto · <HelpHanzi>差</HelpHanzi> → faltan…</p></section>
 <section className="time-hard-help"><h4>Avanzado</h4><p>Expresa la hora de dos formas.</p><LessonExample answer={examples.nine30n}/><LessonExample answer={examples.nine30h}/><p>Añadir o quitar <HelpHanzi>分</HelpHanzi> no cuenta como una segunda forma.</p></section><small>Voz generada por IA.</small></div></div>}
 
+const practiceLengths = [10, 20, 30] as const;
+const normalPalette = timeTokens.map(token => token.hanzi);
+
+type MissedQuestion = {
+  number: number;
+  challenge: TimeChallenge;
+  variant: ClockVariant;
+  responses: { text: string; valid: boolean }[];
+};
+
+function MistakeList({ mistakes }: { mistakes: MissedQuestion[] }) {
+  return <details className="time-mistakes">
+    <summary>Ver respuestas y correcciones</summary>
+    {mistakes.map(({ number, challenge, responses }) => {
+      const advanced = responses.length === 2;
+      const models = challenge.acceptedAnswers.filter((answer, index, all) =>
+        all.findIndex(other => other.structure === answer.structure) === index
+      ).slice(0, responses.length);
+      return <article key={number}>
+        <h4>Pregunta {number} <span>{challenge.hour}:{String(challenge.minute).padStart(2, '0')}</span></h4>
+        <div className="time-comparison">
+          <div>
+            <small>{advanced ? 'Tus respuestas' : 'Tu respuesta'}</small>
+            {responses.map(({ text, valid }, index) =>
+              <div className="time-submitted" key={index}>
+                <span lang="zh-CN" className="font-hanzi">{text}</span>
+                {advanced && <small>{valid ? 'Válida' : 'Incorrecta'}</small>}
+              </div>
+            )}
+            {advanced && responses.every(item => item.valid) && <p>Usaste la misma forma dos veces.</p>}
+          </div>
+          <div>
+            <small>{advanced ? 'Dos formas posibles' : 'Respuesta correcta'}</small>
+            {models.map(answer => <AnswerLine key={answer.hanzi} answer={answer}/>)}
+          </div>
+        </div>
+      </article>;
+    })}
+  </details>;
+}
+
+type RoundHistory = { questionNumber: number; palette: string[]; history: ClockVariant[] };
+
+function createRound(difficulty: number, gameRules: TimeRuleMode, previous?: RoundHistory, retry?: MissedQuestion) {
+  const hard = gameRules === 'hard';
+  const palette = previous?.palette ?? normalPalette;
+  const history = previous?.history ?? [];
+  return {
+    gameRules,
+    questionNumber: (previous?.questionNumber ?? 0) + 1,
+    challenge: retry?.challenge ?? (hard ? generateHardTimeChallenge(difficulty) : generateTimeChallenge(difficulty)),
+    palette: hard ? shuffledBlockOrder(palette).map(index => palette[index]) : normalPalette,
+    history: retry ? [retry.variant] : [...history.slice(-2), nextClockVariant(history)],
+  };
+}
+
 export function TimeGame({playerName,canCompete}:{playerName:string;canCompete:boolean}) {
- const [phase,setPhase]=useState<Phase>('idle'),[mode,setMode]=useState<Mode>('practice'),[rules,setRules]=useState<TimeRuleMode>('normal'),[gameRules,setGameRules]=useState<TimeRuleMode>('normal');
- const make=useCallback((difficulty:number,r=gameRules)=>r==='hard'?generateHardTimeChallenge(difficulty):generateTimeChallenge(difficulty),[gameRules]);
- const [challenge,setChallenge]=useState<TimeChallenge>(()=>generateTimeChallenge(0)),[history,setHistory]=useState<ClockVariant[]>([]),[answers,setAnswers]=useState<string[][]>([[],[]]),[active,setActive]=useState(0);
+ const [phase,setPhase]=useState<Phase>('idle'),[mode,setMode]=useState<Mode>('practice'),[rules,setRules]=useState<TimeRuleMode>('normal');
+ const [practiceLength, setPracticeLength] = useState<number>(practiceLengths[0]);
+ const [round, setRound] = useState(() => createRound(0, 'normal'));
+ const { challenge, gameRules, palette, questionNumber, history } = round;
+ const [mistakes, setMistakes] = useState<MissedQuestion[]>([]);
+ const [review, setReview] = useState<MissedQuestion[] | null>(null);
+ const timed = mode === 'challenge' && !review;
+ const totalQuestions = review?.length ?? practiceLength;
+ const remaining = totalQuestions - questionNumber;
+ const lastQuestion = !timed && remaining === 0;
+ const variant = history.at(-1) ?? 'classic';
+ const [answers,setAnswers]=useState<string[][]>([[],[]]),[active,setActive]=useState(0);
  const [transitioning,setTransitioning]=useState(false),[speakingAnswer,setSpeakingAnswer]=useState<number|null>(null),[stats,setStats]=useState<TimeStats>(initialTimeStats),[feedback,setFeedback]=useState<Array<'correct'|'incorrect'|null>>([null,null]),[pairEquivalent,setPairEquivalent]=useState(false);
  const [seconds,setSeconds]=useState(TIME_CHALLENGE_SECONDS),[bonus,setBonus]=useState(''),[ranking,setRanking]=useState<RankRow[]>([]),[position,setPosition]=useState<number|null>(null),[saveError,setSaveError]=useState('');
  const [challengeToken,setChallengeToken]=useState<string|null>(null),[rankingName,setRankingName]=useState(canCompete?playerName:''),[saving,setSaving]=useState(false),[saved,setSaved]=useState(false),[guestReady,setGuestReady]=useState(canCompete),[skipRanking,setSkipRanking]=useState(false);
  const phaseRef=useRef<Phase>('idle'),returnPhase=useRef<Phase>('playing'),statsRef=useRef(stats),deadline=useRef(0),transition=useRef(false),helpTrigger=useRef<HTMLButtonElement>(null),roundId=useRef(0);
  const setGamePhase=(next:Phase)=>{phaseRef.current=next;setPhase(next)};useEffect(()=>{statsRef.current=stats},[stats]);
- const nextRound=useCallback((difficulty:number)=>{roundId.current++;setChallenge(make(difficulty));setHistory(previous=>[...previous.slice(-2),nextClockVariant(previous)]);setAnswers([[],[]]);setActive(0);setFeedback([null,null]);setSpeakingAnswer(null);setPairEquivalent(false);transition.current=false;setTransitioning(false);setGamePhase('playing');},[make]);
+ function beginRound(next: typeof round) {
+   roundId.current++;
+   setRound(next);
+   setAnswers([[], []]);
+   setActive(0);
+   setFeedback([null, null]);
+   setSpeakingAnswer(null);
+   setPairEquivalent(false);
+   transition.current = false;
+   setTransitioning(false);
+   setGamePhase('playing');
+ }
  const finish=useCallback(()=>{if(phaseRef.current==='finished')return;roundId.current++;transition.current=true;setGamePhase('finished');stopTimeAudio();setSeconds(0);},[]);
- useEffect(()=>{if(!['playing','help','correction'].includes(phase)||mode!=='challenge')return;const timer=window.setInterval(()=>{const left=Math.max(0,Math.ceil((deadline.current-Date.now())/1000));setSeconds(left);if(left===0&&phaseRef.current!=='correction'&&!(phaseRef.current==='help'&&returnPhase.current==='correction'))finish();},200);return()=>clearInterval(timer);},[phase,mode,finish]);useEffect(()=>()=>{stopTimeAudio();},[]);
- async function start(){const selected=rules;roundId.current++;setGameRules(selected);setActive(0);setFeedback([null,null]);setPairEquivalent(false);transition.current=false;setTransitioning(false);setSpeakingAnswer(null);setStats(initialTimeStats);statsRef.current=initialTimeStats;setAnswers([[],[]]);setBonus('');setSaveError('');setPosition(null);setRanking([]);setSaved(false);setSaving(false);setSkipRanking(false);setChallengeToken(null);setChallenge(selected==='hard'?generateHardTimeChallenge(0):generateTimeChallenge(0));setHistory([nextClockVariant([])]);setSeconds(TIME_CHALLENGE_SECONDS);if(mode==='challenge'){try{const response=await fetch('/api/games/time',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({rules:selected})});if(!response.ok)throw new Error();const data=await response.json() as {token:string};setChallengeToken(data.token);}catch{setChallengeToken(null);}deadline.current=Date.now()+TIME_CHALLENGE_SECONDS*1000;}setGamePhase('playing');void playTimeAudio('现在几点？');}
+ useEffect(() => {
+   if (!timed || !['playing', 'help', 'correction'].includes(phase)) return;
+   const timer = window.setInterval(() => {
+     const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+     setSeconds(left);
+     if (left === 0 && phaseRef.current !== 'correction' &&
+       !(phaseRef.current === 'help' && returnPhase.current === 'correction')) finish();
+   }, 200);
+   return () => clearInterval(timer);
+ }, [phase, timed, finish]);
+ useEffect(() => () => { stopTimeAudio(); }, []);
+
+ function nextRound() {
+   if (lastQuestion || (timed && Date.now() >= deadline.current)) {
+     finish();
+     return;
+   }
+   beginRound(createRound(statsRef.current.difficulty, gameRules, round, review?.[questionNumber]));
+ }
+
+ function startReview() {
+   if (!mistakes.length || saving) return;
+   setReview(mistakes);
+   setMistakes([]);
+   beginRound(createRound(0, gameRules, { ...round, questionNumber: 0 }, mistakes[0]));
+   void playTimeAudio('现在几点？');
+ }
+
+ async function start() {
+   const selected = rules;
+   setReview(null);
+   setMistakes([]);
+   setStats(initialTimeStats);
+   statsRef.current = initialTimeStats;
+   setBonus('');
+   setSaveError('');
+   setPosition(null);
+   setRanking([]);
+   setSaved(false);
+   setSaving(false);
+   setSkipRanking(false);
+   setChallengeToken(null);
+   setSeconds(TIME_CHALLENGE_SECONDS);
+   if (mode === 'challenge') {
+     try {
+       const response = await fetch('/api/games/time', {
+         method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rules: selected }),
+       });
+       if (!response.ok) throw new Error();
+       const data = await response.json() as { token: string };
+       setChallengeToken(data.token);
+     } catch {
+       setChallengeToken(null);
+     }
+     deadline.current = Date.now() + TIME_CHALLENGE_SECONDS * 1000;
+   }
+   beginRound(createRound(0, selected));
+   void playTimeAudio('现在几点？');
+ }
  async function saveRanking(event:FormEvent<HTMLFormElement>){event.preventDefault();if(saving||saved||!challengeToken)return;const name=rankingName.trim().replace(/\s+/g,' ').slice(0,40);if(name.length<2){setSaveError('Escribe un nombre de al menos 2 caracteres.');return;}setSaving(true);try{if(!guestReady){const guest=await fetch('/api/auth/guest',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({displayName:name})});if(!guest.ok)throw new Error();setGuestReady(true);}const response=await fetch('/api/games/time',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:challengeToken,name,score:stats.score,maxDifficulty:stats.maxDifficulty,correctAnswers:stats.correct,maxStreak:stats.maxStreak,masteryBonusTotal:stats.masteryBonusTotal})});if(!response.ok)throw new Error((await response.json().catch(()=>({}))).error);const data=await response.json();setPosition(data.rank);setRanking(data.ranking);setSaved(true);}catch{setSaveError('No se pudo guardar el ranking. Inténtalo de nuevo.');}finally{setSaving(false)}}
  const openHelp=()=>{returnPhase.current=phaseRef.current;stopTimeAudio();setGamePhase('help')};
  const closeHelp=useCallback(()=>{if(phaseRef.current!=='help')return;setGamePhase(returnPhase.current);queueMicrotask(()=>helpTrigger.current?.focus());},[]);
- const continueAfterCorrection=()=>{if(phaseRef.current!=='correction')return;if(mode==='challenge'&&Date.now()>=deadline.current)finish();else nextRound(statsRef.current.difficulty)};
- async function confirm(){const needed=gameRules==='hard'?2:1;if(phaseRef.current!=='playing'||transition.current||answers.slice(0,needed).some(a=>!a.length))return;if(mode==='challenge'&&Date.now()>=deadline.current){finish();return;}const id=roundId.current;const hard=gameRules==='hard'?validateHardTimeAnswers(challenge,answers):null;const matches=hard?.matches??[validateTimeAnswer(challenge,answers[0])];const success=hard?.success??Boolean(matches[0]);transition.current=true;setTransitioning(true);setFeedback(matches.map(m=>m?'correct':'incorrect'));setPairEquivalent(Boolean(hard?.valid&&!hard.distinct));const scoringAnswer=success?matches.reduce((best,item)=>!best||item!.masteryBonus>best.masteryBonus?item:best,undefined as TimeAnswerVariant|undefined):undefined;const result=scoreTimeAnswer(statsRef.current,scoringAnswer);statsRef.current=result.stats;setStats(result.stats);if(success){if(result.bonus)setBonus(`BONUS! +${result.bonus}`);for(let index=0;index<needed;index++){const match=matches[index];if(!match||id!==roundId.current||phaseRef.current!=='playing')break;setSpeakingAnswer(index);await playTimeAudio(`现在${match.hanzi}`);}setSpeakingAnswer(null);if(id===roundId.current&&phaseRef.current==='playing')nextRound(result.stats.difficulty);}else{transition.current=false;setTransitioning(false);setGamePhase('correction');}}
+ function continueAfterCorrection() {
+   if (phaseRef.current === 'correction') nextRound();
+ }
+
+ async function confirm() {
+   const needed = gameRules === 'hard' ? 2 : 1;
+   if (phaseRef.current !== 'playing' || transition.current || answers.slice(0, needed).some(a => !a.length)) return;
+   if (timed && Date.now() >= deadline.current) {
+     finish();
+     return;
+   }
+   const id = roundId.current;
+   const hard = gameRules === 'hard' ? validateHardTimeAnswers(challenge, answers) : null;
+   const matches = hard?.matches ?? [validateTimeAnswer(challenge, answers[0])];
+   const success = hard?.success ?? Boolean(matches[0]);
+   setFeedback(matches.map(match => match ? 'correct' : 'incorrect'));
+   setPairEquivalent(Boolean(hard?.valid && !hard.distinct));
+
+   // A review never changes the original result or the score sent to the ranking.
+   if (!review) {
+     const scoringAnswer = success ? matches.reduce((best, item) =>
+       !best || item!.masteryBonus > best.masteryBonus ? item : best, undefined as TimeAnswerVariant | undefined) : undefined;
+     const result = scoreTimeAnswer(statsRef.current, scoringAnswer);
+     statsRef.current = result.stats;
+     setStats(result.stats);
+     if (result.bonus) setBonus(`BONUS! +${result.bonus}`);
+   }
+   if (!success) {
+     const miss = {
+       number: review?.[questionNumber - 1].number ?? questionNumber,
+       challenge,
+       variant,
+       responses: matches.map((match, i) => ({ text: answers[i].join(''), valid: Boolean(match) })),
+     };
+     setMistakes(previous => [...previous, miss]);
+     setGamePhase('correction');
+     return;
+   }
+   transition.current = true;
+   setTransitioning(true);
+   for (let index = 0; index < needed; index++) {
+     const match = matches[index];
+     if (!match || id !== roundId.current || phaseRef.current !== 'playing') break;
+     setSpeakingAnswer(index);
+     await playTimeAudio(`现在${match.hanzi}`);
+   }
+   setSpeakingAnswer(null);
+   if (id === roundId.current && phaseRef.current === 'playing') nextRound();
+ }
  const representative=[...new Map(challenge.acceptedAnswers.map(a=>[a.structure,a])).values()],minor=challenge.acceptedAnswers.filter(a=>!representative.includes(a));const quarterError=challenge.minute===15&&answers.some(a=>a.join('').includes('点刻'));
- const renderField=(index:number)=><button type="button" className={`time-answer ${active===index&&!transitioning?'active':''} ${feedback[index]??''} ${speakingAnswer===index?'speaking':''}`} aria-label={`Forma ${index+1}: ${answers[index].join('')||'vacía'}`} onClick={()=>setActive(index)}><span className="time-form-label">Forma {index+1}</span>{answers[index].length?answers[index].map((char,i)=><span className="font-hanzi" key={i}>{char}</span>):<span className="placeholder">Toca los caracteres</span>}</button>;
+ const canEdit = phase === 'playing' && !transitioning;
+ function removeLast(index: number) {
+   if (!canEdit) return;
+   setAnswers(current => current.map((answer, i) => i === index ? answer.slice(0, -1) : answer));
+ }
+ function renderField(index: number) {
+   const answer = answers[index];
+   const last = answer.at(-1);
+   const label = `Forma ${index + 1}: ${answer.join('') || 'vacía'}`;
+   return (
+     <div role="group" aria-label={label} onClick={() => { if (canEdit) setActive(index); }}
+       className={`time-answer ${active===index&&!transitioning?'active':''} ${feedback[index]??''} ${speakingAnswer===index?'speaking':''}`}>
+       <button type="button" className="time-form-label" aria-label={label} disabled={!canEdit}>Forma {index + 1}</button>
+       {last ? answer.slice(0, -1).map((char, i) => <span className="font-hanzi" key={i}>{char}</span>)
+         : <span className="placeholder">Toca los caracteres</span>}
+       {last && <button type="button" className="font-hanzi time-remove" disabled={!canEdit}
+         aria-label={`Quitar ${last} de la forma ${index + 1}`} title="Quitar el último carácter"
+         onClick={() => removeLast(index)}>{last}</button>}
+     </div>
+   );
+ }
  const displayedRules=phase==='idle'?rules:gameRules;
- return <section className={`time-game ${displayedRules==='hard'?'time-game-hard':''}`}>{phase==='idle'?<div className="time-start"><div className="time-intro"><div><h3 className="font-hanzi">现在几点？</h3><p>Xiànzài jǐ diǎn?</p><small>¿Qué hora es?</small><p>{rules==='hard'?'Expresa la hora de dos formas':'Mira el reloj y responde en chino.'}</p></div><div className="time-hard-control"><b className="time-hard-label" aria-hidden={rules!=='hard'}>Avanzado</b><button className="time-hard-switch" type="button" role="switch" aria-checked={rules==='hard'} aria-label="Modo avanzado" onClick={()=>setRules(r=>r==='hard'?'normal':'hard')}><span className="time-switch-track" aria-hidden="true"><span className="time-switch-knob"/></span></button></div></div><div className="time-modes"><button type="button" aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}><span className="font-hanzi time-mode-title" lang="zh-CN">练习</span><small>Practicar</small></button><button type="button" aria-pressed={mode==='challenge'} onClick={()=>setMode('challenge')}><span className="font-hanzi time-mode-title" lang="zh-CN">挑战 · 4分钟</span><small>Reto · 4 min</small></button></div><p className="time-note">{mode==='practice'?'Practica a tu ritmo. Después de cada error podrás escuchar y revisar la respuesta.':'Tienes 4 minutos. El reloj sigue corriendo durante la ayuda y la revisión de respuestas.'}</p><button className="button-primary" type="button" onClick={()=>void start()}><Hanzi>开始</Hanzi><small>Comenzar</small></button></div>
- :phase==='finished'?<div className="time-result"><h3>Tu resultado {gameRules==='hard'&&'· Avanzado'}</h3><strong>{stats.score} puntos</strong>{saved?<p>Ranking guardado{position?` · Puesto #${position}`:''}</p>:skipRanking?<p>Resultado no guardado.</p>:challengeToken?<form className="time-ranking-form" onSubmit={saveRanking}><p>¿Quieres guardar tu resultado en el ranking {gameRules==='hard'?'Avanzado':'Normal'} · 4 min?</p><label htmlFor="time-ranking-name">Nombre</label><input id="time-ranking-name" value={rankingName} onChange={e=>setRankingName(e.target.value)} minLength={2} maxLength={40}/><button className="button-primary" disabled={saving}>Guardar en el ranking</button><button type="button" onClick={()=>setSkipRanking(true)}>Ahora no</button></form>:<p>Has terminado. El ranking no está disponible en este momento.</p>}{saveError&&<p role="alert">{saveError}</p>}<button type="button" onClick={()=>setGamePhase('idle')}>Jugar otra vez</button><div className="time-ranking">{ranking.map(row=><div key={row.rank}><b>#{row.rank}</b><span>{row.player_name}</span><strong>{row.score}</strong></div>)}</div></div>
- :<><div className="time-hud"><div><small>Dificultad {stats.difficulty}</small><progress max="100" value={stats.difficulty}/></div><div className="time-score">{bonus&&<span>{bonus}</span>}<b>{stats.score}</b><small>puntos</small></div><div className="time-timer" aria-label="Tiempo restante">{mode==='practice'?'∞':format(seconds)}</div></div>{gameRules==='hard'&&<div className="time-hard-badge">Avanzado · Dos formas</div>}<div className="time-question"><span className="font-hanzi">现在几点？</span><AudioButton text="现在几点？"/></div><ClockVisual hour={challenge.hour} minute={challenge.minute} variant={history.at(-1)??'classic'}/><div className="time-starter"><span className="font-hanzi">现在</span><AudioButton text="现在"/><span>……</span></div><div className={`time-answer-fields ${gameRules}`}>{renderField(0)}{gameRules==='hard'&&renderField(1)}</div>
- {phase==='correction'?<div className="time-correction"><h4>Respuestas correctas</h4><p>Compara tu respuesta con estos modelos y escucha cómo se pronuncian.</p>{mode==='challenge'&&<p className="time-note">{seconds>0?'El tiempo sigue corriendo. Cuando termines de revisar, pulsa Continuar.':'El tiempo terminó. Puedes revisar la respuesta antes de continuar a tu resultado.'}</p>}{quarterError&&<p role="alert">Falta 一: para decir “y cuarto”, usa 一刻.</p>}{pairEquivalent&&<p role="alert">Las dos respuestas son correctas, pero usan la misma forma. En el modo avanzado necesitas dos construcciones diferentes.</p>}<div className="time-alternatives">{representative.map(a=><article key={a.hanzi}><small>{labels[a.structure]}</small><AnswerLine answer={a}/></article>)}</div>{minor.length>0&&<details><summary>Más variantes válidas</summary>{minor.map(a=><AnswerLine answer={a} key={a.hanzi}/>)}</details>}<button className="button-primary" onClick={continueAfterCorrection}><Hanzi>继续</Hanzi> · Continuar</button></div>
- :<><div className="time-controls"><button type="button" onClick={()=>setAnswers(current=>current.map((a,i)=>i===active?a.slice(0,-1):a))} disabled={!answers[active].length||transitioning}>← Borrar</button><button className="button-primary" type="button" onClick={()=>void confirm()} disabled={answers.slice(0,gameRules==='hard'?2:1).some(a=>!a.length)||transitioning}>✓ Confirmar</button></div><div className="time-palette">{timeTokens.map(token=><button type="button" className="font-hanzi" key={token.hanzi} aria-label={`Añadir ${token.hanzi}`} disabled={transitioning} onClick={()=>{setAnswers(current=>current.map((a,i)=>i===active?[...a,token.hanzi]:a));void playTimeAudio(token.hanzi)}}>{token.hanzi}</button>)}</div></>}
- {(phase==='playing'||phase==='correction')&&!transitioning&&<button ref={helpTrigger} type="button" className="time-help-trigger" aria-label="Abrir ayuda del juego de la hora" onClick={openHelp}><span className="font-hanzi">帮助</span> <span aria-hidden="true">🖐️</span></button>}{phase==='help'&&<TimeHelp seconds={mode==='challenge'?seconds:null} onClose={closeHelp}/>}</>}</section>
+ const originalResult = mode === 'practice' ? `Acertaste ${stats.correct} de ${practiceLength}` : `${stats.score} puntos`;
+ const initialTitle = mode === 'practice' ? 'Práctica completada' : gameRules === 'hard' ? 'Tu resultado · Avanzado' : 'Tu resultado';
+ return <section className={`time-game ${displayedRules==='hard'?'time-game-hard':''}`}>
+ {phase === 'idle' ? <div className="time-start">
+   <div className="time-intro">
+     <div>
+       <h3 className="font-hanzi">现在几点？</h3>
+       <p>Xiànzài jǐ diǎn?</p>
+       <small>¿Qué hora es?</small>
+       <p>{rules === 'hard' ? 'Expresa cada hora de dos formas.' : 'Mira el reloj y responde en chino.'}</p>
+     </div>
+     <div className="time-hard-control">
+       <b className="time-hard-label">Avanzado</b>
+       <button className="time-hard-switch" type="button" role="switch" aria-checked={rules === 'hard'}
+         aria-label="Modo avanzado" onClick={() => setRules(r => r === 'hard' ? 'normal' : 'hard')}>
+         <span className="time-switch-track" aria-hidden="true"><span className="time-switch-knob"/></span>
+       </button>
+     </div>
+   </div>
+   <div className="time-modes">
+     <button type="button" aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>
+       <span className="font-hanzi time-mode-title" lang="zh-CN">练习</span><small>Practicar</small>
+     </button>
+     <button type="button" aria-pressed={mode === 'challenge'} onClick={() => setMode('challenge')}>
+       <span className="font-hanzi time-mode-title" lang="zh-CN">挑战 · 4分钟</span><small>Reto · 4 min</small>
+     </button>
+   </div>
+   {mode === 'practice' ? <>
+     <fieldset className="time-length">
+       <legend>¿Cuántas preguntas?</legend>
+       <div>
+         {practiceLengths.map(count => <button key={count} type="button" aria-label={`${count} preguntas`}
+           aria-pressed={practiceLength === count} onClick={() => setPracticeLength(count)}>{count}</button>)}
+       </div>
+     </fieldset>
+     <p className="time-note">{rules === 'hard' ? 'Cada reloj cuenta como una pregunta.' : 'Sin cronómetro y con correcciones.'}</p>
+   </> : <p className="time-note">Tienes 4 minutos. El reloj sigue corriendo durante la ayuda y la revisión de respuestas.</p>}
+   <button className="button-primary" type="button" onClick={() => void start()}>
+     <Hanzi>开始</Hanzi><small>Comenzar</small>
+   </button>
+ </div>
+ :phase === 'finished' ? <div className="time-result time-practice-result">
+   <div className="time-result-heading" role="status">
+     <h3>{review ? 'Repaso completado' : initialTitle}</h3>
+     <strong>{review ? `Corregiste ${review.length - mistakes.length} de ${review.length}` : originalResult}</strong>
+     {review && <span>Resultado inicial · {originalResult}</span>}
+   </div>
+   <div className="time-result-actions">
+     {mistakes.length > 0 && <button type="button" className="button-primary" disabled={saving} onClick={startReview}>
+       Repasar errores ({mistakes.length})
+     </button>}
+     <button type="button" className={mistakes.length ? undefined : 'button-primary'} onClick={() => {
+       stopTimeAudio();
+       setGamePhase('idle');
+     }}>Jugar otra vez</button>
+   </div>
+   {mistakes.length > 0 && <MistakeList mistakes={mistakes}/>}
+   {mode === 'challenge' && <>
+     {saved ? <p>Ranking guardado{position ? ` · Puesto #${position}` : ''}</p>
+       : skipRanking ? <p>Resultado no guardado.</p>
+       : challengeToken ? <form className="time-ranking-form" onSubmit={saveRanking}>
+         <p>¿Quieres guardar tu resultado en el ranking {gameRules === 'hard' ? 'Avanzado' : 'Normal'} · 4 min?</p>
+         <label htmlFor="time-ranking-name">Nombre</label>
+         <input id="time-ranking-name" value={rankingName} onChange={e => setRankingName(e.target.value)} minLength={2} maxLength={40}/>
+         <button className="button-primary" disabled={saving}>Guardar en el ranking</button>
+         <button type="button" onClick={() => setSkipRanking(true)}>Ahora no</button>
+       </form> : <p>Has terminado. El ranking no está disponible en este momento.</p>}
+     {saveError && <p role="alert">{saveError}</p>}
+     {ranking.length > 0 && <div className="time-ranking">
+       {ranking.map(row => <div key={row.rank}><b>#{row.rank}</b><span>{row.player_name}</span><strong>{row.score}</strong></div>)}
+     </div>}
+   </>}
+ </div>
+ :<>
+   {!timed ? <div className="time-hud time-practice-progress">
+     <div role="status">
+       <strong>{review ? 'Repaso' : 'Pregunta'} {questionNumber} de {totalQuestions}</strong>
+       <span>{lastQuestion ? 'Última pregunta' : remaining === 1 ? 'Queda 1 más' : `Quedan ${remaining} más`}</span>
+     </div>
+     <progress aria-label="Pregunta actual" max={totalQuestions} value={questionNumber}/>
+   </div> : <div className="time-hud">
+     <div><small>Dificultad {stats.difficulty}</small><progress max="100" value={stats.difficulty}/></div>
+     <div className="time-score">{bonus && <span>{bonus}</span>}<b>{stats.score}</b><small>puntos</small></div>
+     <div className="time-timer" aria-label="Tiempo restante">{format(seconds)}</div>
+   </div>}
+   {gameRules==='hard'&&<div className="time-hard-badge">Avanzado · Dos formas</div>}<div className="time-question"><span className="font-hanzi">现在几点？</span><AudioButton text="现在几点？"/></div><ClockVisual hour={challenge.hour} minute={challenge.minute} variant={variant}/><div className="time-starter"><span className="font-hanzi">现在</span><AudioButton text="现在"/><span>……</span></div><div className={`time-answer-fields ${gameRules}`}>{renderField(0)}{gameRules==='hard'&&renderField(1)}</div>
+ {phase==='correction'?<div className="time-correction"><h4>Respuestas correctas</h4><p>Compara tu respuesta con estos modelos y escucha cómo se pronuncian.</p>{timed&&<p className="time-note">{seconds>0?'El tiempo sigue corriendo. Cuando termines de revisar, pulsa Continuar.':'El tiempo terminó. Puedes revisar la respuesta antes de continuar a tu resultado.'}</p>}{quarterError&&<p role="alert">Falta 一: para decir “y cuarto”, usa 一刻.</p>}{pairEquivalent&&<p role="alert">Las dos respuestas son correctas, pero usan la misma forma. En el modo avanzado necesitas dos construcciones diferentes.</p>}<div className="time-alternatives">{representative.map(a=><article key={a.hanzi}><small>{labels[a.structure]}</small><AnswerLine answer={a}/></article>)}</div>{minor.length>0&&<details><summary>Más variantes válidas</summary>{minor.map(a=><AnswerLine answer={a} key={a.hanzi}/>)}</details>}<button className="button-primary" onClick={continueAfterCorrection}>
+   {lastQuestion ? 'Ver resultado' : <><Hanzi>继续</Hanzi> · Continuar</>}
+ </button></div>
+ :<>
+   <div className="time-controls">
+     <button type="button" onClick={() => removeLast(active)} disabled={!canEdit || !answers[active].length}>← Borrar</button>
+     <button className="button-primary" type="button" onClick={() => void confirm()}
+       disabled={!canEdit || answers.slice(0, gameRules === 'hard' ? 2 : 1).some(a => !a.length)}>✓ Confirmar</button>
+   </div>
+   <div className="time-palette">
+     {palette.map(char => <button type="button" className="font-hanzi" key={char} aria-label={`Añadir ${char}`}
+       disabled={!canEdit} onClick={() => {
+         setAnswers(current => current.map((a, i) => i === active ? [...a, char] : a));
+         void playTimeAudio(char);
+       }}>{char}</button>)}
+   </div>
+ </>}
+ {(phase==='playing'||phase==='correction')&&!transitioning&&<button ref={helpTrigger} type="button" className="time-help-trigger" aria-label="Abrir ayuda del juego de la hora" onClick={openHelp}><span className="font-hanzi">帮助</span> <span aria-hidden="true">🖐️</span></button>}{phase==='help'&&<TimeHelp seconds={timed?seconds:null} onClose={closeHelp}/>}</>}</section>
 }
