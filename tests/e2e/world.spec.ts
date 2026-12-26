@@ -1,9 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
+import { lines } from '../../components/world/lines';
+import type { TurnKey } from '../../components/world/mission';
 
 const world = '/world/beijing-08a4a065c30cdbac0a74191994917d98';
+const locationAudio = '/audio/world/player/location.mp3';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const tap = (page: Page, name: string) => button(page, name).tap();
 const exact = (page: Page, text: string) => page.getByText(text, { exact: true });
+
+// Keep the real MP3 and its natural ended event, even on the longest routes.
+async function fasterAudio(page: Page) {
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.defaultPlaybackRate = this.playbackRate = 3;
+      return play.call(this);
+    };
+  });
+}
+
+async function reply(page: Page, text: string, next?: TurnKey) {
+  const dialog = page.locator('.mw-dialogue');
+  await dialog.locator('.mw-choice [data-reply]').filter({ hasText: text }).tap();
+  if (next) await expect(dialog).toHaveAttribute('data-turn', next, { timeout: 15_000 });
+  else await expect(dialog).toHaveCount(0, { timeout: 15_000 });
+}
 
 if (process.env.WORLD_BASE_URL) test.use({ baseURL: process.env.WORLD_BASE_URL });
 test.use({
@@ -32,6 +53,7 @@ test('la prueba solo abre con su enlace y no figura en inicio ni en Juegos', asy
 
 test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fresas en el 35', async ({ page }) => {
   test.setTimeout(90_000);
+  await fasterAudio(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const phone = button(page, 'Contestar a Song Hua');
@@ -50,9 +72,7 @@ test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fre
     await phone.tap();
     await expect(exact(page, '你现在在什么地方？')).toBeVisible();
     await expect(exact(page, 'Nǐ xiànzài zài shénme dìfang?')).toHaveCount(0);
-    const audio = page.waitForResponse(
-      (r) => r.ok() && r.url().endsWith('/audio/mandarin/example-2cfc2f549173fb21.mp3'),
-    );
+    const audio = page.waitForResponse((r) => r.ok() && r.url().endsWith(locationAudio));
     await tap(page, 'Escuchar 我在超市前边。');
     await audio;
     await expect(exact(page, '你现在在什么地方？')).toBeVisible();
@@ -61,27 +81,35 @@ test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fre
     await expect(exact(page, '¿Dónde estás ahora?')).toHaveCount(0);
     await tap(page, 'Mostrar español');
     await expect(exact(page, '¿Dónde estás ahora?')).toBeVisible();
-    await page.getByRole('button', { name: /^我在超市前边/ }).tap();
+    await reply(page, '我在超市前边。', 'find');
     await expect(button(page, 'Mostrar pinyin')).toBeVisible();
     await expect(exact(page, '¿Hay un restaurante enfrente?')).toHaveCount(0);
-    await tap(page, '有。有一个很大的饭馆。');
-    await tap(page, '等一下，你说什么？');
-    await tap(page, '什么叫“胡同”？');
+    await reply(page, '有。有一个很大的饭馆。', 'route');
+    await reply(page, '等一下，你说什么？', 'again');
+    await reply(page, '什么叫“胡同”？', 'explain');
+    const visibleHistory = page.locator('.mw-history li:visible');
+    await expect(visibleHistory).toHaveCount(2);
+    await expect(visibleHistory.last()).toHaveAttribute('data-line', 'l6t9');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(visibleHistory).toHaveCount(5);
+    await expect(visibleHistory.first()).toHaveAttribute('data-line', 'l6t5');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(visibleHistory).toHaveCount(2);
     await expect(exact(page, '就是小街道。')).toBeVisible();
-    await tap(page, '对，这儿有一条胡同。');
+    await reply(page, '对，这儿有一条胡同。', 'address');
     await expect(exact(page, '我家就在这条胡同里，是35号。')).toBeVisible();
-    await tap(page, '谢谢！');
+    await reply(page, '谢谢！');
   });
 
   await test.step('el vendedor acepta la oferta y el cobro ocurre al pagar', async () => {
     await tap(page, 'Hablar con la vendedora');
-    await tap(page, '草莓怎么卖？');
-    await tap(page, '您的草莓真贵。');
-    await tap(page, '便宜点儿吧，十四块一斤，好吗？');
+    await reply(page, '草莓怎么卖？', 'cost');
+    await reply(page, '您的草莓真贵。', 'taste');
+    await reply(page, '便宜点儿吧，十四块一斤，好吗？', 'deal');
     await expect(exact(page, '三十块两斤。')).toBeVisible();
-    await tap(page, '我要两斤草莓。');
+    await reply(page, '我要两斤草莓。', 'payment');
     await expect(exact(page, '两斤草莓 · ¥30')).toBeVisible();
-    await tap(page, '我给您钱。');
+    await reply(page, '我给您钱。');
     await expect(exact(page, '¥0')).toBeVisible();
     await tap(page, 'Mochila');
     await expect(button(page, 'Fresas')).toHaveAttribute('aria-pressed', 'true');
@@ -109,8 +137,8 @@ test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fre
     }
     await lane.tap();
     await tap(page, 'Visitar el número 35');
-    await tap(page, '生日快乐！这是你的生日礼物。');
-    await tap(page, '干杯！祝林强生日快乐！');
+    await reply(page, '生日快乐！这是你的生日礼物。', 'toast');
+    await reply(page, '干杯！祝林强生日快乐！');
     await expect(exact(page, '3 / 3')).toBeVisible();
     await tap(page, 'Mostrar pinyin');
     await expect(page.getByText(/Completaste 2 de 3 escenas sin pistas de lectura/)).toBeVisible();
@@ -134,9 +162,86 @@ test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fre
   expect(errors).toEqual([]);
 });
 
+type AudioWindow = typeof window & { worldAudio: { sources: string[]; player?: HTMLMediaElement } };
+
+// These checks control only the browser's media events. The game owns all transitions.
+async function controlledCall(page: Page) {
+  await page.addInitScript(() => {
+    const state: AudioWindow['worldAudio'] = { sources: [] };
+    (window as AudioWindow).worldAudio = state;
+    HTMLMediaElement.prototype.play = function () {
+      state.player = this;
+      state.sources.push(new URL(this.src).pathname);
+      return Promise.resolve();
+    };
+  });
+  const sources = () => page.evaluate(() => (window as AudioWindow).worldAudio.sources);
+  const signal = (type: 'ended' | 'error') =>
+    page.evaluate((event) => {
+      const { player } = (window as AudioWindow).worldAudio;
+      if (!player) throw Error('No se inició la reproducción');
+      player.dispatchEvent(new Event(event));
+    }, type);
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await tap(page, 'Contestar a Song Hua');
+  await expect.poll(sources).toEqual([lines.where.src]);
+  await signal('ended');
+  await page.locator('[data-reply="location"]').tap();
+  const selected = page.locator('.mw-choice.is-selected [data-reply="location"]');
+  await expect(selected).toBeVisible();
+  await expect(selected).toBeDisabled();
+  return { sources, signal, selected };
+}
+
+test('escucha una sola respuesta antes de avanzar y repite el historial sin enviar otro turno', async ({
+  page,
+}) => {
+  const { sources, signal, selected } = await controlledCall(page);
+  const box = await selected.boundingBox();
+  if (!box) throw Error('Falta la respuesta seleccionada');
+  // A second physical tap must not queue another play, even if the button is now disabled.
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator('.mw-utterance')).toContainText(lines.where.zh);
+  const pair = [lines.where.src, locationAudio];
+  expect(await sources()).toEqual(pair);
+  await signal('ended');
+  const current = page.locator('.mw-utterance');
+  await expect(current).toContainText(lines.l6t4.zh);
+  const history = page.locator('.mw-history');
+  const player = history.locator('[data-role="player"][data-line="location"]');
+  await expect(player).toHaveCount(1);
+  await expect(player).toContainText(lines.location.zh);
+  await expect(history.locator('[data-role="npc"][data-line="where"]')).toContainText(lines.where.zh);
+  await signal('ended');
+  await player.getByRole('button').tap();
+  await expect.poll(sources).toEqual([...pair, lines.l6t4.src, locationAudio]);
+  await signal('ended');
+  await expect(current).toContainText(lines.l6t4.zh);
+  await expect(player).toHaveCount(1);
+  await expect(page.locator('[data-reply="l6t5"]')).toBeEnabled();
+});
+
+test('cerrar cancela la respuesta en curso y un fallo del MP3 permite continuar', async ({ page }) => {
+  const { sources, signal, selected } = await controlledCall(page);
+  await tap(page, 'Cerrar');
+  await signal('ended');
+  await expect(button(page, 'Contestar a Song Hua')).toContainText('0/3');
+  expect(await sources()).toEqual([lines.where.src, locationAudio]);
+  await tap(page, 'Contestar a Song Hua');
+  await expect(page.locator('.mw-history [data-role="player"]')).toHaveCount(0);
+  await signal('ended');
+  await page.locator('[data-reply="location"]').tap();
+  await expect(selected).toBeVisible();
+  await signal('error');
+  await expect(page.locator('.mw-utterance')).toContainText(lines.l6t4.zh);
+  await signal('ended');
+  await expect(page.locator('[data-reply="l6t5"]')).toBeEnabled();
+});
+
 test('el dictado exige una frase completa, respeta la elección del jugador y permite seguir por toque', async ({
   page,
 }) => {
+  await fasterAudio(page);
   // Fake recognition results only. No microphone is used and no voice leaves the test.
   await page.addInitScript(() => {
     const utterances = ['草莓', '我不知道。'];
@@ -163,8 +268,8 @@ test('el dictado exige una frase completa, respeta la elección del jugador y pe
   await expect(page.getByText(/No reconocí/)).toBeVisible();
   await expect(exact(page, '你现在在什么地方？')).toBeVisible();
   await tap(page, 'Responder por voz');
-  await expect(exact(page, '对面有没有一个饭馆？')).toBeVisible();
-  await tap(page, '有。有一个很大的饭馆。');
+  await expect(page.locator('.mw-utterance')).toContainText('对面有没有一个饭馆？', { timeout: 15_000 });
+  await reply(page, '有。有一个很大的饭馆。', 'route');
   await expect(exact(page, '你先过马路。饭馆后边有一条胡同。')).toBeVisible();
   await tap(page, 'Cerrar');
   expect(api).toEqual([]);
@@ -172,6 +277,7 @@ test('el dictado exige una frase completa, respeta la elección del jugador y pe
 
 test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mochila', async ({ page }) => {
   test.setTimeout(60_000);
+  await fasterAudio(page);
   const portrait = { width: 393, height: 710 };
   const landscape = { width: 852, height: 294 };
   const resize = async (viewport: typeof portrait) => {
@@ -196,8 +302,8 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
     await page.mouse.up();
   }
   await tap(page, 'Hablar con la vendedora');
-  await tap(page, '草莓怎么卖？');
-  await tap(page, '您的草莓真贵。');
+  await reply(page, '草莓怎么卖？', 'cost');
+  await reply(page, '您的草莓真贵。', 'taste');
   await tap(page, 'Mostrar pinyin');
   await tap(page, 'Mostrar español');
   const translation = page.locator('.mw-utterance [lang="es"]');
@@ -209,9 +315,9 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
   await expect(translation).toBeInViewport({ ratio: 0.99 });
   await resize(landscape);
   await expect(translation).toBeInViewport({ ratio: 0.99 });
-  await page.locator('[data-reply="l7t12"]').tap();
-  await tap(page, '我要两斤草莓。');
-  await tap(page, '我给您钱。');
+  await reply(page, '便宜点儿吧，十四块一斤，好吗？', 'deal');
+  await reply(page, '我要两斤草莓。', 'payment');
+  await reply(page, '我给您钱。');
   await resize(portrait);
   await resize(landscape);
   await expect(button(page, 'Hablar con la vendedora')).toBeInViewport();

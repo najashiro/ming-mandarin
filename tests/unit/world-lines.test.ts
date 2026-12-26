@@ -1,6 +1,8 @@
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lines, type LineId } from '@/components/world/lines';
+import { turns } from '@/components/world/mission';
+import { lineSource } from '@/components/world/media';
 import lesson6 from '@/data/lesson6-public.json';
 import lesson7 from '@/data/lesson7-public.json';
 import { FRUITS } from '@/data/fruit-market';
@@ -28,8 +30,19 @@ describe('Míng World · audio y ayudas de lectura', () => {
     }
   });
 
+  it('mantiene una toma propia para cada opción y conserva la grabación de cada interlocutor', () => {
+    for (const { speaker, replies } of Object.values(turns)) {
+      expect(lineSource(speaker, 'npc')).toBe(lines[speaker].src);
+      for (const [reply] of replies) {
+        const voice = readFileSync('public' + lineSource(reply, 'player'));
+        expect(voice.length, reply).toBeGreaterThan(1024);
+        expect(voice.equals(readFileSync('public' + lines[reply].src)), reply).toBe(false);
+      }
+    }
+  });
+
   it('usa el pedido de dos jin de fresas del mercado de Míng sin agregar otras frutas', () => {
-    const order = marketOrder(FRUITS.find(item => item.id === 'strawberry')!);
+    const order = marketOrder(FRUITS.find((item) => item.id === 'strawberry')!);
     expect(lines.buyTwo).toMatchObject({ zh: order.hanzi, py: order.pinyin });
   });
 });

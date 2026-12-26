@@ -1,40 +1,54 @@
 import { lines, type LineId } from './lines';
 
+export type Voice = 'player' | 'npc';
+
+export function lineSource(key: LineId, voice: Voice) {
+  return voice === 'player' ? `/audio/world/player/${key}.mp3` : lines[key].src;
+}
+
 // Keep one media element across the entire walk so a tap unlocks that element on iOS.
 export function streetAudio(onChange: (key: LineId | null) => void, onError: () => void) {
   const player = new Audio();
   player.preload = 'none';
   let sequence = 0;
-  function stop() {
+  let watchdog: number | undefined;
+
+  function cancel() {
     sequence++;
-    player.pause();
+    clearTimeout(watchdog);
     player.onended = player.onerror = null;
+    player.pause();
+  }
+  function stop() {
+    cancel();
     onChange(null);
   }
-  function play(key: LineId) {
-    stop();
+  function play(key: LineId, voice: Voice = 'npc', after?: () => void) {
+    cancel();
     const token = sequence;
-    const fail = () => {
-      if (token === sequence) {
-        stop();
-        onError();
-      }
+    // Only natural completion or a load failure advances a reply. Closing the
+    // scene or stopping playback invalidates any outstanding callbacks.
+    const finish = (failed: boolean) => {
+      if (token !== sequence) return;
+      stop();
+      after?.();
+      if (failed) onError();
     };
-    player.onended = () => {
-      if (token === sequence) stop();
-    };
+    const fail = () => finish(true);
+    player.onended = () => finish(false);
     player.onerror = fail;
-    player.src = lines[key].src;
+    player.src = lineSource(key, voice);
     onChange(key);
+    // The longest player recording is 5 seconds. Avoid trapping a turn if
+    // iOS stalls while loading an MP3 and never fires an error.
+    if (after) watchdog = window.setTimeout(fail, 14000);
     player.play().catch(fail);
   }
   return {
     play,
     stop,
     dispose() {
-      sequence++;
-      player.onended = player.onerror = null;
-      player.pause();
+      cancel();
       player.removeAttribute('src');
     },
   };

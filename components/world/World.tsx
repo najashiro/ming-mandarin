@@ -6,7 +6,7 @@ import { Icon, Letter, Strawberry, type IconName } from './Icons';
 import { ScreenGuide } from './ScreenGuide';
 import type { GameScene, Site } from './scene';
 import { lines, type LineId } from './lines';
-import { listen, speechEngine, streetAudio } from './media';
+import { listen, speechEngine, streetAudio, type Voice } from './media';
 import {
   turns,
   fresh,
@@ -21,6 +21,7 @@ import {
   type TurnKey,
 } from './mission';
 
+type Message = { id: LineId; role: Voice; index: number };
 type Panel = 'street' | 'phone' | 'bag' | 'instructions' | 'dialogue' | 'complete' | 'restart';
 const names = { market: '老板', call: '宋华', door: '林强' } as const;
 const markerIcon: Record<Site, IconName> = { market: 'chat', lane: 'lane', door: 'door' };
@@ -77,6 +78,10 @@ export default function World() {
     [site, setSite] = useState<Site | null>(null);
   const [chapter, setChapter] = useState<Chapter>('call'),
     [turn, setTurn] = useState<TurnKey>('call');
+  const [history, setHistory] = useState<Message[]>([]);
+  const [selected, setSelected] = useState<LineId | null>(null);
+  const answering = useRef(false);
+  const [replaying, setReplaying] = useState<number | null>(null);
   const [level, setLevel] = useState(0),
     [playing, setPlaying] = useState<LineId | null>(null);
   const [speech, setSpeech] = useState<'idle' | 'notice' | 'listening' | 'unsupported' | 'retry' | 'denied'>(
@@ -105,14 +110,23 @@ export default function World() {
     cancelVoice.current = null;
     setSpeech('idle');
   }
-  function play(key: LineId) {
+  function play(key: LineId, voice: Voice = 'npc', index: number | null = null) {
+    if (answering.current) return;
     stopVoice();
     setSilent(false);
-    audio.current?.play(key);
+    setReplaying(index);
+    audio.current?.play(key, voice);
+  }
+  function cancelReply() {
+    answering.current = false;
+    setSelected(null);
+    setReplaying(null);
+    audio.current?.stop();
   }
   function open(next: Panel) {
     stopVoice();
-    audio.current?.stop();
+    cancelReply();
+    setHistory([]);
     setLevel(0);
     setSilent(false);
     setToast('');
@@ -163,7 +177,8 @@ export default function World() {
       }
       if (!progress.market || !progress.call) {
         open('phone');
-        play(progress.market ? 'l6t12' : 'buyTwo');
+        if (progress.market) play('l6t12');
+        else play('buyTwo', 'player');
         return;
       }
     }
@@ -177,27 +192,36 @@ export default function World() {
   }
   function select(reply: LineId, fromVoice = false) {
     const answer = dialogue.replies.find(([id]) => id === reply);
-    if (!answer) return;
+    if (!answer || answering.current || !audio.current) return;
+    answering.current = true;
     stopVoice();
-    setLevel(0);
+    setSilent(false);
+    setReplaying(null);
+    setSelected(reply);
     const next = answer[1];
-    let p = progress;
-    if (fromVoice) {
-      p = record(p, chapter, 'spoken');
-      save(p);
-    }
-    if (next === 'success' || next === 'exit') {
-      if (next === 'success') {
-        p = complete(p, chapter);
-        save(p);
+    audio.current.play(reply, 'player', () => {
+      answering.current = false;
+      setSelected(null);
+      setLevel(0);
+      let p = fromVoice ? record(progress, chapter, 'spoken') : progress;
+      if (next === 'success') p = complete(p, chapter);
+      if (p !== progress) save(p);
+      if (next === 'success' || next === 'exit') {
+        open(p.door ? 'complete' : 'street');
+        if (next === 'success' && !p.door) setToast(chapter === 'market' ? '两斤草莓  ·  −¥30' : '宋华  ·  35号');
+        return;
       }
-      open(p.door ? 'complete' : 'street');
-      if (next === 'success' && !p.door) setToast(chapter === 'market' ? '两斤草莓  ·  −¥30' : '宋华  ·  35号');
-      play(reply);
-      return;
-    }
-    setTurn(next);
-    play(turns[next].speaker);
+      setHistory((previous) => {
+        const index = (previous.at(-1)?.index ?? -1) + 1;
+        const pair: Message[] = [
+          { id: dialogue.speaker, role: 'npc', index },
+          { id: reply, role: 'player', index: index + 1 },
+        ];
+        return [...previous.slice(-3), ...pair];
+      });
+      setTurn(next);
+      play(turns[next].speaker);
+    });
   }
   function startVoice() {
     if (speech === 'listening') {
@@ -281,7 +305,7 @@ export default function World() {
     const pause = () => {
       if (document.hidden) {
         stopVoice();
-        audio.current?.stop();
+        cancelReply();
       }
     };
     document.addEventListener('visibilitychange', pause);
@@ -324,12 +348,12 @@ export default function World() {
     if (engine.current) engine.current.stick.x = engine.current.stick.y = 0;
     e.currentTarget.removeAttribute('style');
   }
-  const replay = (key: LineId) => (
+  const replay = (key: LineId, voice: Voice = 'npc') => (
     <Round
-      name={playing === key ? 'wave' : 'replay'}
-      active={playing === key}
+      name={playing === key && replaying === null ? 'wave' : 'replay'}
+      active={playing === key && replaying === null}
       label={'Escuchar ' + lines[key].zh}
-      onClick={() => play(key)}
+      onClick={() => play(key, voice)}
     />
   );
   const bulb = (
@@ -457,8 +481,32 @@ export default function World() {
             <Icon name={chapter === 'call' ? 'call' : 'chat'} />
             {names[chapter]}
           </div>
-          <div className="mw-conversation" key={turn}>
-            <div className="mw-utterance">
+          <fieldset className="mw-conversation" disabled={selected !== null} aria-label="Diálogo">
+            {history.length > 0 && (
+              <div className="mw-history-space" style={{ height: history.length * 46 }}>
+                <ol className="mw-history" key={history.at(-1)?.index} aria-label="Historial de conversación">
+                  {history.map(({ role, id, index }) => {
+                    const speaking = replaying === index && playing === id;
+                    const speaker = role === 'player' ? '我' : names[chapter];
+                    return (
+                      <li key={index} data-role={role} data-line={id}>
+                        <button
+                          type="button"
+                          className={speaking ? 'is-active' : ''}
+                          onClick={() => play(id, role, index)}
+                          aria-label={`Repetir ${speaker} · ${lines[id].zh}`}
+                        >
+                          <b>{speaker}</b>
+                          <span>{lines[id].zh}</span>
+                          <Icon name={speaking ? 'wave' : 'replay'} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
+            <div className="mw-utterance" key={history.at(-1)?.index ?? -1}>
               <div className="mw-words" aria-live="polite">
                 <strong>{lines[dialogue.speaker].zh}</strong>
                 <Translation id={dialogue.speaker} level={level} />
@@ -469,12 +517,12 @@ export default function World() {
             <div className="mw-responses">
               <div className="mw-choices">
                 {dialogue.replies.map(([id]) => (
-                  <div key={id} className="mw-choice">
+                  <div key={id} className={'mw-choice' + (selected === id ? ' is-selected' : '')}>
                     <button data-reply={id} onClick={() => select(id)}>
                       {lines[id].zh}
                       <Translation id={id} level={level} />
                     </button>
-                    {replay(id)}
+                    {replay(id, 'player')}
                   </div>
                 ))}
               </div>
@@ -486,7 +534,7 @@ export default function World() {
                 extra="mw-mic"
               />
             </div>
-          </div>
+          </fieldset>
           {speech !== 'idle' && (
             <div className={'mw-voice is-' + speech} lang="es" role="status">
               {speech === 'notice' && (
@@ -538,8 +586,9 @@ export default function World() {
                 </p>
                 <ScreenGuide help />
                 <p>
-                  Toca una frase para responder. El altavoz solo reproduce el audio. La bombilla muestra primero el
-                  pinyin y después el español. Usar el micrófono es opcional.
+                  Toca una frase para responder en voz alta con la voz del protagonista. El altavoz permite
+                  escuchar antes de elegir. Toca un mensaje anterior para volver a oírlo. La bombilla muestra
+                  primero el pinyin y después el español. Usar el micrófono es opcional.
                 </p>
                 <p>
                   {canSave
@@ -653,7 +702,7 @@ export default function World() {
                             <Icon name="mic" />
                             {progress.spoken.length}/3
                           </span>
-                          {replay('cheers')}
+                          {replay('cheers', 'player')}
                           {bulb}
                         </div>
                         {level > 0 && (
@@ -673,7 +722,7 @@ export default function World() {
                             onClick={() => {
                               setItem(id);
                               setLevel(0);
-                              play(id);
+                              play(id, id === 'buyTwo' ? 'player' : 'npc');
                             }}
                             className={item === id ? 'is-active' : ''}
                           >
