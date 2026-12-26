@@ -1,9 +1,12 @@
 import { lines, type LineId } from './lines';
 
+import { npcVoices } from './voices';
+
 export type Voice = 'player' | 'npc';
 
 export function lineSource(key: LineId, voice: Voice) {
-  return voice === 'player' ? `/audio/world/player/${key}.mp3` : lines[key].src;
+  if (voice === 'player' || npcVoices.has(key)) return `/audio/world/${voice}/${key}.mp3`;
+  return lines[key].src;
 }
 
 // Keep one media element across the entire walk so a tap unlocks that element on iOS.

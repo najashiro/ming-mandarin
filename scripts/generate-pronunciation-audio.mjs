@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, '..');
 const manifestDefinitions = [
+  { path: path.join(projectDirectory, 'docs', 'world-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'world'), scope: 'world', optIn: true },
   { path: path.join(projectDirectory, 'data', 'lesson6-dialogue-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'mandarin'), scope: 'lesson6-dialogues' },
-  { path: path.join(projectDirectory, 'docs', 'lesson7-audio-carrier-plan.json'), directory: path.join(projectDirectory, 'output', 'audio', 'lesson7-carriers'), scope: 'lesson7-carriers' },
+  { path: path.join(projectDirectory, 'docs', 'lesson7-audio-carrier-plan.json'), directory: path.join(projectDirectory, 'output', 'audio', 'lesson7-carriers'), scope: 'lesson7-carriers', optIn: true },
   { path: path.join(projectDirectory, 'data', 'lesson7-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'mandarin'), scope: 'lesson7' },
   { path: path.join(projectDirectory, 'data', 'vocabulary-example-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'mandarin'), scope: 'vocabulary-examples' },
   { path: path.join(projectDirectory, 'data', 'vocabulary-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'mandarin'), scope: 'vocabulary' },
@@ -29,7 +30,7 @@ if (existsSync(localEnvironment)) process.loadEnvFile(localEnvironment);
 const apiKey = process.env.OPENAI_API_KEY?.trim();
 const force = process.argv.includes('--force');
 const dryRun = process.argv.includes('--dry-run');
-const scope = process.argv.find((argument) => argument.startsWith('--scope='))?.split('=', 2)[1];
+const scope = process.argv.find((argument) => argument.startsWith('--scope='))?.slice('--scope='.length);
 const only = process.argv.find((argument) => argument.startsWith('--only='))?.split('=', 2)[1];
 const idsFile = process.argv.find((argument) => argument.startsWith('--ids-file='))?.split('=', 2)[1];
 const checkpointDirectory = process.argv.find((argument) => argument.startsWith('--checkpoint-dir='))?.split('=', 2)[1];
@@ -40,10 +41,19 @@ if (!apiKey && !dryRun) {
   process.exit(1);
 }
 
-const manifests = await Promise.all(manifestDefinitions.filter(definition => scope ? definition.scope === scope : definition.scope !== 'lesson7-carriers').map(async (definition) => ({
-  ...definition,
-  clips: JSON.parse(await readFile(definition.path, 'utf8')).clips,
-})));
+const manifests = await Promise.all(manifestDefinitions
+  .filter(definition => scope ? definition.scope === scope : !definition.optIn)
+  .map(async (definition) => {
+    const manifest = JSON.parse(await readFile(definition.path, 'utf8'));
+    const clips = definition.scope === 'world'
+      ? manifest.clips.map(clip => ({
+          ...clip,
+          model: manifest.model,
+          standaloneInstructions: manifest.instructionsByRole[clip.role],
+        }))
+      : manifest.clips;
+    return { ...definition, clips };
+  }));
 const clips = manifests.flatMap((manifest) => manifest.clips.map((clip) => ({ ...clip, directory: manifest.directory })));
 const allowedIds = idsFile ? JSON.parse(await readFile(path.resolve(idsFile), 'utf8')) : null;
 if (allowedIds && (!Array.isArray(allowedIds) || allowedIds.some(id => typeof id !== 'string') || new Set(allowedIds).size !== allowedIds.length)) {
@@ -62,6 +72,11 @@ if (allowedIds && (selectedClips.length !== allowedIds.length || selectedClips.s
 
 if (dryRun) {
   const existing = selectedClips.filter(clip => existsSync(path.join(clip.directory, clip.file))).length;
+  if (scope === 'world') {
+    const player = selectedClips.filter(clip => clip.role === 'player').length;
+    console.log(`Dry-run: ${selectedClips.length} clips; ${existing} existentes; ${selectedClips.length - existing} faltantes; ${player} del jugador; ${selectedClips.length - player} de otros personajes.`);
+    process.exit(0);
+  }
   const phrases = selectedClips.filter(clip => /(?:^time-s-|^l[123]-s-)/.test(clip.id)).length;
   console.log(`Dry-run: ${selectedClips.length} clips; ${existing} existentes; ${selectedClips.length-existing} faltantes; ${phrases} frases completas; ${selectedClips.length-phrases} tokens/pregunta.`);
   process.exit(0);
@@ -94,7 +109,7 @@ while (cursor < selectedClips.length) {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts',
+      model: scope === 'world' ? clip.model : process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts',
       voice: clip.voice || voice,
       input: clip.speechInput || clip.input,
       instructions: clip.standaloneInstructions || `${baseInstructions} ${clip.instructions}`,
@@ -113,8 +128,9 @@ while (cursor < selectedClips.length) {
   await writeFile(temporary, Buffer.from(await response.arrayBuffer()));
   await rename(temporary, destination);
   if (checkpointDirectory) {
-    await mkdir(checkpointDirectory, { recursive: true });
-    await copyFile(destination, path.join(checkpointDirectory, clip.file));
+    const checkpoint = path.join(checkpointDirectory, clip.file);
+    await mkdir(path.dirname(checkpoint), { recursive: true });
+    await copyFile(destination, checkpoint);
   }
   generated++;
   if (generated % 25 === 0) console.log(`Generados: ${generated}/${selectedClips.length}`);

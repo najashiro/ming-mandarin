@@ -4,8 +4,11 @@ import { buildStreet } from './street';
 import { createMarket, createWalker } from './market';
 import { home, move } from './path';
 
-export type Site = 'market' | 'door' | 'lane';
-export type Visit = 'outside' | 'market' | 'door' | 'pause';
+import type { Chapter, Encounter } from './mission';
+import { arrivals, neighbours, residents, type Neighbour } from './places';
+
+export type Site = Encounter | 'lane';
+export type Visit = 'outside' | Encounter | 'pause';
 export type GameScene = ReturnType<typeof mountStreet>;
 export function mountStreet(
   canvas: HTMLCanvasElement,
@@ -15,29 +18,42 @@ export function mountStreet(
   lost: () => void,
   releaseStick: () => void,
 ) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power', alpha: false });
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'low-power',
+    alpha: false,
+  });
   const scene = new T.Scene();
-  const sky = 0x99d7f4;
-  scene.background = new T.Color(sky);
-  scene.fog = new T.Fog(0xbde4f3, 14, 43);
+  const sky = new T.Color(0x99d7f4);
+  const fog = new T.Fog(0xbde4f3, 14, 43);
+  scene.background = sky;
+  scene.fog = fog;
   const camera = new T.PerspectiveCamera(62, 1, 0.045, 100);
   camera.rotation.order = 'YXZ';
   const sun = new T.DirectionalLight(0xfff2d8, 1.9);
   sun.position.set(-6, 11, 7);
-  scene.add(sun, new T.HemisphereLight(0xfff8eb, 0xe8d3c1, 1.96), buildStreet());
+  const ambient = new T.HemisphereLight(0xfff8eb, 0xe8d3c1, 1.96);
+  scene.add(sun, ambient, buildStreet());
   const seller = createMarket();
   seller.group.position.set(3, 0, 2);
   seller.group.rotation.y = -1.13;
   scene.add(seller.group);
-  const neighbours = [0, 1, 2].map((i) => {
+  const walkers = [0, 1, 2].map((i) => {
     const person = createWalker(i);
     scene.add(person.group);
     return person;
   });
-  const host = createWalker(3);
-  host.group.position.set(-12.78, 0, -6.42);
-  host.group.rotation.y = Math.PI / 2;
-  scene.add(host.group);
+  const characters = new Map<Neighbour, ReturnType<typeof createWalker>>();
+  for (const id of neighbours) {
+    const [x, z, yaw, variant] = residents[id];
+    const person = createWalker(variant, true);
+    person.group.position.set(x, 0, z);
+    person.group.rotation.y = yaw;
+    characters.set(id, person);
+    scene.add(person.group);
+  }
+  let destination: Chapter | null = null;
   const player = { ...home };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keys = new Set<string>();
@@ -60,7 +76,7 @@ export function mountStreet(
   const target = new T.Vector3();
   seller.group.updateMatrixWorld();
   const vendorEye = new T.Vector3(0, 1.53, 2.5).applyMatrix4(seller.group.matrixWorld);
-  const guestEye = new T.Vector3(-10.13, 1.53, -6.5);
+
   const ahead = new T.Vector3();
   let lastWidth = 0,
     lastHeight = 0;
@@ -81,7 +97,7 @@ export function mountStreet(
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
       renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const closeUp = mode === 'market' || mode === 'door';
+    const closeUp = mode !== 'outside' && mode !== 'pause';
     camera.fov = verticalFov(camera.aspect, closeUp);
     // Compose to the left of the response bubble on a short display. This shifts
     // the image plane without turning the character or stretching their face.
@@ -111,7 +127,9 @@ export function mountStreet(
     'keydown',
     (e) => {
       if (mode !== 'outside' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
+      if (
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)
+      ) {
         keys.add(e.code);
         e.preventDefault();
       }
@@ -195,16 +213,34 @@ export function mountStreet(
     }
     const { x, z } = player;
     if (mode === 'outside') {
-      if (x < -11.55) {
+      const onLane = Math.abs(z + 6.5) < 1.95 && x < -4.1;
+      function person(id: Neighbour) {
+        const [px, pz] = residents[id];
+        const distance = Math.hypot(x - px, z - pz);
+        if (distance > (id === destination ? 10 : 7.4)) return false;
+        if (id === 'door' && !onLane) return false;
+        if (id === 'plaza' && Math.abs(z + 29) > 3.3) return false;
+        if (id === 'directions' && z > -20.65) return false;
+        return show(id, px, distance < 2 ? 1.65 : 2.18, pz);
+      }
+      if (destination && destination !== 'call' && destination !== 'market') person(destination);
+      if (!next && onLane && x < -11.55) {
         next = 'door';
         marker.style.left = '73%';
         marker.style.top = '54%';
       }
-      if (!next && x < -4.1 && Math.abs(z + 6.5) < 1.95) show('door', -12.94, 1.38, -7.36);
-      if (!next && x >= -4.1 && z < -0.7 && z > -13) show('lane', -4.5, 1.85, -6.5);
+      if (!next && onLane) show('door', -12.94, 1.38, -7.36);
+      if (!next && x >= -4.1 && z < -0.7 && z > -12.6) show('lane', -4.5, 1.85, -6.5);
       if (!next && x > -3.6 && x < 2.4 && Math.hypot(x - 3, z - 2) < 9.4) {
-        // The canopy can leave the frame while the counter is still in reach.
         if (!show('market', 2.1, 2.25, 1.35)) show('market', 1.94, 1.62, 1.23);
+      }
+      if (!next && !onLane) {
+        let closest = Infinity;
+        for (const id of neighbours) {
+          const [px, pz] = residents[id];
+          const distance = Math.hypot(px - x, pz - z);
+          if (distance < closest && person(id)) closest = distance;
+        }
       }
     }
     if (next !== near) {
@@ -220,7 +256,7 @@ export function mountStreet(
     const dt = last ? Math.min(0.065, (now - last) / 1000) : 0;
     last = now;
     if (mode !== 'pause') clock += dt;
-    if (mode === 'outside') {
+    if (mode === 'outside' || mode === 'pause') {
       const key = (code: string) => Number(keys.has(code));
       angle += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.95;
       const forward = -stick.y + key('KeyW') + key('ArrowUp') - key('KeyS') - key('ArrowDown');
@@ -236,24 +272,40 @@ export function mountStreet(
       // Leave room for the HUD above the restaurant sign when the tab bar is open.
       const headroom = T.MathUtils.clamp((camera.aspect - 2.15) * 0.125, 0, 0.1);
       camera.rotation.set(pitch + headroom, angle, 0, 'YXZ');
-    } else if (mode !== 'pause') {
-      const sale = mode === 'market';
-      camera.position.copy(sale ? vendorEye : guestEye);
-      target.set(sale ? 3 : -12.8, 1.12, sale ? 2 : -6.5);
+    } else {
+      if (mode === 'market') {
+        camera.position.copy(vendorEye);
+        target.set(3, 1.12, 2);
+      } else {
+        const [x, z, yaw] = residents[mode];
+        const distance = camera.aspect < 1 ? 1.63 : 2.12;
+        camera.position.set(x + Math.sin(yaw) * distance, 1.5, z + Math.cos(yaw) * distance);
+        target.set(x, camera.aspect < 1 ? 1.06 : 1.16, z);
+      }
       camera.lookAt(target);
     }
     camera.updateMatrixWorld();
     ahead.copy(camera.position);
     seller.update(clock, talking && mode === 'market');
-    host.group.visible = mode === 'door' || (player.x < -2 && player.z < -3);
-    if (host.group.visible) host.update(clock, false);
-    neighbours.forEach(({ group, update }, i) => {
+    const outside = mode === 'outside' || mode === 'pause';
+    characters.forEach(({ group, update }, id) => {
+      const [x, z, yaw] = residents[id];
+      const distance = Math.hypot(x - player.x, z - player.z);
+      group.visible = mode === id || (outside && distance > 0.66 && distance < 26);
+      if (!group.visible) return;
+      const facing = mode === id || distance > 6 ? yaw : Math.atan2(player.x - x, player.z - z);
+      const change = facing - group.rotation.y;
+      group.rotation.y +=
+        Math.atan2(Math.sin(change), Math.cos(change)) * (mode === id || !dt ? 1 : Math.min(1, dt * 6));
+      update(clock, false, talking && mode === id);
+    });
+    walkers.forEach(({ group, update }, i) => {
       const cycle = (clock * (0.76 + 0.085 * i) + [22, 13, 4][i]) % 50;
       const forwards = cycle < 25;
       const z = -18 + (forwards ? cycle : 50 - cycle);
       const x = [-2.12, 0.64, -0.72][i] + 0.14 * Math.sin(clock * 0.55 + i);
       const dist = Math.hypot(x - ahead.x, z - ahead.z);
-      group.visible = dist > 1.05 && dist < 24 && mode !== 'market' && mode !== 'door';
+      group.visible = dist > 1.05 && dist < 24 && outside;
       if (!group.visible) return;
       group.position.set(x, 0, z);
       group.rotation.y = forwards ? 0 : Math.PI;
@@ -297,10 +349,11 @@ export function mountStreet(
         angle = 0.18;
         pitch = -0.08;
       }
-      if (next === 'outside' && mode === 'door') {
-        player.x = guestEye.x;
-        player.z = guestEye.z;
-        angle = Math.PI / 2;
+      if (next === 'outside' && mode !== 'pause' && mode !== 'outside' && mode !== 'market') {
+        const [x, z, yaw] = residents[mode];
+        player.x = x + Math.sin(yaw) * 2.68;
+        player.z = z + Math.cos(yaw) * 2.68;
+        angle = yaw;
         pitch = -0.074;
       }
       mode = next;
@@ -308,7 +361,28 @@ export function mountStreet(
       samples = 0;
       resize();
     },
+    travel(id: Chapter) {
+      destination = id;
+      [player.x, player.z, angle, pitch] = arrivals[id];
+      clearInput();
+    },
+    afternoon(fraction: number) {
+      // One lighting update per milestone. The setting sun changes the
+      // colour of existing materials without a post-processing pass.
+      const dusk = fraction ** 2;
+      sky.setHex(0x99d7f4).lerp(new T.Color(0xf9ae87), dusk);
+      fog.color.setHex(0xbde4f3).lerp(new T.Color(0xffccab), dusk);
+      sun.color.setHex(0xfff2d8).lerp(new T.Color(0xffb270), dusk);
+      sun.position.set(-6, 11 - dusk * 7.5, 7);
+      ambient.color.setHex(0xfff8eb).lerp(new T.Color(0xffe1ec), dusk);
+      ambient.intensity = 1.96 - dusk * 0.35;
+      last = 0;
+    },
+    track(id: Chapter | null) {
+      destination = id;
+    },
     reset() {
+      destination = null;
       Object.assign(player, home);
       angle = 0;
       pitch = -0.074;

@@ -1,0 +1,147 @@
+.mw-city-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  background: #eee1b9;
+  border-radius: inherit;
+}
+
+.mw .mw-city-map .mw-map-streets,
+.mw-map-places {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mw-city-map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 22px #76472325, inset 0 0 0 1.5px #fff7dc93;
+}
+
+.mw .mw-map-places svg {
+  position: absolute;
+  translate: -50% -50%;
+  width: min(var(--w), var(--h));
+  height: auto;
+}
+
+.mw-map-campus {
+  --w: 30cqw;
+  --h: 37cqh;
+  left: 29%;
+  top: 14.5%;
+}
+
+.mw-map-pavilion {
+  --w: 21cqw;
+  --h: 26cqh;
+  left: 80%;
+  top: 14.5%;
+}
+
+.mw-map-cinema {
+  --w: 23cqw;
+  --h: 31cqh;
+  left: 74%;
+  top: 44%;
+}
+
+.mw-map-supermarket {
+  --w: 20cqw;
+  --h: 27cqh;
+  left: 61%;
+  top: 88%;
+}
+
+.mw-map-restaurant {
+  --w: 20cqw;
+  --h: 28cqh;
+  left: 14%;
+  top: 75%;
+}
+
+.mw-map-market {
+  --w: 24cqw;
+  --h: 32cqh;
+  left: 80%;
+  top: 70%;
+}
+
+.mw-map-hutong {
+  --w: 22cqw;
+  --h: 29cqh;
+  left: 14%;
+  top: 44%;
+}
+
+.mw button.mw-map-stop {
+  --diameter: clamp(28px, min(9cqw, 11cqh), 38px);
+  position: absolute;
+  translate: -50% -50%;
+  width: max(44px, var(--diameter));
+  height: max(44px, var(--diameter));
+  border-radius: 50%;
+  font: 800 clamp(15px, min(4.5cqw, 5.6cqh), 20px)/1 system-ui, sans-serif;
+  color: #fffcec;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mw .mw-map-stop span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  background: #17473d;
+  border: 2px solid #fffbe9;
+  box-shadow: 0 2px 0 #173f36, 0 4px 6px #50371860;
+  box-sizing: border-box;
+  transition: transform 150ms ease-out;
+}
+
+.mw .mw-map-stop[aria-pressed='true'] span {
+  background: #ffd260;
+  color: #193f32;
+  border-color: #fff6d2;
+  box-shadow: 0 0 0 2.5px #814013, 0 0 0 6px #ffb62969, 0 3px 7px #77341180;
+  transform: scale(1.12);
+}
+
+.mw button.mw-map-stop:focus-visible {
+  outline-color: #153f32;
+  outline-offset: 2px;
+}
+
+.mw .mw-map-stop span svg {
+  width: 72%;
+  height: 72%;
+  stroke-width: 2;
+}
+
+.mw .mw-map-stop > svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 17px;
+  height: 17px;
+  color: #fff;
+  background: #178c58;
+  border: 1.6px solid #fff8de;
+  border-radius: 50%;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .mw button.mw-map-stop:hover {
+    transform: translateY(-2px);
+  }
+}

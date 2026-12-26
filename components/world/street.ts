@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { buildNorth, cinema, produce } from './districts';
 
 type Point = [number, number, number];
 type Color = string;
@@ -10,7 +11,8 @@ const greens = ['#79c641', '#a7d649', '#4fa74c', '#bbe350', '#6ab848'];
 
 // Transform the small set of reusable solids straight into one indexed, vertex-coloured mesh.
 // This avoids separately cloning, transforming and merging thousands of building parts.
-class Masonry {
+export type Scenery = { tree: typeof tree; lantern: typeof lantern; bicycle: typeof bicycle };
+export class Masonry {
   private positions: number[] = [];
   private colors: number[] = [];
   private indices: number[] = [];
@@ -92,17 +94,37 @@ class Masonry {
     this.stamp(this.rim, color);
   }
 
-  // Lettering comes from L6, dialogue 2 (turns 3, 4, 12). A separate basic
-  // material keeps the characters legible on both sides of the street.
+  // Tiered octagonal roof, with flat planes and slightly upturned corners.
+  tier(color: Color, y: number, radius: number, top: number, h: number, lift = 0) {
+    const p = new T.Vector3();
+    const rgb = this.tint.set(color);
+    const start = this.positions.length / 3;
+    for (let i = 0; i < 16; i++) {
+      const angle = (i - 1) * pi / 8;
+      const radiusScale = i % 2 ? Math.cos(pi / 8) : 1;
+      for (const [r, dy] of [[radius, i % 2 ? 0 : lift], [top, h]]) {
+        p.set(r * Math.sin(angle) * radiusScale, y + dy, r * Math.cos(angle) * radiusScale);
+        p.applyMatrix4(this.origin);
+        this.positions.push(p.x, p.y, p.z);
+        this.colors.push(rgb.r, rgb.g, rgb.b);
+      }
+      const a = start + i * 2, b = start + ((i + 1) % 16) * 2;
+      if (radius > top) this.indices.push(a, b, a + 1, b, b + 1, a + 1);
+      else this.indices.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+
+  // Signs use the Míng corpus, including the campus map in L6.1.
+  // A separate basic material keeps the lettering legible in shade.
   readonly group = new T.Group();
-  sign(text: '饭馆' | '超市' | '35号', x: number, y: number, z: number, width: number, height: number, bg: string) {
+  sign(text: '饭馆' | '超市' | '35号' | '大学' | '食堂' | '图书馆' | '体育馆' | '电影', x: number, y: number, z: number, width: number, height: number, bg: string) {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 192;
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 192);
-    const ink = text === '超市' ? '#fff4dc' : '#ffdc85';
+    const ink = text === '电影' ? '#bd392b' : text === '超市' ? '#fff4dc' : '#ffdc85';
     ctx.strokeStyle = ink;
     ctx.lineWidth = 5;
     ctx.strokeRect(9, 9, 494, 174);
@@ -111,7 +133,7 @@ class Masonry {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     ctx.font = 'bold 142px "PingFang SC", "Noto Sans CJK SC", sans-serif';
-    const legend = text === '35号' ? text : text.split('').join('  ');
+    const legend = text.length > 2 ? text : text.split('').join('  ');
     ctx.fillText(legend, 256, 103, 455);
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
@@ -357,7 +379,7 @@ function paving(m: Masonry, trees: Point[]) {
   strip(-14, -8.5, 0.73, 0, 4);
   strip(-14, -8.5, 0, 0.56, 9.7);
   strip(-14, -4.5, 0, -0.56, 9.7);
-  strip(-4.3, -20, 0, 0.56, 8.6);
+  strip(4.15, -18, -1.67, 0, 5.55);
   strip(-4.3, 11, 0, -0.56, 8.6);
   ctx.beginPath();
   ctx.rect(-4.4, -5.1, 1.84, 17);
@@ -370,6 +392,8 @@ function paving(m: Masonry, trees: Point[]) {
   ctx.lineTo(2.77, 3.95);
   ctx.closePath();
   ctx.rect(-4.36, 8.77, 8.94, 2.36);
+  ctx.rect(2.22, -18.4, 2.25, 5.78);
+  ctx.rect(2.05, -9.7, 2.26, 2.75);
   for (const [x, z, scale] of trees) {
     const sx = x + 2.26 * scale, sz = z - 2.7 * scale;
     for (let j = 0; j < 12; j++) {
@@ -450,22 +474,14 @@ export function buildStreet(): T.Group {
     plant(m, -1.59, 0.40, 0.32);
     lattice(m, -2.97, 1.61, 0.09, 1.68, 1.1);
   });
-  m.at(4.3, 0, -15.15, -halfPi, () => {
-    wall(m, 9.86, 2.74, '#c9c3b8', false);
-    for (const dx of [-2.7, 2.6]) lattice(m, dx, 1.43, 0.11, 2.35, 1.12);
-    plant(m, -0.5, 0.39, 0.32);
-  });
+  m.at(4.3, 0, -15.15, -halfPi, () => cinema(m));
+  m.at(3.42, 0, -8.42, -halfPi, () => produce(m));
 
-  for (const far of [true, false]) {
-    m.at(0, 0, far ? -20 : 11.05, far ? 0 : pi, () => {
-      wall(m, 8.67, 3.04, '#d9cbb6', true, 2.2);
-      gate(m, false, far ? '#497375' : '#854433');
-      for (const s of [-1, 1]) {
-        lattice(m, s * 2.65, 1.66, 0.09, 1.64, 1.17);
-        if (far) lantern(m, s * 1.44, 2.94, 0.48);
-      }
-    });
-  }
+  m.at(0, 0, 11.05, pi, () => {
+    wall(m, 8.67, 3.04, '#d9cbb6', true, 2.2);
+    gate(m, false, '#854433');
+    for (const s of [-1, 1]) lattice(m, s * 2.65, 1.66, 0.09, 1.64, 1.17);
+  });
 
   // The cross street is a turn behind the restaurant, not a cut-through in the façade.
   m.at(-9.15, 0, -4.5, pi, () => {
@@ -483,11 +499,16 @@ export function buildStreet(): T.Group {
     gate(m, true);
   });
 
-  for (const [x, z, scale] of [[-5.2, -22, 1.18], [2, -23, 1.28], [-16.43, -7.45, 1.26], [3.21, 13.55, 1.22]]) tree(m, x, z, scale);
+  for (const [x, z, scale] of [[-16.43, -7.45, 1.26], [3.21, 13.55, 1.22]]) tree(m, x, z, scale);
   for (const [x, y, z] of [[-2, 6.10, -11.2], [4.9, 6.5, -16.3], [2, 6.8, 14.2], [-18, 6.8, -6]]) {
     for (const i of [-1, 0, 1]) {
       m.bunch('#fffcf0', x + i * 1.31, y + (i === 0 ? 0.35 : 0), z, 1.66, i === 0 ? 0.72 : 0.4, 1.22);
     }
   }
-  return m.finish();
+  const street = m.finish();
+  // Give the northern square its own bounds so Three can cull it when looking south.
+  const north = new Masonry();
+  buildNorth(north, { tree, lantern, bicycle });
+  street.add(north.finish());
+  return street;
 }

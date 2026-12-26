@@ -6,7 +6,7 @@ import '@/components/world/world.css';
 // Unlisted playtest. The link is a locator, not authentication.
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: '北京 · 35号 | Míng World',
+  title: '北京 | Míng World',
   description: 'Una aventura en mandarín por las calles de Pekín.',
   robots: { index: false, follow: false, noarchive: true, nosnippet: true, noimageindex: true },
   referrer: 'no-referrer',

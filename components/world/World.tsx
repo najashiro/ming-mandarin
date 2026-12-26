@@ -3,12 +3,24 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { Icon, Letter, Strawberry, type IconName } from './Icons';
+import { FamilyPhoto } from './FamilyPhoto';
+import { Atlas, missions } from './Atlas';
 import { ScreenGuide } from './ScreenGuide';
 import type { GameScene, Site } from './scene';
 import { lines, type LineId } from './lines';
 import { listen, speechEngine, streetAudio, type Voice } from './media';
 import {
   turns,
+  turnAt,
+  clock,
+  balance,
+  birthday,
+  suggest,
+  steps,
+  playerName,
+  rewards,
+  isJob,
+  unlocked,
   fresh,
   completed,
   loadProgress,
@@ -23,23 +35,22 @@ import {
 
 type Message = { id: LineId; role: Voice; index: number };
 type Panel = 'street' | 'phone' | 'bag' | 'instructions' | 'dialogue' | 'complete' | 'restart';
-const names = { market: '老板', call: '宋华', door: '林强' } as const;
-const markerIcon: Record<Site, IconName> = { market: 'chat', lane: 'lane', door: 'door' };
 const markerLabel: Record<Site, string> = {
+  intro: 'Conocer a Ma Dawei',
+  plaza: 'Hablar con Xiaoyun',
+  visit: 'Hacer planes con Song Hua',
+  time: 'Dar la hora',
+  directions: 'Orientar a una estudiante',
   market: 'Hablar con la vendedora',
   lane: 'Entrar al callejón',
   door: 'Visitar el número 35',
 };
-const tasks = [
-  { id: 'call', icon: 'call', zh: '宋华', hint: 'Escucha la llamada de Song Hua.' },
-  { id: 'market', icon: 'bag', zh: '两斤草莓', hint: 'Negocia un kilo de fresas con tus 30 yuanes.' },
-  {
-    id: 'door',
-    icon: 'gift',
-    zh: '35号',
-    hint: 'Detrás del restaurante, entra en el callejón y lleva el regalo al número 35.',
-  },
-] as const;
+const tasks = birthday.map((id) => ({
+  id,
+  icon: missions[id].icon,
+  hint: missions[id].goal,
+  zh: { call: '宋华', market: '两斤草莓', door: '35号' }[id],
+}));
 type ButtonProps = { name: IconName; label: string; onClick: () => void; active?: boolean; extra?: string };
 function Round({ name, label, onClick, active, extra = '' }: ButtonProps) {
   return (
@@ -74,8 +85,11 @@ export default function World() {
     permissionShown = useRef(false);
   const [ready, setReady] = useState(false),
     [lost, setLost] = useState(false);
-  const [panel, setPanel] = useState<Panel>('street'),
+  const [panel, setPanel] = useState<Panel>('phone'),
     [site, setSite] = useState<Site | null>(null);
+  const [destination, setDestination] = useState<Chapter>('intro');
+  const [guided, setGuided] = useState(false);
+  const [restartFrom, setRestartFrom] = useState<Panel>('complete');
   const [chapter, setChapter] = useState<Chapter>('call'),
     [turn, setTurn] = useState<TurnKey>('call');
   const [history, setHistory] = useState<Message[]>([]);
@@ -93,8 +107,14 @@ export default function World() {
     [item, setItem] = useState<LineId>('gift');
   const [silent, setSilent] = useState(false);
   const [returnTo, setReturnTo] = useState<Panel>('street');
-  const dialogue = turns[turn];
   const step = completed(progress);
+  const dialogue = turnAt(turn, step);
+  const usedHelp = birthday.filter((id) => progress.helped.includes(id)).length;
+  const usedVoice = birthday.filter((id) => progress.spoken.includes(id)).length;
+  const active = progress.active;
+  const selectedSite = active && active !== 'call' && !progress[active] ? active : null;
+  const offTopic =
+    selected && isJob(chapter) && dialogue.replies.some(([id, next]) => id === selected && next === turn);
   const outside = panel === 'street';
   function save(next: Progress) {
     setProgress(next);
@@ -131,8 +151,20 @@ export default function World() {
     setSilent(false);
     setToast('');
     stickId.current = null;
-    if (next === 'phone') setItem('gift');
+    if (next === 'phone') setDestination(suggest(progress));
     setPanel(next);
+  }
+  function travel(key: Chapter | null) {
+    if (key && !unlocked(progress, key)) return;
+    if (key) engine.current?.travel(key);
+    else engine.current?.reset();
+    setGuided(key !== null);
+    save({ ...progress, active: key });
+    open('street');
+  }
+  function restart() {
+    setRestartFrom(panel);
+    open('restart');
   }
   function start(key: Chapter) {
     open('dialogue');
@@ -146,7 +178,7 @@ export default function World() {
       return;
     }
     if (panel === 'restart') {
-      open(progress.door ? 'complete' : 'phone');
+      open(restartFrom);
       return;
     }
     open('street');
@@ -166,19 +198,18 @@ export default function World() {
       play('lane');
       return;
     }
-    if (place === 'market' && progress.market) {
+    if (place === 'market' && progress.market && progress.active !== 'market') {
       openBag();
       return;
     }
     if (place === 'door') {
-      if (progress.door) {
+      if (progress.door && progress.active !== 'door') {
         open('complete');
         return;
       }
       if (!progress.market || !progress.call) {
         open('phone');
-        if (progress.market) play('l6t12');
-        else play('buyTwo', 'player');
+        setDestination('door');
         return;
       }
     }
@@ -204,11 +235,30 @@ export default function World() {
       setSelected(null);
       setLevel(0);
       let p = fromVoice ? record(progress, chapter, 'spoken') : progress;
-      if (next === 'success') p = complete(p, chapter);
+      if (next === 'success') {
+        p = complete(p, chapter);
+        if (p.active === chapter) p = { ...p, active: null };
+      }
       if (p !== progress) save(p);
       if (next === 'success' || next === 'exit') {
-        open(p.door ? 'complete' : 'street');
-        if (next === 'success' && !p.door) setToast(chapter === 'market' ? '两斤草莓  ·  −¥30' : '宋华  ·  35号');
+        const won = next === 'success';
+        if (won && !progress[chapter] && completed(p) === steps.length) {
+          setItem(missions[chapter].clip);
+          open('bag');
+          return;
+        }
+        open(won && chapter === 'door' ? 'complete' : 'street');
+        if (won && chapter !== 'door') {
+          const change = balance(p) - balance(progress);
+          const reward = change ? '  ·  ' + (change > 0 ? '+' : '−') + '¥' + Math.abs(change) : '';
+          const result =
+            chapter === 'call'
+              ? '宋华  ·  35号'
+              : chapter === 'market'
+                ? '两斤草莓'
+                : missions[chapter].title;
+          setToast(result + reward);
+        }
         return;
       }
       setHistory((previous) => {
@@ -247,7 +297,7 @@ export default function World() {
           setSpeech('denied');
           return;
         }
-        const answer = matchReply(turn, heard);
+        const answer = matchReply(turn, heard, step);
         if (answer) {
           select(answer[0], true);
           return;
@@ -278,6 +328,7 @@ export default function World() {
           setCanSave(false);
         }
         setProgress(saved);
+        setDestination(suggest(saved));
         engine.current = mountStreet(
           screen,
           pin,
@@ -320,8 +371,16 @@ export default function World() {
     };
   }, []);
   useEffect(() => {
-    engine.current?.mode(outside ? 'outside' : panel === 'dialogue' && chapter !== 'call' ? chapter : 'pause');
+    engine.current?.mode(
+      outside ? 'outside' : panel === 'dialogue' && chapter !== 'call' ? chapter : 'pause',
+    );
   }, [outside, panel, chapter, ready]);
+  useEffect(() => {
+    engine.current?.afternoon(step / steps.length);
+  }, [step, ready]);
+  useEffect(() => {
+    engine.current?.track(active);
+  }, [active, ready]);
   useEffect(() => {
     engine.current?.speaking(playing === dialogue.speaker);
   }, [playing, dialogue.speaker]);
@@ -367,28 +426,56 @@ export default function World() {
   );
   const exit = <Round name="close" label="Cerrar" onClick={close} extra="mw-close" />;
   const hint = <Round name="hint" label="Ayuda en español" onClick={instructions} />;
-  const phoneStep = progress.door ? 'complete' : !progress.call ? 'call' : !progress.market ? 'market' : 'door';
+  const phoneStep =
+    active ??
+    (guided && step < steps.length
+      ? suggest(progress)
+      : progress.door
+        ? 'complete'
+        : !progress.call
+          ? 'call'
+          : !progress.market
+            ? 'market'
+            : 'door');
+  function follow() {
+    if (phoneStep === 'call') start('call');
+    else if (active && active === site) interact(site);
+    else open('phone');
+  }
   const currentSite = site ?? 'market';
   return (
-    <div className={'mw ' + (outside ? 'mw-out' : 'mw-in')} lang="zh-Hans" data-panel={panel} data-stage={step}>
+    <div
+      className={'mw ' + (outside ? 'mw-out' : 'mw-in')}
+      lang="zh-Hans"
+      data-panel={panel}
+      data-stage={step}
+    >
       <canvas ref={canvas} aria-label="Calle de Pekín en primera persona" className="mw-canvas" />
       <button
         ref={marker}
         hidden
         type="button"
-        className="mw-pin"
+        className={'mw-pin' + (site && site === selectedSite ? ' mw-tracked' : '')}
         aria-label={markerLabel[currentSite]}
         data-site={currentSite}
         onClick={() => {
           if (site) interact(site);
         }}
       >
-        <Icon name={markerIcon[currentSite]} />
+        <Icon
+          name={
+            currentSite === 'lane' || currentSite === 'door'
+              ? currentSite
+              : isJob(currentSite)
+                ? missions[currentSite].icon
+                : 'chat'
+          }
+        />
       </button>
       {(!ready || lost) && (
         <div className="mw-loading">
           <div className="mw-seal">明</div>
-          <strong>北京 · 35号</strong>
+          <strong>MÍNG WORLD · 北京</strong>
           {lost ? (
             <>
               <p lang="es">La escena 3D necesita WebGL 2. Vuelve a abrirla en Safari o Chrome.</p>
@@ -405,19 +492,19 @@ export default function World() {
           <div className="mw-stats">
             <span>
               <Icon name="clock" />
-              {['16:30', '16:35', '16:45', '17:00'][step]}
+              {clock[step]}
             </span>
             <span>
-              <Icon name="wallet" />¥{progress.market ? 0 : 30}
+              <Icon name="wallet" />¥{balance(progress)}
             </span>
           </div>
           <div className="mw-tools">
             {hint}
             <Round
-              name="phone"
+              name="map"
               label="Teléfono y progreso"
               onClick={() => open('phone')}
-              extra={!progress.call ? 'mw-notify' : ''}
+              extra={step < steps.length ? 'mw-notify' : ''}
             />
             <Round
               name="bag"
@@ -457,18 +544,30 @@ export default function World() {
                   phoneStep === 'call'
                     ? 'Contestar a Song Hua'
                     : phoneStep === 'complete'
-                      ? 'Ver resultado'
-                      : 'Consultar misión'
+                      ? 'Mapa de misiones'
+                      : active && active === site
+                        ? 'Iniciar conversación'
+                        : 'Consultar misión'
                 }
-                onClick={() => (phoneStep === 'call' ? start('call') : open(progress.door ? 'complete' : 'phone'))}
+                onClick={follow}
               >
                 {phoneStep === 'market' ? (
                   <Strawberry />
                 ) : (
-                  <Icon name={phoneStep === 'call' ? 'call' : phoneStep === 'door' ? 'gift' : 'check'} />
+                  <Icon name={phoneStep === 'complete' ? 'map' : missions[phoneStep].icon} />
                 )}
-                {{ call: '宋华', market: '两斤草莓', door: '35号', complete: '生日快乐！' }[phoneStep]}
-                <span className="mw-count">{step}/3</span>
+                {phoneStep === 'complete'
+                  ? '北京'
+                  : phoneStep === 'call'
+                    ? '宋华'
+                    : phoneStep === 'market'
+                      ? '两斤草莓'
+                      : phoneStep === 'door'
+                        ? '35号'
+                        : missions[phoneStep].title}
+                <span className="mw-count">
+                  {step}/{steps.length}
+                </span>
               </button>
             )}
           </div>
@@ -479,7 +578,7 @@ export default function World() {
           {exit}
           <div className="mw-person">
             <Icon name={chapter === 'call' ? 'call' : 'chat'} />
-            {names[chapter]}
+            {missions[chapter].name}
           </div>
           <fieldset className="mw-conversation" disabled={selected !== null} aria-label="Diálogo">
             {history.length > 0 && (
@@ -487,7 +586,7 @@ export default function World() {
                 <ol className="mw-history" key={history.at(-1)?.index} aria-label="Historial de conversación">
                   {history.map(({ role, id, index }) => {
                     const speaking = replaying === index && playing === id;
-                    const speaker = role === 'player' ? '我' : names[chapter];
+                    const speaker = role === 'player' ? progress.name || '我' : missions[chapter].name;
                     return (
                       <li key={index} data-role={role} data-line={id}>
                         <button
@@ -517,7 +616,13 @@ export default function World() {
             <div className="mw-responses">
               <div className="mw-choices">
                 {dialogue.replies.map(([id]) => (
-                  <div key={id} className={'mw-choice' + (selected === id ? ' is-selected' : '')}>
+                  <div
+                    key={id}
+                    className={
+                      'mw-choice' +
+                      (selected === id ? (offTopic ? ' is-selected is-retry' : ' is-selected') : '')
+                    }
+                  >
                     <button data-reply={id} onClick={() => select(id)}>
                       {lines[id].zh}
                       <Translation id={id} level={level} />
@@ -540,8 +645,8 @@ export default function World() {
               {speech === 'notice' && (
                 <>
                   <span>
-                    Di una de las respuestas en mandarín. Tu navegador puede enviar el audio a su servicio de voz.
-                    El juego no guarda grabaciones ni califica los tonos.
+                    Di una de las respuestas en mandarín. Tu navegador puede enviar el audio a su servicio de
+                    voz. El juego no guarda grabaciones ni califica los tonos.
                   </span>
                   <button className="mw-primary" onClick={startVoice}>
                     Usar micrófono
@@ -561,28 +666,72 @@ export default function World() {
               <Round name="close" label="Cancelar voz" onClick={stopVoice} />
             </div>
           )}
+          {chapter === 'plaza' && <FamilyPhoto />}
+          {chapter === 'time' && (
+            <span className="mw-receipt mw-time-clue">
+              <Icon name="clock" />
+              {clock[step]}
+            </span>
+          )}
+          {chapter === 'directions' && turn !== 'jobThanks' && (
+            <div className="mw-campus-clue" aria-label="Plano del campus">
+              <span>体育馆</span>
+              <span>图书馆</span>
+              <span>校门</span>
+              <span>食堂</span>
+            </div>
+          )}
           {turn === 'payment' && <span className="mw-receipt">两斤草莓 · ¥30</span>}
         </section>
       )}
-      {panel !== 'dialogue' && !outside && (
+      {ready && !lost && panel === 'phone' && (
+        <Atlas
+          progress={progress}
+          canSave={canSave}
+          selected={destination}
+          onSelect={setDestination}
+          onName={(value) => save({ ...progress, name: playerName(value) })}
+          onTravel={travel}
+          onClose={close}
+        />
+      )}
+      {panel !== 'dialogue' && panel !== 'phone' && !outside && (
         <div className="mw-backdrop">
           <section className={'mw-panel mw-' + panel} role="dialog" aria-modal="true" aria-label={panel}>
             {exit}
             {panel === 'instructions' ? (
               <div className="mw-guide" lang="es">
-                <small>MÍNG WORLD　/　01</small>
-                <h2>El número 35</h2>
-                <p>Es el cumpleaños de Lin Qiang. Llévale un kilo de fresas. Tienes 30 yuanes.</p>
-                {tasks.map((t) => (
-                  <div className="mw-task" key={t.id}>
-                    <Icon name={progress[t.id] ? 'check' : t.icon} />
-                    {t.hint}
+                <small>MÍNG WORLD　/　北京</small>
+                <h2>{progress.name ? 'Hola, ' + progress.name : 'Tu tarde en Pekín'}</h2>
+                <p>
+                  Abre el mapa y escribe tu nombre junto al lápiz. Elige una misión por lección o ayuda a los
+                  vecinos. El signo de interrogación del mapa muestra los objetivos en español.
+                </p>
+                <p>
+                  Camina con la palanca y desliza para mirar. Toca el símbolo sobre un personaje para hablar.
+                  En computadora, usa WASD o las flechas, arrastra para girar y pulsa E para hablar.
+                </p>
+                <p>
+                  Empiezas con 30 yuanes (¥). Cada encargo paga una vez. La mochila guarda un sello con audio
+                  por misión. El reloj avanza 15 minutos por cada misión nueva. Puedes repetir las
+                  conversaciones desde el mapa.
+                </p>
+                {steps.map((k) => (
+                  <div className="mw-task" key={k}>
+                    <Icon name={progress[k] ? 'check' : missions[k].icon} />
+                    <span>
+                      <b>
+                        L{missions[k].lesson} · {missions[k].area}
+                        {isJob(k) ? ' · +¥' + rewards[k] : ''}
+                      </b>
+                      <br />
+                      {missions[k].goal}
+                    </span>
                   </div>
                 ))}
                 <p>
-                  Mueve la palanca para caminar y desliza para mirar. Toca los símbolos de la calle. Si te pierdes,
-                  vuelve al inicio con el botón de abajo. En computadora, usa WASD o las flechas y arrastra para
-                  girar.
+                  Para entrar en el número 35, completa primero la llamada y la compra de fresas. Tu nombre
+                  aparece en el historial. En clase interpretas a un personaje del curso.
                 </p>
                 <ScreenGuide help />
                 <p>
@@ -602,21 +751,27 @@ export default function World() {
                 <button
                   className="mw-text"
                   onClick={() => {
-                    engine.current?.reset();
-                    open('street');
+                    travel(null);
                   }}
                 >
                   Volver a la entrada
                 </button>
+                <button className="mw-text" onClick={restart}>
+                  Reiniciar partida
+                </button>
               </div>
             ) : panel === 'restart' ? (
               <div lang="es" className="mw-guide">
-                <h2>¿Reiniciar la misión?</h2>
-                <p>Se borrará solo esta partida de Míng World en este navegador.</p>
+                <h2>¿Reiniciar la partida?</h2>
+                <p>
+                  Se borrarán las misiones y los premios de Míng World en este navegador. Conservarás tu
+                  nombre.
+                </p>
                 <button
                   className="mw-primary"
                   onClick={() => {
-                    save(fresh());
+                    setGuided(false);
+                    save({ ...fresh(), name: progress.name });
                     engine.current?.reset();
                     open('street');
                   }}
@@ -630,11 +785,30 @@ export default function World() {
             ) : (
               <>
                 <div className="mw-panel-heading">
-                  <span>{panel === 'bag' ? '背包' : panel === 'complete' ? '生日快乐！' : '北京 · 35号'}</span>
+                  <span>{panel === 'bag' ? '背包' : '生日快乐！'}</span>
                   {hint}
                 </div>
                 {panel === 'bag' ? (
                   <>
+                    <div
+                      className={'mw-passport' + (step === steps.length ? ' is-full' : '')}
+                      aria-label="Pasaporte de Pekín"
+                    >
+                      <span className="mw-passport-mark">明</span>
+                      <div>
+                        <small>MÍNG WORLD　/　北京</small>
+                        <strong>{progress.name || '我'}</strong>
+                      </div>
+                      <b>
+                        {step}/{steps.length}
+                      </b>
+                      {step === steps.length && (
+                        <span className="mw-passport-done">
+                          <Icon name="check" />
+                          完成
+                        </span>
+                      )}
+                    </div>
                     <div className="mw-inventory">
                       <button
                         aria-label="Invitación"
@@ -672,89 +846,85 @@ export default function World() {
                         {item === 'berries' ? ' · 两斤' : ''}
                         <Translation id={item} level={level} />
                       </div>
-                      {replay(item)}
+                      {replay(item, item === 'buyTwo' ? 'player' : 'npc')}
                       {bulb}
+                    </div>
+                    <div className="mw-stamps" aria-label="Recuerdos de Pekín">
+                      {steps.map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          disabled={!progress[k]}
+                          aria-label={missions[k].es}
+                          aria-pressed={item === missions[k].clip}
+                          onClick={() => {
+                            setItem(missions[k].clip);
+                            setLevel(0);
+                            play(missions[k].clip);
+                          }}
+                        >
+                          <Icon name={progress[k] ? missions[k].icon : 'lock'} />
+                          {missions[k].place}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mw-chips">
+                      {(['behind', 'l6t12', 'buyTwo'] as LineId[]).map((id) => (
+                        <button
+                          key={id}
+                          onClick={() => {
+                            setItem(id);
+                            setLevel(0);
+                            play(id, id === 'buyTwo' ? 'player' : 'npc');
+                          }}
+                          className={item === id ? 'is-active' : ''}
+                        >
+                          <Icon name={playing === id ? 'wave' : 'replay'} />
+                          {id === 'behind' ? '胡同' : id === 'l6t12' ? '35号' : '草莓'}
+                        </button>
+                      ))}
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="mw-progress">
-                      <span>{step} / 3</span>
+                      <span>3 / 3</span>
                       {tasks.map((t) => (
-                        <i key={t.id} className={progress[t.id] ? 'is-done' : ''} />
+                        <i key={t.id} className="is-done" />
                       ))}
                     </div>
                     {tasks.map((t) => (
                       <div key={t.id} className="mw-task">
                         <Icon name={t.icon} />
                         <b>{t.zh}</b>
-                        {progress[t.id] && <Icon name="check" />}
+                        <Icon name="check" />
                       </div>
                     ))}
-                    {panel === 'complete' ? (
-                      <>
-                        <div className="mw-scores">
-                          <span>
-                            <Icon name="clue" />
-                            {progress.helped.length}/3
-                          </span>
-                          <span>
-                            <Icon name="mic" />
-                            {progress.spoken.length}/3
-                          </span>
-                          {replay('cheers', 'player')}
-                          {bulb}
-                        </div>
-                        {level > 0 && (
-                          <p className="mw-summary" lang="es">
-                            Completaste {3 - progress.helped.length} de 3 escenas sin pistas de lectura. Usaste la
-                            voz en {progress.spoken.length}. <br />
-                            {lines.cheers.py}
-                            {level === 2 && ' · ' + lines.cheers.es}
-                          </p>
-                        )}
-                      </>
-                    ) : (
-                      <div className="mw-chips">
-                        {(['behind', 'l6t12', 'buyTwo'] as LineId[]).map((id) => (
-                          <button
-                            key={id}
-                            onClick={() => {
-                              setItem(id);
-                              setLevel(0);
-                              play(id, id === 'buyTwo' ? 'player' : 'npc');
-                            }}
-                            className={item === id ? 'is-active' : ''}
-                          >
-                            <Icon name={playing === id ? 'wave' : 'replay'} />
-                            {id === 'behind' ? '胡同' : id === 'l6t12' ? '35号' : '草莓'}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {panel === 'phone' && ['behind', 'l6t12', 'buyTwo'].includes(item) && (
-                      <div className="mw-utterance">
-                        <div className="mw-words">
-                          {lines[item].zh}
-                          <Translation id={item} level={level} />
-                        </div>
-                        {bulb}
-                      </div>
+                    <div className="mw-scores">
+                      <span>
+                        <Icon name="clue" />
+                        {usedHelp}/3
+                      </span>
+                      <span>
+                        <Icon name="mic" />
+                        {usedVoice}/3
+                      </span>
+                      {replay('cheers', 'player')}
+                      {bulb}
+                    </div>
+                    {level > 0 && (
+                      <p className="mw-summary" lang="es">
+                        Completaste {3 - usedHelp} de 3 escenas sin pistas de lectura. Usaste la voz en{' '}
+                        {usedVoice}. <br />
+                        {lines.cheers.py}
+                        {level === 2 && ' · ' + lines.cheers.es}
+                      </p>
                     )}
                     <div className="mw-actions">
-                      {panel === 'phone' && (
-                        <button className="mw-primary" onClick={() => start('call')}>
-                          <Icon name="call" />
-                          宋华
-                        </button>
-                      )}
-                      {panel === 'complete' && (
-                        <button className="mw-primary" onClick={close}>
-                          <Icon name="check" />
-                          北京
-                        </button>
-                      )}
-                      <button className="mw-text" onClick={() => open('restart')}>
+                      <button className="mw-primary" onClick={() => open('phone')}>
+                        <Icon name="map" /> 北京 · {step}/{steps.length}
+                      </button>
+                      <button className="mw-text" aria-label="Reiniciar partida" onClick={restart}>
                         <Icon name="reset" />
                         重新开始
                       </button>

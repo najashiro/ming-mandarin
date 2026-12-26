@@ -1,12 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
 import { lines } from '../../components/world/lines';
+import { lineSource } from '../../components/world/media';
 import type { TurnKey } from '../../components/world/mission';
 
 const world = '/world/beijing-08a4a065c30cdbac0a74191994917d98';
-const locationAudio = '/audio/world/player/location.mp3';
+const locationAudio = lineSource('location', 'player');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const tap = (page: Page, name: string) => button(page, name).tap();
 const exact = (page: Page, text: string) => page.getByText(text, { exact: true });
+
+async function enterStreet(page: Page) {
+  await expect(page.locator('.mw-atlas')).toBeVisible({ timeout: 25_000 });
+  await tap(page, 'Explorar libremente');
+  await expect(page.locator('.mw-stick')).toBeVisible({ timeout: 25_000 });
+}
+
+async function explore(page: Page) {
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await enterStreet(page);
+}
 
 // Keep the real MP3 and its natural ended event, even on the longest routes.
 async function fasterAudio(page: Page) {
@@ -51,15 +63,17 @@ test('la prueba solo abre con su enlace y no figura en inicio ni en Juegos', asy
   await expect(page.getByText(/Míng World/i)).toHaveCount(0);
 });
 
-test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fresas en el 35', async ({ page }) => {
+test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fresas en el 35', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await fasterAudio(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const phone = button(page, 'Contestar a Song Hua');
-  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await explore(page);
   await expect(phone).toBeVisible({ timeout: 25_000 });
-  await expect(phone).toContainText('0/3');
+  await expect(phone).toContainText('0/8');
   await expect(exact(page, '¥30')).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await tap(page, 'Mochila');
@@ -117,7 +131,8 @@ test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fre
     await expect(exact(page, 'cǎoméi')).toBeVisible();
     await tap(page, 'Cerrar');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(button(page, 'Consultar misión')).toContainText('2/3', { timeout: 20_000 });
+    await enterStreet(page);
+    await expect(button(page, 'Consultar misión')).toContainText('2/8', { timeout: 20_000 });
     await tap(page, 'Hablar con la vendedora');
     await expect(button(page, 'Fresas')).toBeVisible();
     await tap(page, 'Cerrar');
@@ -149,17 +164,80 @@ test('recorre Pekín por toque, escucha, negocia, paga una vez y entrega las fre
   });
 
   await test.step('cancelar conserva la partida y reiniciar devuelve el saldo inicial', async () => {
-    await tap(page, 'Ver resultado');
-    await tap(page, '重新开始');
+    await expect(button(page, 'Mapa de misiones')).toContainText('3/8');
+    await tap(page, 'Visitar el número 35');
+    await tap(page, 'Reiniciar partida');
     await tap(page, 'Cancelar');
     await expect(exact(page, '3 / 3')).toBeVisible();
-    await tap(page, '重新开始');
+    await tap(page, 'Reiniciar partida');
     await tap(page, 'Reiniciar');
-    await expect(phone).toContainText('0/3');
+    await expect(phone).toContainText('0/8');
     await expect(exact(page, '¥30')).toBeVisible();
     await expect(button(page, 'Hablar con la vendedora')).toBeVisible();
   });
   expect(errors).toEqual([]);
+});
+
+test('elige misiones en cualquier orden y conserva el nombre y el progreso entre visitas', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await fasterAudio(page);
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  const atlas = page.locator('.mw-atlas');
+  const name = atlas.getByLabel('Nombre del jugador', { exact: true });
+  await expect(atlas).toBeVisible({ timeout: 25_000 });
+  await name.fill('Luz');
+
+  async function travel(id: 'intro' | 'plaza' | 'visit') {
+    await atlas.locator(`[data-mission="${id}"]`).tap();
+    await atlas.locator('.mw-travel').tap();
+    await expect(atlas).toBeHidden();
+    await page.locator(`.mw-pin[data-site="${id}"]`).tap();
+    await expect(page.locator('.mw-dialogue')).toHaveAttribute('data-turn', id);
+  }
+
+  async function reopenMap(count: number) {
+    await expect(page.locator('.mw')).toHaveAttribute('data-stage', String(count));
+    await tap(page, 'Teléfono y progreso');
+    await expect(name).toHaveValue('Luz');
+  }
+
+  await test.step('queda para ir al cine antes de hacer las misiones iniciales', async () => {
+    await travel('visit');
+    await reply(page, lines.grammarClass.zh, 'visitTired');
+    await reply(page, lines.notTired.zh, 'visitMovie');
+    await reply(page, lines.movieTitle.zh, 'visitConfirm');
+    await reply(page, lines.greatIdea.zh);
+    await reopenMap(1);
+  });
+
+  await test.step('se presenta en el campus y responde en chino sin activar las ayudas', async () => {
+    await travel('intro');
+    await reply(page, lines.hi.zh, 'introName');
+    await expect(page.locator('.mw-utterance')).toContainText(lines.askName.zh);
+    await expect(exact(page, lines.askName.es)).toHaveCount(0);
+    await expect(exact(page, lines.askName.py)).toHaveCount(0);
+    await reply(page, lines.mary.zh, 'introCountry');
+    await reply(page, lines.peru.zh, 'introStudy');
+    await reply(page, lines.alsoChinese.zh, 'introMeet');
+    await reply(page, lines.gladToo.zh);
+    await reopenMap(2);
+  });
+
+  await test.step('pregunta por la foto de familia en la plaza y retoma la partida al recargar', async () => {
+    await travel('plaza');
+    await reply(page, lines.whosePhoto.zh, 'plazaPhoto');
+    await reply(page, lines.askBrother.zh, 'plazaBrother');
+    await reply(page, lines.askParents.zh, 'plazaParents');
+    await reply(page, lines.interestingPhoto.zh);
+    await reopenMap(3);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(name).toHaveValue('Luz', { timeout: 25_000 });
+    await enterStreet(page);
+    await expect(button(page, 'Contestar a Song Hua')).toContainText('3/8');
+    await expect(exact(page, '¥30')).toBeVisible();
+  });
 });
 
 type AudioWindow = typeof window & { worldAudio: { sources: string[]; player?: HTMLMediaElement } };
@@ -182,9 +260,9 @@ async function controlledCall(page: Page) {
       if (!player) throw Error('No se inició la reproducción');
       player.dispatchEvent(new Event(event));
     }, type);
-  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await explore(page);
   await tap(page, 'Contestar a Song Hua');
-  await expect.poll(sources).toEqual([lines.where.src]);
+  await expect.poll(sources).toEqual([lineSource('where', 'npc')]);
   await signal('ended');
   await page.locator('[data-reply="location"]').tap();
   const selected = page.locator('.mw-choice.is-selected [data-reply="location"]');
@@ -202,7 +280,7 @@ test('escucha una sola respuesta antes de avanzar y repite el historial sin envi
   // A second physical tap must not queue another play, even if the button is now disabled.
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.locator('.mw-utterance')).toContainText(lines.where.zh);
-  const pair = [lines.where.src, locationAudio];
+  const pair = [lineSource('where', 'npc'), locationAudio];
   expect(await sources()).toEqual(pair);
   await signal('ended');
   const current = page.locator('.mw-utterance');
@@ -214,7 +292,7 @@ test('escucha una sola respuesta antes de avanzar y repite el historial sin envi
   await expect(history.locator('[data-role="npc"][data-line="where"]')).toContainText(lines.where.zh);
   await signal('ended');
   await player.getByRole('button').tap();
-  await expect.poll(sources).toEqual([...pair, lines.l6t4.src, locationAudio]);
+  await expect.poll(sources).toEqual([...pair, lineSource('l6t4', 'npc'), locationAudio]);
   await signal('ended');
   await expect(current).toContainText(lines.l6t4.zh);
   await expect(player).toHaveCount(1);
@@ -225,8 +303,8 @@ test('cerrar cancela la respuesta en curso y un fallo del MP3 permite continuar'
   const { sources, signal, selected } = await controlledCall(page);
   await tap(page, 'Cerrar');
   await signal('ended');
-  await expect(button(page, 'Contestar a Song Hua')).toContainText('0/3');
-  expect(await sources()).toEqual([lines.where.src, locationAudio]);
+  await expect(button(page, 'Contestar a Song Hua')).toContainText('0/8');
+  expect(await sources()).toEqual([lineSource('where', 'npc'), locationAudio]);
   await tap(page, 'Contestar a Song Hua');
   await expect(page.locator('.mw-history [data-role="player"]')).toHaveCount(0);
   await signal('ended');
@@ -260,7 +338,7 @@ test('el dictado exige una frase completa, respeta la elección del jugador y pe
   page.on('request', (req) => {
     if (req.url().includes('/api/')) api.push(req.url());
   });
-  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await explore(page);
   await tap(page, 'Contestar a Song Hua');
   await tap(page, 'Responder por voz');
   await expect(page.getByText(/Tu navegador puede enviar/)).toBeVisible();
@@ -287,7 +365,7 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
       .toBeCloseTo(viewport.width / viewport.height, 1);
   };
   await page.setViewportSize(portrait);
-  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await explore(page);
   const stick = page.locator('.mw-stick');
   await expect(stick).toBeVisible({ timeout: 25_000 });
   const bounds = await stick.boundingBox();
@@ -322,7 +400,7 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
   await resize(landscape);
   await expect(button(page, 'Hablar con la vendedora')).toBeInViewport();
   const phone = button(page, 'Contestar a Song Hua');
-  await expect(phone).toContainText('1/3');
+  await expect(phone).toContainText('1/8');
   const call = await phone.boundingBox();
   expect(call?.x).toBeGreaterThan(landscape.width / 2);
   await resize({ width: 852, height: 393 });
@@ -331,7 +409,7 @@ test('girar el iPhone suelta la palanca y conserva el diálogo, el saldo y la mo
   await resize(landscape);
   await expect(button(page, 'Fresas')).toHaveAttribute('aria-pressed', 'true');
   await tap(page, 'Cerrar');
-  await expect(phone).toContainText('1/3');
+  await expect(phone).toContainText('1/8');
 });
 
 test.describe('aviso de pantalla completa al girar', () => {
@@ -379,8 +457,7 @@ test.describe('aviso de pantalla completa al girar', () => {
         },
       });
     }, device);
-    await page.goto(world, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.mw-stick')).toBeVisible({ timeout: 25_000 });
+    await explore(page);
     const tip = page.locator('.mw-screen-tip');
     await expect(tip).toBeHidden();
     await page.setViewportSize(landscape);
@@ -452,4 +529,78 @@ test.describe('aviso de pantalla completa al girar', () => {
     await page.waitForTimeout(650);
     await expect(tip).toBeHidden();
   });
+});
+
+test('da la hora, orienta a una alumna, gana yuanes solo una vez y completa el pasaporte', async ({
+  page,
+}) => {
+  test.setTimeout(100_000);
+  await fasterAudio(page);
+  await page.goto(world, { waitUntil: 'domcontentloaded' });
+  await page.locator('.mw-atlas').waitFor();
+  const storageKey = 'ming-world:beijing-35:v1';
+  await page.evaluate((key) => {
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        name: 'Yue',
+        intro: true,
+        plaza: true,
+        visit: true,
+        call: true,
+        market: true,
+        door: true,
+        helped: ['intro'],
+        spoken: ['plaza'],
+      }),
+    );
+  }, storageKey);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const atlas = page.locator('.mw-atlas');
+  await expect(atlas).toBeVisible();
+  await expect(atlas.getByLabel('Nombre del jugador')).toHaveValue('Yue');
+  await expect(atlas.locator('.mw-wallet')).toHaveText('¥0');
+  async function job(key: 'time' | 'directions') {
+    await tap(page, 'Encargos de vecinos');
+    await atlas.locator(`[data-mission="${key}"]`).tap();
+    await atlas.locator('.mw-travel').tap();
+    await page.locator(`.mw-pin[data-site="${key}"]`).tap();
+    await expect(page.locator('.mw-dialogue')).toHaveAttribute('data-turn', key);
+  }
+  async function choose(key: string, next?: TurnKey) {
+    await page.locator(`[data-reply="${key}"]`).tap();
+    await expect(page.locator('.mw-choice.is-selected')).toHaveCount(0, { timeout: 12_000 });
+    if (next) await expect(page.locator('.mw-dialogue')).toHaveAttribute('data-turn', next);
+  }
+  await job('time');
+  await expect(page.locator('.mw-time-clue')).toContainText('17:45');
+  await choose('at530', 'time');
+  await expect(page.locator('.mw-history [data-role="player"]')).toContainText('Yue');
+  await choose('at545', 'clockThanks');
+  await choose('youreWelcome');
+  await expect(page.locator('.mw-stats')).toContainText('¥5');
+  await tap(page, 'Teléfono y progreso');
+  await job('time');
+  await expect(page.locator('.mw-time-clue')).toContainText('18:00');
+  await choose('at600', 'clockThanks');
+  await choose('goodbye');
+  await expect(page.locator('.mw-stats')).toContainText('¥5');
+  await tap(page, 'Teléfono y progreso');
+  await job('directions');
+  await expect(page.locator('.mw-campus-clue')).toContainText('食堂');
+  await choose('office', 'directions');
+  await choose('canteen', 'findLibrary');
+  await choose('gym', 'findLibrary');
+  await choose('library', 'jobThanks');
+  await choose('youreWelcome');
+  await expect(page.locator('.mw-passport')).toContainText('8/8');
+  await expect(page.locator('.mw-passport')).toContainText('Yue');
+  await expect(page.locator('.mw-stamps button:enabled')).toHaveCount(8);
+  await tap(page, 'La foto de familia');
+  await expect(page.locator('.mw-bag .mw-words')).toContainText(lines.familyPhoto.zh);
+  await tap(page, 'Cerrar');
+  await expect(page.locator('.mw-stats')).toContainText('¥15');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(atlas.locator('.mw-wallet')).toHaveText('¥15');
+  await expect(page.locator('.mw')).toHaveAttribute('data-stage', '8');
 });

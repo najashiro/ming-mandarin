@@ -1,0 +1,36 @@
+import type { LineId } from './lines';
+
+// Dialogue voices have independent recordings. Unvoiced props and memory
+// cards retain the corresponding original Míng recording.
+export const npcVoices = new Set<LineId>([
+  'introHello',
+  'askName',
+  'askCountry',
+  'askStudy',
+  'glad',
+  'twoPhotos',
+  'familyPhoto',
+  'olderBrother',
+  'parentsJobs',
+  'askClass',
+  'askTired',
+  'freeTomorrow',
+  'inviteMovie',
+  'movieYes',
+  'where',
+  'l6t4',
+  'l6t6',
+  'l6t8',
+  'l6t10',
+  'l6t12',
+  'l7t1',
+  'l7t5',
+  'l7t9',
+  'l7t11',
+  'l7t13',
+  'okay',
+  'welcome',
+  'happy',
+  'toast',
+  'thanks',
+]);

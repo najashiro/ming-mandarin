@@ -1,0 +1,61 @@
+.mw-family-photo {
+  position: absolute;
+  top: calc(var(--t) + var(--r) + 24px);
+  left: calc(var(--l) + 12px);
+  width: min(22vw, 33dvh, 256px);
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+
+.mw-family-photo::before,
+.mw .mw-family-photo svg {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fffae8;
+  padding: 4% 4% 7%;
+  box-shadow: 0 4px 9px #291d1761;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mw-family-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate(4%, -2%) rotate(12deg);
+  z-index: -1;
+  background: linear-gradient(155deg, #9ad2d3 40%, #c4d87e 41% 60%, #6b984e 61%) content-box, #fffae8;
+}
+
+@media (orientation: landscape) and (max-height: 430px) {
+  .mw-family-photo {
+    top: calc(var(--t) + 56px);
+    width: min(21vw, 29dvh);
+  }
+}
+
+@media (max-height: 350px) and (min-aspect-ratio: 2/1) {
+  .mw-family-photo {
+    left: calc(var(--l) + 5px);
+    width: min(31dvh, calc(18vw - var(--l) - 12px));
+  }
+}
+
+@media (orientation: portrait) {
+  .mw-dialogue.mw-plaza {
+    --photo-width: min(36vw, 17dvh, 100vw - 212px, 182px);
+  }
+
+  .mw-family-photo {
+    top: calc(var(--t) + 7px);
+    left: auto;
+    right: calc(var(--right) + var(--r) + 22px);
+    width: var(--photo-width);
+  }
+
+  .mw-plaza .mw-history-space {
+    margin-top: max(0px, calc(var(--photo-width) * 0.75 - 33px));
+  }
+}

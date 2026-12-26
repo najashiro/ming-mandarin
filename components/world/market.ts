@@ -54,7 +54,7 @@ function rings(a: Art, root: THREE.Group, color: string, rows: Point[], n = 12, 
   return a.shape(root, geo, color, [0, 0, 0], [1, 1, 1]);
 }
 
-function face(a: Studio, isSeller: boolean, variant: number) {
+function face(a: Studio, isSeller: boolean, variant: number, animated = isSeller) {
   const pivot = new THREE.Group(), sculpt = new THREE.Group(), eyes = new THREE.Group();
   const dark = variant === 3 ? '#645363' : hair;
   rings(a, sculpt, skin, [
@@ -101,7 +101,7 @@ function face(a: Studio, isSeller: boolean, variant: number) {
   mouth.position.set(0, -.096, .211);
   mouth.rotation.x = .333;
   const lids = a.bake(eyes);
-  if (isSeller) pivot.add(a.bake(sculpt), lids, mouth);
+  if (animated) pivot.add(a.bake(sculpt), lids, mouth);
   else {
     sculpt.add(lids, mouth);
     pivot.add(a.bake(sculpt));
@@ -268,16 +268,35 @@ export function createMarket() {
   return { group, update };
 }
 
-export function createWalker(index: number) {
+export function createWalker(index: number, resident = false) {
   const a = atelier(), group = new THREE.Group(), pivot = child(group), body = new THREE.Group();
   const variant = index % 4;
-  const fabric = ['#465f94', '#eb9053', '#f6c76b', '#458883'][variant];
+  const fabric = ({ 4: '#C64736', 5: '#397EB9', 6: '#dc627b', 7: '#995a32', 10: '#8270ba' } as Record<number, string>)[index] ??
+    ['#465f94', '#eb9053', '#f6c76b', '#458883'][variant];
   const trousers = ['#49364a', '#583636', '#4a566d', '#373d55'][variant];
-  const head = face(a, false, variant).pivot;
+  const features = face(a, false, variant, resident);
+  const head = features.pivot;
   head.position.set(0, 1.473, .019);
   head.scale.setScalar(.921);
   head.rotation.y = Math.sin(index * 4) * .14;
-  body.add(head);
+  if (resident) {
+    pivot.add(head);
+    if (index === 5 || index === 7) {
+      // Round glasses and a narrow brass bridge.
+      const frames = new THREE.Group();
+      for (const side of sides) {
+        for (let i = 0; i < 12; i++) {
+          const rim = (n: number): Point => {
+            const phi = (n * Math.PI) / 6;
+            return [side * .112 + Math.sin(phi) * .081, Math.cos(phi) * .073, .225 - side * Math.sin(phi) * .028];
+          };
+          a.bar(frames, '#392930', rim(i), rim(i + 1), .007);
+        }
+      }
+      a.bar(frames, '#805135', [-.034, .01, .251], [.034, .01, .251], .008);
+      head.add(a.bake(frames));
+    }
+  } else body.add(head);
   a.cone(body, skin, 0, 1.227, 0, .094, .10, .182);
   a.cone(body, fabric, 0, .945, 0, .242, .205, .491, 8).scale.z = .697;
   a.oval(body, fabric, 0, 1.164, 0, .229, .064, .144);
@@ -325,13 +344,20 @@ export function createWalker(index: number) {
   a.dispose();
   return {
     group,
-    update(t: number, walking: boolean) {
+    update(t: number, walking: boolean, speaking = false) {
+      if (resident) {
+        const breath = Math.sin(t * 2.1 + index);
+        head.rotation.set(.018 * breath + (speaking ? .046 * Math.sin(t * 5) : 0), .045 * Math.sin(t * 1.32), .022 * breath);
+        head.position.y = 1.473 + .005 * breath;
+        features.lids.scale.y = Math.min(1, .06 + Math.abs(((t + index) % 4.2) - 2.2) * 13);
+        features.mouth.scale.y = speaking ? .91 + .36 * Math.sin(t * 18) + .23 * Math.sin(t * 26) : .52;
+      }
       const swing = walking ? Math.sin(t * 6.43 + index) : 0;
       pivot.position.y = .008 - swing * swing * .028;
       pivot.rotation.y = swing * .082;
       for (const { hip, arm, side } of limbs) {
         hip.rotation.x = swing * side * .351;
-        arm.rotation.x = -swing * side * .345 - .044;
+        arm.rotation.x = -swing * side * .345 - .044 - (speaking && side === -1 ? .46 + .2 * Math.sin(t * 4) : 0);
         arm.rotation.z = side * (.02 + .026 * Math.sin(t * 1.95 + index));
       }
     },

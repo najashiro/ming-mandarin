@@ -1,0 +1,903 @@
+{
+  "version": 1,
+  "origin": "ming_world",
+  "voiceDisclosure": "Voces de práctica de Míng World sintetizadas con IA.",
+  "model": "gpt-4o-mini-tts",
+  "instructionsByRole": {
+    "npc": "Speak only in standard mainland Mandarin Chinese (普通话), like a friendly neighbor talking to a young student. Clear, warm and conversational, slightly slower than normal for a beginner. Preserve Mandarin tones and natural light syllables. Say exactly the supplied Chinese once. No extra explanation, no leading interjection, no background sounds or music.",
+    "player": "Speak only in standard mainland Mandarin Chinese (普通话), like a friendly young adult university student answering a new friend. Clear, warm and conversational, slightly slower than normal for a beginner. Preserve Mandarin tones and natural light syllables. Say exactly the supplied Chinese once. No extra explanation, no leading interjection, no background sounds or music."
+  },
+  "clips": [
+    {
+      "id": "world-player-alsoChinese",
+      "lineId": "alsoChinese",
+      "role": "player",
+      "file": "player/alsoChinese.mp3",
+      "voice": "cedar",
+      "input": "我也学习汉语。",
+      "expectedPinyin": "Wǒ yě xuéxí Hànyǔ."
+    },
+    {
+      "id": "world-player-askBrother",
+      "lineId": "askBrother",
+      "role": "player",
+      "file": "player/askBrother.mp3",
+      "voice": "cedar",
+      "input": "这是你弟弟吗？",
+      "expectedPinyin": "Zhè shì nǐ dìdi ma?"
+    },
+    {
+      "id": "world-player-askParents",
+      "lineId": "askParents",
+      "role": "player",
+      "file": "player/askParents.mp3",
+      "voice": "cedar",
+      "input": "你爸爸妈妈做什么工作？",
+      "expectedPinyin": "Nǐ bàba māma zuò shénme gōngzuò?"
+    },
+    {
+      "id": "world-player-bargain",
+      "lineId": "bargain",
+      "role": "player",
+      "file": "player/bargain.mp3",
+      "voice": "cedar",
+      "input": "可以便宜一点儿吗？",
+      "expectedPinyin": "Kěyǐ piányi yìdiǎnr ma?"
+    },
+    {
+      "id": "world-player-birthday",
+      "lineId": "birthday",
+      "role": "player",
+      "file": "player/birthday.mp3",
+      "voice": "cedar",
+      "input": "生日快乐！这是你的生日礼物。",
+      "expectedPinyin": "Shēngrì kuàilè! Zhè shì nǐ de shēngrì lǐwù."
+    },
+    {
+      "id": "world-player-birthdayGift",
+      "lineId": "birthdayGift",
+      "role": "player",
+      "file": "player/birthdayGift.mp3",
+      "voice": "cedar",
+      "input": "这是你的生日礼物。",
+      "expectedPinyin": "Zhè shì nǐ de shēngrì lǐwù."
+    },
+    {
+      "id": "world-player-buy",
+      "lineId": "buy",
+      "role": "player",
+      "file": "player/buy.mp3",
+      "voice": "cedar",
+      "input": "我想买点儿草莓。",
+      "expectedPinyin": "Wǒ xiǎng mǎi diǎnr cǎoméi."
+    },
+    {
+      "id": "world-player-buyTwo",
+      "lineId": "buyTwo",
+      "role": "player",
+      "file": "player/buyTwo.mp3",
+      "voice": "cedar",
+      "input": "我要两斤草莓。",
+      "expectedPinyin": "Wǒ yào liǎng jīn cǎoméi."
+    },
+    {
+      "id": "world-player-cheaper",
+      "lineId": "cheaper",
+      "role": "player",
+      "file": "player/cheaper.mp3",
+      "voice": "cedar",
+      "input": "便宜点儿吧。",
+      "expectedPinyin": "Piányi diǎnr ba."
+    },
+    {
+      "id": "world-player-cheers",
+      "lineId": "cheers",
+      "role": "player",
+      "file": "player/cheers.mp3",
+      "voice": "cedar",
+      "input": "干杯！祝林强生日快乐！",
+      "expectedPinyin": "Gānbēi! Zhù Lín Qiáng shēngrì kuàilè!"
+    },
+    {
+      "id": "world-player-dontKnow",
+      "lineId": "dontKnow",
+      "role": "player",
+      "file": "player/dontKnow.mp3",
+      "voice": "cedar",
+      "input": "我不知道。",
+      "expectedPinyin": "Wǒ bù zhīdào."
+    },
+    {
+      "id": "world-player-gladMeet",
+      "lineId": "gladMeet",
+      "role": "player",
+      "file": "player/gladMeet.mp3",
+      "voice": "cedar",
+      "input": "我很高兴认识你。",
+      "expectedPinyin": "Wǒ hěn gāoxìng rènshi nǐ."
+    },
+    {
+      "id": "world-player-gladToo",
+      "lineId": "gladToo",
+      "role": "player",
+      "file": "player/gladToo.mp3",
+      "voice": "cedar",
+      "input": "认识你我也很高兴。",
+      "expectedPinyin": "Rènshi nǐ wǒ yě hěn gāoxìng."
+    },
+    {
+      "id": "world-player-goToMovie",
+      "lineId": "goToMovie",
+      "role": "player",
+      "file": "player/goToMovie.mp3",
+      "voice": "cedar",
+      "input": "我们去看电影。",
+      "expectedPinyin": "Wǒmen qù kàn diànyǐng."
+    },
+    {
+      "id": "world-player-goodbye",
+      "lineId": "goodbye",
+      "role": "player",
+      "file": "player/goodbye.mp3",
+      "voice": "cedar",
+      "input": "再见！",
+      "expectedPinyin": "Zàijiàn!"
+    },
+    {
+      "id": "world-player-grammarClass",
+      "lineId": "grammarClass",
+      "role": "player",
+      "file": "player/grammarClass.mp3",
+      "voice": "cedar",
+      "input": "我明天上午八点半有语法课。",
+      "expectedPinyin": "Wǒ míngtiān shàngwǔ bā diǎn bàn yǒu yǔfǎ kè."
+    },
+    {
+      "id": "world-player-greatIdea",
+      "lineId": "greatIdea",
+      "role": "player",
+      "file": "player/greatIdea.mp3",
+      "voice": "cedar",
+      "input": "好主意！",
+      "expectedPinyin": "Hǎo zhǔyi!"
+    },
+    {
+      "id": "world-player-hi",
+      "lineId": "hi",
+      "role": "player",
+      "file": "player/hi.mp3",
+      "voice": "cedar",
+      "input": "你好！",
+      "expectedPinyin": "Nǐ hǎo!"
+    },
+    {
+      "id": "world-player-interestingPhoto",
+      "lineId": "interestingPhoto",
+      "role": "player",
+      "file": "player/interestingPhoto.mp3",
+      "voice": "cedar",
+      "input": "这张照片很有意思。",
+      "expectedPinyin": "Zhè zhāng zhàopiàn hěn yǒuyìsi."
+    },
+    {
+      "id": "world-player-l6t11",
+      "lineId": "l6t11",
+      "role": "player",
+      "file": "player/l6t11.mp3",
+      "voice": "cedar",
+      "input": "对，这儿有一条胡同。",
+      "expectedPinyin": "Duì, zhèr yǒu yì tiáo hútòng."
+    },
+    {
+      "id": "world-player-l6t13",
+      "lineId": "l6t13",
+      "role": "player",
+      "file": "player/l6t13.mp3",
+      "voice": "cedar",
+      "input": "好的，谢谢你。这条街真小。",
+      "expectedPinyin": "Hǎo de, xièxie nǐ. Zhè tiáo jiē zhēn xiǎo."
+    },
+    {
+      "id": "world-player-l6t5",
+      "lineId": "l6t5",
+      "role": "player",
+      "file": "player/l6t5.mp3",
+      "voice": "cedar",
+      "input": "有。有一个很大的饭馆。",
+      "expectedPinyin": "Yǒu. Yǒu yí ge hěn dà de fànguǎn."
+    },
+    {
+      "id": "world-player-l6t7",
+      "lineId": "l6t7",
+      "role": "player",
+      "file": "player/l6t7.mp3",
+      "voice": "cedar",
+      "input": "等一下，你说什么？",
+      "expectedPinyin": "Děng yíxià, nǐ shuō shénme?"
+    },
+    {
+      "id": "world-player-l6t9",
+      "lineId": "l6t9",
+      "role": "player",
+      "file": "player/l6t9.mp3",
+      "voice": "cedar",
+      "input": "什么叫“胡同”？",
+      "expectedPinyin": "Shénme jiào “hútòng”?"
+    },
+    {
+      "id": "world-player-l7t10",
+      "lineId": "l7t10",
+      "role": "player",
+      "file": "player/l7t10.mp3",
+      "voice": "cedar",
+      "input": "您的草莓真贵。",
+      "expectedPinyin": "Nín de cǎoméi zhēn guì."
+    },
+    {
+      "id": "world-player-l7t12",
+      "lineId": "l7t12",
+      "role": "player",
+      "file": "player/l7t12.mp3",
+      "voice": "cedar",
+      "input": "便宜点儿吧，十四块一斤，好吗？",
+      "expectedPinyin": "Piányi diǎnr ba, shísì kuài yì jīn, hǎo ma?"
+    },
+    {
+      "id": "world-player-l7t16",
+      "lineId": "l7t16",
+      "role": "player",
+      "file": "player/l7t16.mp3",
+      "voice": "cedar",
+      "input": "不要了，谢谢。给您钱。",
+      "expectedPinyin": "Bú yào le, xièxie. Gěi nín qián."
+    },
+    {
+      "id": "world-player-l7t8",
+      "lineId": "l7t8",
+      "role": "player",
+      "file": "player/l7t8.mp3",
+      "voice": "cedar",
+      "input": "草莓怎么卖？",
+      "expectedPinyin": "Cǎoméi zěnme mài?"
+    },
+    {
+      "id": "world-player-libo",
+      "lineId": "libo",
+      "role": "player",
+      "file": "player/libo.mp3",
+      "voice": "cedar",
+      "input": "我叫丁力波，我是加拿大人。",
+      "expectedPinyin": "Wǒ jiào Dīng Lìbō, wǒ shì Jiānádà rén."
+    },
+    {
+      "id": "world-player-location",
+      "lineId": "location",
+      "role": "player",
+      "file": "player/location.mp3",
+      "voice": "cedar",
+      "input": "我在超市前边。",
+      "expectedPinyin": "Wǒ zài chāoshì qiánbian."
+    },
+    {
+      "id": "world-player-mary",
+      "lineId": "mary",
+      "role": "player",
+      "file": "player/mary.mp3",
+      "voice": "cedar",
+      "input": "我叫马丽。",
+      "expectedPinyin": "Wǒ jiào Mǎ Lì"
+    },
+    {
+      "id": "world-player-mexico",
+      "lineId": "mexico",
+      "role": "player",
+      "file": "player/mexico.mp3",
+      "voice": "cedar",
+      "input": "我是墨西哥人。",
+      "expectedPinyin": "Wǒ shì Mòxīgē rén."
+    },
+    {
+      "id": "world-player-morningPlan",
+      "lineId": "morningPlan",
+      "role": "player",
+      "file": "player/morningPlan.mp3",
+      "voice": "cedar",
+      "input": "上午八点半有语法课，十一点和朋友练习口语。",
+      "expectedPinyin": "Shàngwǔ bā diǎn bàn yǒu yǔfǎ kè, shíyī diǎn hé péngyou liànxí kǒuyǔ."
+    },
+    {
+      "id": "world-player-movieTitle",
+      "lineId": "movieTitle",
+      "role": "player",
+      "file": "player/movieTitle.mp3",
+      "voice": "cedar",
+      "input": "是不是《再见》？",
+      "expectedPinyin": "Shì bu shì 《Zàijiàn》?"
+    },
+    {
+      "id": "world-player-noTime",
+      "lineId": "noTime",
+      "role": "player",
+      "file": "player/noTime.mp3",
+      "voice": "cedar",
+      "input": "没有时间",
+      "expectedPinyin": "Méiyǒu shíjiān"
+    },
+    {
+      "id": "world-player-notTired",
+      "lineId": "notTired",
+      "role": "player",
+      "file": "player/notTired.mp3",
+      "voice": "cedar",
+      "input": "不累。对了，你明天晚上有没有时间？",
+      "expectedPinyin": "Bú lèi. Duìle, nǐ míngtiān wǎnshang yǒu méiyǒu shíjiān?"
+    },
+    {
+      "id": "world-player-pay",
+      "lineId": "pay",
+      "role": "player",
+      "file": "player/pay.mp3",
+      "voice": "cedar",
+      "input": "我给您钱。",
+      "expectedPinyin": "Wǒ gěi nín qián."
+    },
+    {
+      "id": "world-player-peru",
+      "lineId": "peru",
+      "role": "player",
+      "file": "player/peru.mp3",
+      "voice": "cedar",
+      "input": "我是秘鲁人。",
+      "expectedPinyin": "Wǒ shì Bìlǔ rén."
+    },
+    {
+      "id": "world-player-politeHello",
+      "lineId": "politeHello",
+      "role": "player",
+      "file": "player/politeHello.mp3",
+      "voice": "cedar",
+      "input": "您好！",
+      "expectedPinyin": "Nín hǎo"
+    },
+    {
+      "id": "world-player-practiceInstead",
+      "lineId": "practiceInstead",
+      "role": "player",
+      "file": "player/practiceInstead.mp3",
+      "voice": "cedar",
+      "input": "恐怕不行。我们一起练习口语吧。",
+      "expectedPinyin": "Kǒngpà bùxíng. Wǒmen yìqǐ liànxí kǒuyǔ ba."
+    },
+    {
+      "id": "world-player-practiceTogether",
+      "lineId": "practiceTogether",
+      "role": "player",
+      "file": "player/practiceTogether.mp3",
+      "voice": "cedar",
+      "input": "我们一起练习口语吧。",
+      "expectedPinyin": "Wǒmen yìqǐ liànxí kǒuyǔ ba."
+    },
+    {
+      "id": "world-player-pretty",
+      "lineId": "pretty",
+      "role": "player",
+      "file": "player/pretty.mp3",
+      "voice": "cedar",
+      "input": "真漂亮！",
+      "expectedPinyin": "Zhēn piàoliang!"
+    },
+    {
+      "id": "world-player-prettyPhoto",
+      "lineId": "prettyPhoto",
+      "role": "player",
+      "file": "player/prettyPhoto.mp3",
+      "voice": "cedar",
+      "input": "这张照片真漂亮！",
+      "expectedPinyin": "Zhè zhāng zhàopiàn zhēn piàoliang!"
+    },
+    {
+      "id": "world-player-price",
+      "lineId": "price",
+      "role": "player",
+      "file": "player/price.mp3",
+      "voice": "cedar",
+      "input": "苹果多少钱一斤？",
+      "expectedPinyin": "Píngguǒ duōshao qián yì jīn?"
+    },
+    {
+      "id": "world-player-shortWish",
+      "lineId": "shortWish",
+      "role": "player",
+      "file": "player/shortWish.mp3",
+      "voice": "cedar",
+      "input": "生日快乐！",
+      "expectedPinyin": "Shēngrì kuàilè!"
+    },
+    {
+      "id": "world-player-spain",
+      "lineId": "spain",
+      "role": "player",
+      "file": "player/spain.mp3",
+      "voice": "cedar",
+      "input": "我是西班牙人。",
+      "expectedPinyin": "Wǒ shì Xībānyá rén."
+    },
+    {
+      "id": "world-player-studyEnglish",
+      "lineId": "studyEnglish",
+      "role": "player",
+      "file": "player/studyEnglish.mp3",
+      "voice": "cedar",
+      "input": "我学习英语。",
+      "expectedPinyin": "wǒ xuéxí Yīngyǔ."
+    },
+    {
+      "id": "world-player-thanks",
+      "lineId": "thanks",
+      "role": "player",
+      "file": "player/thanks.mp3",
+      "voice": "cedar",
+      "input": "谢谢！",
+      "expectedPinyin": "Xièxie!"
+    },
+    {
+      "id": "world-player-tiredToday",
+      "lineId": "tiredToday",
+      "role": "player",
+      "file": "player/tiredToday.mp3",
+      "voice": "cedar",
+      "input": "我今天特别累。",
+      "expectedPinyin": "Wǒ jīntiān tèbié lèi."
+    },
+    {
+      "id": "world-player-whosePhoto",
+      "lineId": "whosePhoto",
+      "role": "player",
+      "file": "player/whosePhoto.mp3",
+      "voice": "cedar",
+      "input": "这是谁的照片？",
+      "expectedPinyin": "Zhè shì shéi de zhàopiàn?"
+    },
+    {
+      "id": "world-player-wish",
+      "lineId": "wish",
+      "role": "player",
+      "file": "player/wish.mp3",
+      "voice": "cedar",
+      "input": "祝你生日快乐！",
+      "expectedPinyin": "Zhù nǐ shēngrì kuàilè!"
+    },
+    {
+      "id": "world-player-youreWelcome",
+      "lineId": "youreWelcome",
+      "role": "player",
+      "file": "player/youreWelcome.mp3",
+      "voice": "cedar",
+      "input": "不客气。",
+      "expectedPinyin": "Bú kèqi."
+    },
+    {
+      "id": "world-npc-introHello",
+      "lineId": "introHello",
+      "role": "npc",
+      "file": "npc/introHello.mp3",
+      "voice": "echo",
+      "input": "你好！",
+      "expectedPinyin": "Nǐ hǎo!"
+    },
+    {
+      "id": "world-npc-askName",
+      "lineId": "askName",
+      "role": "npc",
+      "file": "npc/askName.mp3",
+      "voice": "echo",
+      "input": "我叫马大为。请问，你叫什么名字？",
+      "expectedPinyin": "Wǒ jiào Mǎ Dàwéi. Qǐngwèn, nǐ jiào shénme míngzi?"
+    },
+    {
+      "id": "world-npc-askCountry",
+      "lineId": "askCountry",
+      "role": "npc",
+      "file": "npc/askCountry.mp3",
+      "voice": "echo",
+      "input": "你是哪国人？",
+      "expectedPinyin": "Nǐ shì nǎ guó rén?"
+    },
+    {
+      "id": "world-npc-askStudy",
+      "lineId": "askStudy",
+      "role": "npc",
+      "file": "npc/askStudy.mp3",
+      "voice": "echo",
+      "input": "我学习汉语。你呢？",
+      "expectedPinyin": "wǒ xuéxí Hànyǔ. Nǐ ne?"
+    },
+    {
+      "id": "world-npc-glad",
+      "lineId": "glad",
+      "role": "npc",
+      "file": "npc/glad.mp3",
+      "voice": "echo",
+      "input": "认识你很高兴。",
+      "expectedPinyin": "Rènshi nǐ hěn gāoxìng."
+    },
+    {
+      "id": "world-npc-twoPhotos",
+      "lineId": "twoPhotos",
+      "role": "npc",
+      "file": "npc/twoPhotos.mp3",
+      "voice": "shimmer",
+      "input": "这儿有两张照片。",
+      "expectedPinyin": "Zhèr yǒu liǎng zhāng zhàopiàn."
+    },
+    {
+      "id": "world-npc-familyPhoto",
+      "lineId": "familyPhoto",
+      "role": "npc",
+      "file": "npc/familyPhoto.mp3",
+      "voice": "shimmer",
+      "input": "我们家有四口人。你看，这是我们家的照片。",
+      "expectedPinyin": "Wǒmen jiā yǒu sì kǒu rén. Nǐ kàn, zhè shì wǒmen jiā de zhàopiàn."
+    },
+    {
+      "id": "world-npc-olderBrother",
+      "lineId": "olderBrother",
+      "role": "npc",
+      "file": "npc/olderBrother.mp3",
+      "voice": "shimmer",
+      "input": "这不是我弟弟。这是我哥哥。",
+      "expectedPinyin": "Zhè bú shì wǒ dìdi, zhè shì wǒ gēge."
+    },
+    {
+      "id": "world-npc-parentsJobs",
+      "lineId": "parentsJobs",
+      "role": "npc",
+      "file": "npc/parentsJobs.mp3",
+      "voice": "shimmer",
+      "input": "我爸爸是医生，妈妈是老师。",
+      "expectedPinyin": "Wǒ bàba shì yīshēng, māma shì lǎoshī."
+    },
+    {
+      "id": "world-npc-askClass",
+      "lineId": "askClass",
+      "role": "npc",
+      "file": "npc/askClass.mp3",
+      "voice": "ash",
+      "input": "你明天几点有课？",
+      "expectedPinyin": "Nǐ míngtiān jǐ diǎn yǒu kè?"
+    },
+    {
+      "id": "world-npc-askTired",
+      "lineId": "askTired",
+      "role": "npc",
+      "file": "npc/askTired.mp3",
+      "voice": "ash",
+      "input": "你累不累？",
+      "expectedPinyin": "Nǐ lèi bu lèi?"
+    },
+    {
+      "id": "world-npc-freeTomorrow",
+      "lineId": "freeTomorrow",
+      "role": "npc",
+      "file": "npc/freeTomorrow.mp3",
+      "voice": "ash",
+      "input": "你明天晚上有没有时间？",
+      "expectedPinyin": "Nǐ míngtiān wǎnshang yǒu méiyǒu shíjiān?"
+    },
+    {
+      "id": "world-npc-inviteMovie",
+      "lineId": "inviteMovie",
+      "role": "npc",
+      "file": "npc/inviteMovie.mp3",
+      "voice": "ash",
+      "input": "有时间，有时间。明天晚上有一个好电影，你看不看？我们一起去吧。",
+      "expectedPinyin": "Yǒu shíjiān, yǒu shíjiān. Míngtiān wǎnshang yǒu yí ge hǎo diànyǐng, nǐ kàn bu kàn? Wǒmen yìqǐ qù ba."
+    },
+    {
+      "id": "world-npc-movieYes",
+      "lineId": "movieYes",
+      "role": "npc",
+      "file": "npc/movieYes.mp3",
+      "voice": "ash",
+      "input": "是啊。我们一起去吧。",
+      "expectedPinyin": "Shì a. Wǒmen yìqǐ qù ba."
+    },
+    {
+      "id": "world-npc-where",
+      "lineId": "where",
+      "role": "npc",
+      "file": "npc/where.mp3",
+      "voice": "ash",
+      "input": "你现在在什么地方？",
+      "expectedPinyin": "Nǐ xiànzài zài shénme dìfang?"
+    },
+    {
+      "id": "world-npc-l6t4",
+      "lineId": "l6t4",
+      "role": "npc",
+      "file": "npc/l6t4.mp3",
+      "voice": "ash",
+      "input": "对面有没有一个饭馆？",
+      "expectedPinyin": "Duìmiàn yǒu méiyǒu yí ge fànguǎn?"
+    },
+    {
+      "id": "world-npc-l6t6",
+      "lineId": "l6t6",
+      "role": "npc",
+      "file": "npc/l6t6.mp3",
+      "voice": "ash",
+      "input": "你先过马路。饭馆后边有一条胡同。",
+      "expectedPinyin": "Nǐ xiān guò mǎlù. Fànguǎn hòubian yǒu yì tiáo hútòng."
+    },
+    {
+      "id": "world-npc-l6t8",
+      "lineId": "l6t8",
+      "role": "npc",
+      "file": "npc/l6t8.mp3",
+      "voice": "ash",
+      "input": "饭馆后边有一条胡同，对吗？",
+      "expectedPinyin": "Fànguǎn hòubian yǒu yì tiáo hútòng, duì ma?"
+    },
+    {
+      "id": "world-npc-l6t10",
+      "lineId": "l6t10",
+      "role": "npc",
+      "file": "npc/l6t10.mp3",
+      "voice": "ash",
+      "input": "就是小街道。",
+      "expectedPinyin": "Jiù shì xiǎo jiēdào."
+    },
+    {
+      "id": "world-npc-l6t12",
+      "lineId": "l6t12",
+      "role": "npc",
+      "file": "npc/l6t12.mp3",
+      "voice": "ash",
+      "input": "我家就在这条胡同里，是35号。",
+      "expectedPinyin": "Wǒ jiā jiù zài zhè tiáo hútòng li, shì sānshíwǔ hào."
+    },
+    {
+      "id": "world-npc-l7t1",
+      "lineId": "l7t1",
+      "role": "npc",
+      "file": "npc/l7t1.mp3",
+      "voice": "coral",
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?"
+    },
+    {
+      "id": "world-npc-l7t5",
+      "lineId": "l7t5",
+      "role": "npc",
+      "file": "npc/l7t5.mp3",
+      "voice": "coral",
+      "input": "五块五一斤。",
+      "expectedPinyin": "Wǔ kuài wǔ yì jīn."
+    },
+    {
+      "id": "world-npc-l7t9",
+      "lineId": "l7t9",
+      "role": "npc",
+      "file": "npc/l7t9.mp3",
+      "voice": "coral",
+      "input": "十六块一斤。",
+      "expectedPinyin": "Shíliù kuài yì jīn."
+    },
+    {
+      "id": "world-npc-l7t11",
+      "lineId": "l7t11",
+      "role": "npc",
+      "file": "npc/l7t11.mp3",
+      "voice": "coral",
+      "input": "不贵，我的草莓好吃。您可以尝一下。",
+      "expectedPinyin": "Bú guì, wǒ de cǎoméi hǎochī. Nín kěyǐ cháng yíxià."
+    },
+    {
+      "id": "world-npc-l7t13",
+      "lineId": "l7t13",
+      "role": "npc",
+      "file": "npc/l7t13.mp3",
+      "voice": "coral",
+      "input": "三十块两斤。",
+      "expectedPinyin": "Sānshí kuài liǎng jīn."
+    },
+    {
+      "id": "world-npc-okay",
+      "lineId": "okay",
+      "role": "npc",
+      "file": "npc/okay.mp3",
+      "voice": "coral",
+      "input": "可以。",
+      "expectedPinyin": "Kěyǐ."
+    },
+    {
+      "id": "world-npc-welcome",
+      "lineId": "welcome",
+      "role": "npc",
+      "file": "npc/welcome.mp3",
+      "voice": "onyx",
+      "input": "你们好，欢迎，欢迎！",
+      "expectedPinyin": "Nǐmen hǎo, huānyíng, huānyíng!"
+    },
+    {
+      "id": "world-npc-happy",
+      "lineId": "happy",
+      "role": "npc",
+      "file": "npc/happy.mp3",
+      "voice": "onyx",
+      "input": "你们来，我特别高兴。",
+      "expectedPinyin": "Nǐmen lái, wǒ tèbié gāoxìng."
+    },
+    {
+      "id": "world-npc-toast",
+      "lineId": "toast",
+      "role": "npc",
+      "file": "npc/toast.mp3",
+      "voice": "onyx",
+      "input": "来，咱们干杯！",
+      "expectedPinyin": "Lái, zánmen gānbēi!"
+    },
+    {
+      "id": "world-npc-thanks",
+      "lineId": "thanks",
+      "role": "npc",
+      "file": "npc/thanks.mp3",
+      "voice": "sage",
+      "input": "谢谢！",
+      "expectedPinyin": "Xièxie!"
+    },
+    {
+      "id": "world-npc-askHour",
+      "lineId": "askHour",
+      "role": "npc",
+      "file": "npc/askHour.mp3",
+      "voice": "sage",
+      "input": "现在几点？",
+      "expectedPinyin": "xiànzài jǐ diǎn"
+    },
+    {
+      "id": "world-player-at415",
+      "lineId": "at415",
+      "role": "player",
+      "file": "player/at415.mp3",
+      "voice": "cedar",
+      "input": "现在四点一刻",
+      "expectedPinyin": "xiànzài sì diǎn yí kè"
+    },
+    {
+      "id": "world-player-at430",
+      "lineId": "at430",
+      "role": "player",
+      "file": "player/at430.mp3",
+      "voice": "cedar",
+      "input": "现在四点半",
+      "expectedPinyin": "xiànzài sì diǎn bàn"
+    },
+    {
+      "id": "world-player-at445",
+      "lineId": "at445",
+      "role": "player",
+      "file": "player/at445.mp3",
+      "voice": "cedar",
+      "input": "现在四点四十五分",
+      "expectedPinyin": "xiànzài sì diǎn sì shí wǔ fēn"
+    },
+    {
+      "id": "world-player-at500",
+      "lineId": "at500",
+      "role": "player",
+      "file": "player/at500.mp3",
+      "voice": "cedar",
+      "input": "现在五点",
+      "expectedPinyin": "xiànzài wǔ diǎn"
+    },
+    {
+      "id": "world-player-at515",
+      "lineId": "at515",
+      "role": "player",
+      "file": "player/at515.mp3",
+      "voice": "cedar",
+      "input": "现在五点一刻",
+      "expectedPinyin": "xiànzài wǔ diǎn yí kè"
+    },
+    {
+      "id": "world-player-at530",
+      "lineId": "at530",
+      "role": "player",
+      "file": "player/at530.mp3",
+      "voice": "cedar",
+      "input": "现在五点半",
+      "expectedPinyin": "xiànzài wǔ diǎn bàn"
+    },
+    {
+      "id": "world-player-at545",
+      "lineId": "at545",
+      "role": "player",
+      "file": "player/at545.mp3",
+      "voice": "cedar",
+      "input": "现在五点四十五分",
+      "expectedPinyin": "xiànzài wǔ diǎn sì shí wǔ fēn"
+    },
+    {
+      "id": "world-player-at600",
+      "lineId": "at600",
+      "role": "player",
+      "file": "player/at600.mp3",
+      "voice": "cedar",
+      "input": "现在六点",
+      "expectedPinyin": "xiànzài liù diǎn"
+    },
+    {
+      "id": "world-player-at615",
+      "lineId": "at615",
+      "role": "player",
+      "file": "player/at615.mp3",
+      "voice": "cedar",
+      "input": "现在六点一刻",
+      "expectedPinyin": "xiànzài liù diǎn yí kè"
+    },
+    {
+      "id": "world-npc-askCanteen",
+      "lineId": "askCanteen",
+      "role": "npc",
+      "file": "npc/askCanteen.mp3",
+      "voice": "coral",
+      "input": "你好，请问食堂在哪儿？",
+      "expectedPinyin": "Nǐ hǎo, qǐngwèn shítáng zài nǎr?"
+    },
+    {
+      "id": "world-npc-askLibrary",
+      "lineId": "askLibrary",
+      "role": "npc",
+      "file": "npc/askLibrary.mp3",
+      "voice": "coral",
+      "input": "图书馆在哪儿？",
+      "expectedPinyin": "Túshūguǎn zài nǎr?"
+    },
+    {
+      "id": "world-npc-gratitude",
+      "lineId": "gratitude",
+      "role": "npc",
+      "file": "npc/gratitude.mp3",
+      "voice": "coral",
+      "input": "谢谢你。",
+      "expectedPinyin": "Xièxie nǐ."
+    },
+    {
+      "id": "world-player-canteen",
+      "lineId": "canteen",
+      "role": "player",
+      "file": "player/canteen.mp3",
+      "voice": "cedar",
+      "input": "食堂在校门右边。",
+      "expectedPinyin": "Shítáng zài xiàomén yòubian."
+    },
+    {
+      "id": "world-player-library",
+      "lineId": "library",
+      "role": "player",
+      "file": "player/library.mp3",
+      "voice": "cedar",
+      "input": "图书馆在食堂北边。",
+      "expectedPinyin": "Túshūguǎn zài shítáng běibian."
+    },
+    {
+      "id": "world-player-gym",
+      "lineId": "gym",
+      "role": "player",
+      "file": "player/gym.mp3",
+      "voice": "cedar",
+      "input": "图书馆西边是体育馆。",
+      "expectedPinyin": "Túshūguǎn xībian shì tǐyùguǎn."
+    },
+    {
+      "id": "world-player-office",
+      "lineId": "office",
+      "role": "player",
+      "file": "player/office.mp3",
+      "voice": "cedar",
+      "input": "食堂旁边是办公楼。",
+      "expectedPinyin": "Shítáng pángbiān shì bàngōnglóu."
+    }
+  ]
+}

@@ -1,8 +1,58 @@
+import { errandLines } from './errands';
+
 // Compact snapshot for the first-person game. Keep full curriculum and audio
 // indexes in the verification test, outside the client bundle.
 export type Line = { zh: string; py: string; es: string; src: string };
 
 export const lines = {
+  ...errandLines,
+  // L1–2 · DLG-L1-BOOK-T1 and the introduction, nationality and study examples.
+  introHello: { zh: "你好！", py: "Nǐ hǎo!", es: "¡Hola!", src: "/audio/mandarin/l1-g-nihao.mp3" },
+  politeHello: { zh: "您好！", py: "Nín hǎo", es: "¡Hola!; saludo respetuoso.", src: "/audio/mandarin/l1-g-ninhao.mp3" },
+  goodbye: { zh: "再见！", py: "Zàijiàn!", es: "¡Adiós!", src: "/audio/mandarin/l2-v-82202bb725.mp3" },
+  askName: { zh: "我叫马大为。请问，你叫什么名字？", py: "Wǒ jiào Mǎ Dàwéi. Qǐngwèn, nǐ jiào shénme míngzi?", es: "Me llamo Ma Dawei. Disculpa, ¿cómo te llamas?", src: "/audio/mandarin/vocab-a59ac7df2e1078c9db1a.mp3" },
+  mary: { zh: "我叫马丽。", py: "Wǒ jiào Mǎ Lì", es: "Me llamo Mary.", src: "/audio/mandarin/vocab-6bffd591c20647adc463.mp3" },
+  libo: { zh: "我叫丁力波，我是加拿大人。", py: "Wǒ jiào Dīng Lìbō, wǒ shì Jiānádà rén.", es: "Me llamo Ding Libo y soy canadiense.", src: "/audio/mandarin/vocab-115f7b1c9ee5880bb999.mp3" },
+  askCountry: { zh: "你是哪国人？", py: "Nǐ shì nǎ guó rén?", es: "¿De qué país eres?", src: "/audio/mandarin/l2-s-a4abd23561.mp3" },
+  peru: { zh: "我是秘鲁人。", py: "Wǒ shì Bìlǔ rén.", es: "Soy peruano.", src: "/audio/mandarin/vocab-f0247dff8d4fe086640a.mp3" },
+  mexico: { zh: "我是墨西哥人。", py: "Wǒ shì Mòxīgē rén.", es: "Soy mexicano.", src: "/audio/mandarin/example-e2059fad9f2d1842.mp3" },
+  spain: { zh: "我是西班牙人。", py: "Wǒ shì Xībānyá rén.", es: "Soy español.", src: "/audio/mandarin/example-5f33d5436906f3d2.mp3" },
+  askStudy: { zh: "我学习汉语。你呢？", py: "wǒ xuéxí Hànyǔ. Nǐ ne?", es: "Estudio chino. ¿Y tú?", src: "/audio/mandarin/vocab-eb4d63f8df556f806136.mp3" },
+  alsoChinese: { zh: "我也学习汉语。", py: "Wǒ yě xuéxí Hànyǔ.", es: "Yo también estudio chino.", src: "/audio/mandarin/vocab-b334be73c88824507e88.mp3" },
+  studyEnglish: { zh: "我学习英语。", py: "wǒ xuéxí Yīngyǔ.", es: "Estudio inglés.", src: "/audio/mandarin/vocab-b140f15da3ca86d29d78.mp3" },
+  glad: { zh: "认识你很高兴。", py: "Rènshi nǐ hěn gāoxìng.", es: "Me alegra conocerte.", src: "/audio/mandarin/l1-s-meet.mp3" },
+  gladToo: { zh: "认识你我也很高兴。", py: "Rènshi nǐ wǒ yě hěn gāoxìng.", es: "A mí también me alegra conocerte.", src: "/audio/mandarin/l1-s-meet-too.mp3" },
+  gladMeet: { zh: "我很高兴认识你。", py: "Wǒ hěn gāoxìng rènshi nǐ.", es: "Me alegra mucho conocerte.", src: "/audio/mandarin/vocab-7ca4e4905a29d1e5870e.mp3" },
+
+  // L3 · DLG-L3-BOOK-T1 and the photo examples.
+  twoPhotos: { zh: "这儿有两张照片。", py: "Zhèr yǒu liǎng zhāng zhàopiàn.", es: "Aquí hay dos fotos.", src: "/audio/mandarin/vocab-4b78932fa31ea5a34002.mp3" },
+  whosePhoto: { zh: "这是谁的照片？", py: "Zhè shì shéi de zhàopiàn?", es: "¿De quién es esta foto?", src: "/audio/mandarin/vocab-abc98c7bfeeec7582d87.mp3" },
+  prettyPhoto: { zh: "这张照片真漂亮！", py: "Zhè zhāng zhàopiàn zhēn piàoliang!", es: "¡Esta foto es realmente bonita!", src: "/audio/mandarin/l3-s-8aa38f9483.mp3" },
+  familyPhoto: { zh: "我们家有四口人。你看，这是我们家的照片。", py: "Wǒmen jiā yǒu sì kǒu rén. Nǐ kàn, zhè shì wǒmen jiā de zhàopiàn.", es: "En nuestra familia somos cuatro. Mira, esta es una foto de nuestra familia.", src: "/audio/mandarin/l3-s-7fdc447d8c.mp3" },
+  askBrother: { zh: "这是你弟弟吗？", py: "Zhè shì nǐ dìdi ma?", es: "¿Este es tu hermano menor?", src: "/audio/mandarin/l3-s-b821feee80.mp3" },
+  askParents: { zh: "你爸爸妈妈做什么工作？", py: "Nǐ bàba māma zuò shénme gōngzuò?", es: "¿En qué trabajan tu papá y tu mamá?", src: "/audio/mandarin/l3-s-1a3780ce44.mp3" },
+  olderBrother: { zh: "这不是我弟弟。这是我哥哥。", py: "Zhè bú shì wǒ dìdi, zhè shì wǒ gēge.", es: "Este no es mi hermano menor. Este es mi hermano mayor.", src: "/audio/mandarin/vocab-a41f2c48fde81a08e52d.mp3" },
+  parentsJobs: { zh: "我爸爸是医生，妈妈是老师。", py: "Wǒ bàba shì yīshēng, māma shì lǎoshī.", es: "Mi papá es médico y mi mamá es profesora.", src: "/audio/mandarin/l3-s-902ece0a18.mp3" },
+  interestingPhoto: { zh: "这张照片很有意思。", py: "Zhè zhāng zhàopiàn hěn yǒuyìsi.", es: "Esta foto es muy interesante.", src: "/audio/mandarin/vocab-06ccf051099ddf7a0825.mp3" },
+  pretty: { zh: "真漂亮！", py: "Zhēn piàoliang!", es: "¡Qué bonito!", src: "/audio/mandarin/vocab-c5014a64120de8e64732.mp3" },
+
+  // L4 · DLG-L4-BOOK-T1 and the class schedule and evening plans examples.
+  askClass: { zh: "你明天几点有课？", py: "Nǐ míngtiān jǐ diǎn yǒu kè?", es: "¿A qué hora tienes clase mañana?", src: "/audio/mandarin/l4-f39e58393226a223.mp3" },
+  grammarClass: { zh: "我明天上午八点半有语法课。", py: "Wǒ míngtiān shàngwǔ bā diǎn bàn yǒu yǔfǎ kè.", es: "Mañana por la mañana tengo clase de gramática a las ocho y media.", src: "/audio/mandarin/example-c04d7b91c19bacc7.mp3" },
+  morningPlan: { zh: "上午八点半有语法课，十一点和朋友练习口语。", py: "Shàngwǔ bā diǎn bàn yǒu yǔfǎ kè, shíyī diǎn hé péngyou liànxí kǒuyǔ.", es: "Por la mañana tengo clase de gramática a las ocho y media y practico expresión oral con amigos a las once.", src: "/audio/mandarin/example-9031222de774dd9d.mp3" },
+  askTired: { zh: "你累不累？", py: "Nǐ lèi bu lèi?", es: "¿Estás cansada?", src: "/audio/mandarin/l4-abd174b84b01f906.mp3" },
+  notTired: { zh: "不累。对了，你明天晚上有没有时间？", py: "Bú lèi. Duìle, nǐ míngtiān wǎnshang yǒu méiyǒu shíjiān?", es: "No. Por cierto, ¿tienes tiempo mañana por la noche?", src: "/audio/mandarin/l4-a9e232408508722b.mp3" },
+  tiredToday: { zh: "我今天特别累。", py: "Wǒ jīntiān tèbié lèi.", es: "Hoy estoy especialmente cansado.", src: "/audio/mandarin/example-034411394af74af2.mp3" },
+  freeTomorrow: { zh: "你明天晚上有没有时间？", py: "Nǐ míngtiān wǎnshang yǒu méiyǒu shíjiān?", es: "¿Tienes tiempo mañana por la noche?", src: "/audio/mandarin/example-ab1507b7f12d8e06.mp3" },
+  goToMovie: { zh: "我们去看电影。", py: "Wǒmen qù kàn diànyǐng.", es: "Vamos a ver una película.", src: "/audio/mandarin/example-314d69ae73d8c3be.mp3" },
+  practiceTogether: { zh: "我们一起练习口语吧。", py: "Wǒmen yìqǐ liànxí kǒuyǔ ba.", es: "Practiquemos juntos la expresión oral.", src: "/audio/mandarin/game-ef00e3839f300823.mp3" },
+  noTime: { zh: "没有时间", py: "Méiyǒu shíjiān", es: "no tener tiempo", src: "/audio/mandarin/example-821d29ad4e45333d.mp3" },
+  inviteMovie: { zh: "有时间，有时间。明天晚上有一个好电影，你看不看？我们一起去吧。", py: "Yǒu shíjiān, yǒu shíjiān. Míngtiān wǎnshang yǒu yí ge hǎo diànyǐng, nǐ kàn bu kàn? Wǒmen yìqǐ qù ba.", es: "Sí, tengo tiempo. Mañana por la noche hay una buena película. ¿Quieres verla? Vamos juntos.", src: "/audio/mandarin/l4-595a62d9204ccb46.mp3" },
+  movieTitle: { zh: "是不是《再见》？", py: "Shì bu shì 《Zàijiàn》?", es: "¿Es «Adiós»?", src: "/audio/mandarin/l4-80cff86e5eff1c4c.mp3" },
+  movieYes: { zh: "是啊。我们一起去吧。", py: "Shì a. Wǒmen yìqǐ qù ba.", es: "Sí. Vamos juntos.", src: "/audio/mandarin/l4-0125dbdab8b34b81.mp3" },
+  greatIdea: { zh: "好主意！", py: "Hǎo zhǔyi!", es: "¡Buena idea!", src: "/audio/mandarin/l4-3a550bc3f740b814.mp3" },
+  practiceInstead: { zh: "恐怕不行。我们一起练习口语吧。", py: "Kǒngpà bùxíng. Wǒmen yìqǐ liànxí kǒuyǔ ba.", es: "Me temo que no puedo. Mejor practiquemos conversación juntos.", src: "/audio/mandarin/l4-0839d27685fb2abb.mp3" },
+
   // DLG-L6-2
   l6t1: { zh: "宋华，你家在哪儿？", py: "Sòng Huá, nǐ jiā zài nǎr?", es: "Song Hua, ¿dónde está tu casa?", src: "/audio/mandarin/l6-dialogue-3dc00d24f490df7d.mp3" },
   l6t2: { zh: "别着急，林小姐。你现在在什么地方？", py: "Bié zháojí, Lín xiǎojie. Nǐ xiànzài zài shénme dìfang?", es: "No te preocupes, señorita Lin. ¿Dónde estás ahora?", src: "/audio/mandarin/l6-dialogue-7e5297271aa4cccd.mp3" },
