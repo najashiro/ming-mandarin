@@ -1,6 +1,6 @@
 import { Hanzi } from '@/components/Hanzi';
 import Link from 'next/link';
-import { getCurrentUser, isAuthorizedAdmin, signInPath } from '@/app/auth';
+import { canViewProfiles, getCurrentUser, isAuthorizedAdmin, signInPath } from '@/app/auth';
 import { PinyinText } from './PinyinText';
 import { RecoveryRedirector } from './RecoveryRedirector';
 import { SiteNav } from './SiteNav';
@@ -18,7 +18,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
         <Link prefetch={false} className="profile-chip" href={user ? '/profile' : signInPath('/profile')} aria-label={user ? `Perfil de ${user.displayName}` : 'Guardar mi progreso'}><span aria-hidden="true"><Hanzi>学</Hanzi></span><b>{user ? user.displayName : 'Mi espacio'}</b></Link>
       </header>
       <div id="learning-content" tabIndex={-1}>{children}</div>
-      <footer className="site-footer shell"><div><b><Hanzi>明</Hanzi> Míng<span className="footer-dot">·</span>Mandarín activo</b><p>Aprende con calma. Avanza con intención.</p></div><nav aria-label="Enlaces del pie de página"><Link prefetch={false} href="/course">Lecciones</Link><Link prefetch={false} href="/lesson/1/pinyin">Pronunciación</Link><Link prefetch={false} href="/errors">Mis repasos</Link><Link prefetch={false} href="/leaderboard">Ranking</Link>{isAdmin && <><Link prefetch={false} href="/admin/content">Fuentes</Link><Link prefetch={false} href="/admin/images">Imágenes</Link><Link prefetch={false} href="/admin/community">Comunidad</Link><Link prefetch={false} href="/admin/analytics">Analítica</Link></>}</nav></footer>
+      <footer className="site-footer shell"><div><b><Hanzi>明</Hanzi> Míng<span className="footer-dot">·</span>Mandarín activo</b><p>Aprende con calma. Avanza con intención.</p></div><nav aria-label="Enlaces del pie de página"><Link prefetch={false} href="/course">Lecciones</Link><Link prefetch={false} href="/lesson/1/pinyin">Pronunciación</Link><Link prefetch={false} href="/errors">Mis repasos</Link><Link prefetch={false} href="/leaderboard">Ranking</Link>{isAdmin && <><Link prefetch={false} href="/admin/content">Fuentes</Link><Link prefetch={false} href="/admin/images">Imágenes</Link><Link prefetch={false} href="/admin/community">Comunidad</Link><Link prefetch={false} href="/admin/analytics">Analítica</Link>{canViewProfiles(user) && <Link prefetch={false} href="/admin/users">Usuarios</Link>}</>}</nav></footer>
       <SiteNav mobile/>
     </>
   );

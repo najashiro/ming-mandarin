@@ -15,3 +15,10 @@ test('las estadísticas globales no están disponibles sin autorización adminis
   await expect(page).toHaveURL(/\/admin\/login\?returnTo=%2Fadmin%2Fanalytics/);
   await expect(page.getByRole('heading', { name: 'Administración de Míng' })).toBeVisible();
 });
+
+test('el directorio de usuarios exige inicio de sesión administrativo', async ({ page }) => {
+  await page.goto('/admin/users');
+  await expect(page).toHaveURL(/\/admin\/login\?returnTo=%2Fadmin%2Fusers/);
+  await expect(page.getByRole('heading', { name: 'Administración de Míng' })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+});

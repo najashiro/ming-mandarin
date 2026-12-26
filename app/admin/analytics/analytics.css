@@ -145,7 +145,7 @@
 }
 @media (max-width:690px) {
   .insights { --ins-gap: 10px; padding-top: 17px; }
-  .insights .admin-nav { gap: 17px; margin: 0 0 20px; }
+  .insights .admin-nav { gap: 0 12px; margin: 0 0 20px; justify-content: space-between; }
   .ins-filters { width: 100%; display: grid; grid-template-columns: 1fr 47px; gap: 7px; }
   .ins-switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .ins-switch a { padding: 0 3px; font-size: 12px; white-space: nowrap; }
@@ -170,4 +170,9 @@
   .insights .ins-legacy { font-size: 12px; }
   .insights table { font-size: 12px; }
   .insights .ins-scroll table { min-width: 570px; }
+}
+
+@media(max-width: 365px) {
+  .insights .admin-nav { gap: 0 4px; }
+  .insights .admin-nav a { font-size: 11px; padding-inline: 0; }
 }

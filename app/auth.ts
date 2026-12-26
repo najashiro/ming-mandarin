@@ -38,11 +38,21 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   }
 }
 
-export function isAdminUser(user: AppUser | null) {
+export function canViewProfiles(user: AppUser | null) {
   if (!user || user.isAnonymous) return false;
-  if (user.role === 'admin' || user.role === 'moderator') return true;
+  if (user.role === 'admin') return true;
   const allowed = (process.env.ADMIN_EMAILS ?? '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
   return Boolean(user.email && allowed.includes(user.email.toLowerCase()));
+}
+
+export function isAdminUser(user: AppUser | null) {
+  return canViewProfiles(user) || Boolean(user && !user.isAnonymous && user.role === 'moderator');
+}
+
+export async function requireProfileAdmin() {
+  const user = await requireAdmin('/admin/users');
+  if (!canViewProfiles(user)) redirect('/');
+  return user;
 }
 
 export async function isAuthorizedAdmin(user: AppUser | null) {

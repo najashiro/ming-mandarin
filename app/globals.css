@@ -738,7 +738,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #d19b45; outline-offs
   .community-scope button, .community-sort button { min-width: 0; font-size: 8px; }
   .admin-community-filters { grid-template-columns: 1fr; }
   .admin-community-filters > div { display: grid; grid-template-columns: 1fr 1fr; }
-  .admin-nav { overflow-x: auto; }
+  .admin-nav { flex-wrap: wrap; }
   .admin-nav a { flex: 0 0 auto; }
   .admin-image-summary { grid-template-columns: 1fr 1fr; }
   .admin-image-card { grid-template-columns: 1fr; }

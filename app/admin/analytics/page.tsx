@@ -23,7 +23,7 @@ export default async function AdminAnalyticsPage({ searchParams }: {
   const owner = isAnalyticsOwner(admin.userId);
   const ip = maskedOwnIp(new Request('https://ming.local', { headers: requestHeaders }));
   return <SiteShell><main className="insights shell">
-    <AdminNav active="analytics"/>
+    <AdminNav admin={admin} active="analytics"/>
     {data ? <AnalyticsDashboard data={data} days={days}
       device={{ marked, owner, editable: owner || !process.env.ANALYTICS_OWNER_ID?.trim(), ip }}/> :
       <section className="ins-card ins-notice">

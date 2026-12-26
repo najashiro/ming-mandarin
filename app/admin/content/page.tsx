@@ -14,14 +14,14 @@ const filters: Array<['all' | HanziSourceCode, string]> = [
 ];
 
 export default async function AdminContent({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
-  const [, query] = await Promise.all([requireAdmin('/admin/content'), searchParams]);
+  const [admin, query] = await Promise.all([requireAdmin('/admin/content'), searchParams]);
   const active = filters.some(([code]) => code === query.source) ? query.source as 'all' | HanziSourceCode : 'all';
   const curriculum=getCurriculum('l1-l2-l3-l4-l5-l6-l7');
   const generalSources = [...curriculum.vocabulary, ...curriculum.sentences, ...curriculum.grammar];
   const filteredCharacters = active === 'all' ? curriculum.characters : curriculum.characters.filter((item) => item.appearsIn.includes(active));
   return <SiteShell><main>
     <LessonHeader eyebrow="ADMIN · AUDITORÍA" title="Trazabilidad del contenido" description="Vista protegida para revisar qué fuente y página respaldan cada elemento." />
-    <AdminNav active="content"/>
+    <AdminNav admin={admin} active="content"/>
     <section className="audit-summary shell"><article><b>{curriculum.vocabulary.length}</b> palabras</article><article><b>{curriculum.sentences.length}</b> frases</article><article><b>{curriculum.grammar.length}</b> reglas</article><article><b>{curriculum.characters.length}</b> Hanzi curriculares</article></section>
     <div className="audit-table shell"><div className="audit-head"><span>Elemento</span><span>Tipo</span><span>Archivo</span><span>Página</span></div>{generalSources.map((item, index) => <div key={`${item.id}-${index}`}><b><Hanzi>{'hanzi' in item ? String(item.hanzi) : 'title' in item ? String(item.title) : ''}</Hanzi></b><span>{item.source.type}</span><span>{item.source.file}</span><span>PDF {item.source.pdfPage}{item.source.printedPage ? ` / imp. ${item.source.printedPage}` : ''}</span></div>)}</div>
 
