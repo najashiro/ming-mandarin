@@ -45,3 +45,18 @@ test('el tracker conserva la sesión y cuenta solo tiempo visible con actividad 
   expect(secondPage.sessionId).toBe(firstPage?.sessionId);
   expect(secondPage.visitorId).toBe(firstPage?.visitorId);
 });
+
+test('un enlace público categoriza el origen sin enviar la campaña ni el referente', async ({ page }) => {
+  const events: Record<string, unknown>[] = [];
+  await page.route('**/api/analytics/collect', async route => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 202, json: { recorded: true } });
+  });
+  await page.goto('/course?utm_source=whatsapp&invitacion=no-compartir', { referer: 'https://www.google.com.pe/privado' });
+  await expect.poll(() => events.length).toBeGreaterThan(0);
+  expect(events[0]).toMatchObject({ route: '/course', source: 'WhatsApp', eventType: 'page_view' });
+  expect(JSON.stringify(events)).not.toMatch(/no-compartir|google\.com|privado|utm_source/);
+  await page.goto('/admin/login');
+  await expect(page.getByRole('heading', { name: 'Administración de Míng' })).toBeVisible();
+  expect(events.filter(e => e.eventType === 'page_view')).toHaveLength(1);
+});

@@ -3,10 +3,15 @@ import { timeTokens } from '../../data/time-game';
 
 const normalOrder = timeTokens.map(token => token.hanzi);
 
-async function openTimeGame(page: Page) {
+async function openTimeGame(page: Page, entry: 'direct' | 'catalog' = 'direct') {
+  const events: Array<{ eventType: string; contentId: string; correct?: boolean }> = [];
+  await page.route('**/api/analytics/collect', route => {
+    const event = route.request().postDataJSON();
+    if (event.contentId?.startsWith('hora:')) events.push(event);
+    return route.fulfill({ status: 202, json: { recorded: true } });
+  });
   await page.clock.install();
   await page.addInitScript(() => {
-    Math.random = () => 0;
     HTMLMediaElement.prototype.play = function () {
       window.setTimeout(() => this.dispatchEvent(new Event('ended')), 20);
       return Promise.resolve();
@@ -17,8 +22,13 @@ async function openTimeGame(page: Page) {
     contentType: 'application/json',
     body: JSON.stringify({ token: 'time-learning-test-token' }),
   }));
-  await page.goto('/study/l4/games?game=hora');
+  await page.goto(entry === 'catalog' ? '/study/l4/games' : '/study/l4/games?game=hora');
+  await expect(page.locator('.arcade-root')).toHaveAttribute('data-hydrated', 'true');
+  // Fijar los relojes después de que React haya creado sus identificadores de eventos.
+  await page.evaluate(() => { Math.random = () => 0; });
+  if (entry === 'catalog') await page.locator('[data-game="hora"]').getByRole('button', { name: /Jugar/ }).click();
   await expect(page.locator('.time-start')).toBeVisible();
+  return events;
 }
 
 async function addAnswer(page: Page, tokens: string[]) {
@@ -49,8 +59,11 @@ test('la práctica permite elegir 10, 20 o 30 preguntas y el reto conserva su l�
 
 for (const lastCorrect of [true, false]) {
   test(`la práctica termina con 10 preguntas y cuenta el último ${lastCorrect ? 'acierto' : 'error'}`, async ({ page }) => {
-    await openTimeGame(page);
+    const events = await openTimeGame(page, lastCorrect ? 'catalog' : 'direct');
+    expect(events).toHaveLength(0);
     await page.getByRole('button', { name: /Comenzar/ }).click();
+    await expect.poll(() => events.map(event => event.eventType)).toEqual(['game_started']);
+    expect(events[0].contentId).toBe('hora:l4');
     const result = page.locator('.time-result');
     for (let n = 1; n <= 10; n++) {
       await expect(page.locator('.time-hud')).toContainText(`Pregunta ${n} de 10`);
@@ -66,6 +79,12 @@ for (const lastCorrect of [true, false]) {
     }
     await expect(result).toContainText(`Acertaste ${lastCorrect ? 3 : 2} de 10`);
     await expect(result).not.toContainText(/puntos|ranking/i);
+    await expect.poll(() => events.filter(event => event.eventType === 'game_completed')).toHaveLength(1);
+    expect(events.find(event => event.eventType === 'game_completed')?.contentId).toBe('hora:l4');
+    const exercises = events.filter(event => event.eventType === 'exercise_completed');
+    expect(exercises).toHaveLength(10);
+    expect(exercises.filter(event => event.correct)).toHaveLength(lastCorrect ? 3 : 2);
+    expect(exercises.map(event => event.contentId)).toEqual(Array.from({ length: 10 }, (_, i) => `hora:l4:level-1:practice:reloj-${i + 1}`));
     // El azar fijo repite la hora, pero cada pregunta fallada cuenta por separado.
     const review = result.getByRole('button', { name: /Repasar errores/ });
     await expect(review).toContainText(lastCorrect ? '7' : '8');
@@ -83,6 +102,8 @@ for (const lastCorrect of [true, false]) {
     await result.getByRole('button', { name: 'Jugar otra vez' }).click();
     await page.getByRole('button', { name: /Comenzar/ }).click();
     await expect(page.locator('.time-hud')).toContainText('Pregunta 1 de 10');
+    await expect.poll(() => events.filter(event => event.eventType === 'game_started')).toHaveLength(2);
+    expect(events).toHaveLength(13); // El repaso no añade partidas ni ejercicios.
   });
 }
 
@@ -224,7 +245,7 @@ test('el repaso conserva los relojes fallados y permite corregirlos sin cambiar 
 });
 
 test('el repaso avanzado permite comparar y volver a escribir dos formas distintas', async ({ page }) => {
-  await openTimeGame(page);
+  const events = await openTimeGame(page);
   await page.getByRole('switch', { name: 'Modo avanzado' }).click();
   await page.getByRole('button', { name: /Reto · 4 min/ }).click();
   await page.getByRole('button', { name: /Comenzar/ }).click();
@@ -254,6 +275,8 @@ test('el repaso avanzado permite comparar y volver a escribir dos formas distint
   await expect(page.locator('.time-result')).toContainText('Corregiste 1 de 1');
   await expect(page.locator('.time-result')).toContainText('0 puntos');
   await expect(page.locator('.time-mistakes')).toHaveCount(0);
+  expect(events.map(event => event.eventType)).toEqual(['game_started', 'exercise_completed', 'game_completed']);
+  expect(events[1]).toMatchObject({ contentId: 'hora:l4:level-2:challenge:reloj-1', correct: false });
 });
 
 test('el reto conserva la corrección hasta Continuar, incluso al terminar el tiempo', async ({ page }) => {

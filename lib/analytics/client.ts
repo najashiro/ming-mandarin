@@ -1,11 +1,13 @@
 'use client';
 
+import { sourceCategory } from './source';
 import { ANALYTICS_SESSION_TIMEOUT_MS, deriveAnalyticsContext, type AnalyticsEventType } from './shared';
 
 const VISITOR_KEY = 'ming-analytics-visitor-v1';
 const SESSION_KEY = 'ming-analytics-session-v1';
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let currentRoute = '/';
+let entrySource: string | undefined;
 
 type StoredSession = { id: string; lastSeenAt: number };
 type EventOptions = { contentId?: string; correct?: boolean; activeSeconds?: number; beacon?: boolean };
@@ -40,18 +42,20 @@ function post(eventType: AnalyticsEventType, options: EventOptions = {}) {
   if (typeof window === 'undefined') return;
   const context = deriveAnalyticsContext(currentRoute || window.location.pathname);
   if (context.module === 'admin') return;
+  // Solo sale la categoría. Ni la URL de entrada ni el referente viajan en el JSON.
+  entrySource ??= sourceCategory(window.location.hostname, document.referrer, new URLSearchParams(window.location.search).get('utm_source'));
   const payload = JSON.stringify({
     sessionId: sessionState().id,
     visitorId: visitorId(),
     eventType,
+    source: entrySource,
     route: context.route,
     ...(options.contentId ? { contentId: options.contentId.slice(0, 120) } : {}),
     ...(typeof options.correct === 'boolean' ? { correct: options.correct } : {}),
     ...(options.activeSeconds ? { activeSeconds: options.activeSeconds } : {}),
   });
   if (options.beacon && navigator.sendBeacon) {
-    navigator.sendBeacon('/api/analytics/collect', new Blob([payload], { type: 'application/json' }));
-    return;
+    if (navigator.sendBeacon('/api/analytics/collect', new Blob([payload], { type: 'application/json' }))) return;
   }
   void fetch('/api/analytics/collect', {
     method: 'POST',
@@ -59,6 +63,7 @@ function post(eventType: AnalyticsEventType, options: EventOptions = {}) {
     headers: { 'content-type': 'application/json' },
     body: payload,
     keepalive: true,
+    referrerPolicy: 'no-referrer',
   }).catch(() => undefined);
 }
 
@@ -76,4 +81,8 @@ export function trackAnalyticsHeartbeat(activeSeconds: number, beacon = false) {
 
 export function touchAnalyticsSession() {
   try { if (typeof window !== 'undefined') sessionState(); } catch { /* Optional telemetry. */ }
+}
+
+export function resetAnalyticsSession() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Almacenamiento opcional. */ }
 }

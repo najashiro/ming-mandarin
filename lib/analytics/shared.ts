@@ -21,14 +21,18 @@ export const ANALYTICS_HEARTBEAT_MS = 30_000;
 export const ANALYTICS_IDLE_TIMEOUT_MS = 5 * 60_000;
 export const ANALYTICS_SESSION_TIMEOUT_MS = 30 * 60_000;
 
+const standalone = new Set(['', 'course', 'errors', 'leaderboard', 'login', 'practice', 'profile', 'progress', 'reset-password', 'ensayo']);
+const studyRoute = /^\/(?:study\/(l[1-7](?:-l[1-7]){0,6})|lesson\/([1-7]))(?:\/(vocabulary|exercises|dialogues|exam|daily|grammar|readings|reading|radicals|hanzi|games|name|states|greetings|pinyin|listening))?(?:\/(directions|workbook|fruit-market|vocabulary-mix|dragon-colors|lianxi|grammar))?$/;
+
+// Nunca enviar slugs privados, parámetros ni rutas de error con datos libres.
 export function deriveAnalyticsContext(pathname: string): AnalyticsContext {
-  const route = pathname.startsWith('/') ? pathname.split('?')[0].slice(0, 300) : '/';
-  const study = /^\/study\/([^/]+)(?:\/([^/]+))?/.exec(route);
-  if (study) return { route, lessonId: study[1], module: study[2] ?? 'course' };
-  const lesson = /^\/lesson\/([^/]+)(?:\/([^/]+))?/.exec(route);
-  if (lesson) return { route, lessonId: lesson[1], module: lesson[2] ?? 'course' };
-  const section = /^\/([^/]+)/.exec(route)?.[1] ?? 'home';
-  return { route, lessonId: '', module: section === 'admin' ? 'admin' : section };
+  const path = pathname.split(/[?#]/)[0].replace(/\/$/, '');
+  if (/^\/admin(?:\/|$)/.test(path)) return { route: '/admin', lessonId: '', module: 'admin' };
+  const study = studyRoute.exec(path);
+  if (study) return { route: path, lessonId: study[1] ?? study[2], module: study[3] ?? 'course' };
+  const section = path.split('/')[1] ?? '';
+  if (!standalone.has(section)) return { route: '/other', lessonId: '', module: 'other' };
+  return { route: '/' + section, lessonId: '', module: section || 'home' };
 }
 
 export function effectiveElapsedSeconds(input: {

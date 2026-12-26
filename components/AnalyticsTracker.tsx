@@ -1,19 +1,20 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { setCurrentAnalyticsRoute, touchAnalyticsSession, trackAnalyticsEvent, trackAnalyticsHeartbeat } from '@/lib/analytics/client';
 import { ANALYTICS_HEARTBEAT_MS, ANALYTICS_IDLE_TIMEOUT_MS, effectiveElapsedSeconds } from '@/lib/analytics/shared';
 
 export function AnalyticsTracker() {
   const pathname = usePathname();
+  const lastPage = useRef<string | null>(null);
 
   useEffect(() => {
     setCurrentAnalyticsRoute(pathname);
-    trackAnalyticsEvent('page_view');
-  }, [pathname]);
-
-  useEffect(() => {
+    if (pathname !== lastPage.current) trackAnalyticsEvent('page_view');
+    lastPage.current = pathname;
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) return;
+    // Al navegar, React ejecuta la limpieza del tramo anterior antes de cambiar la ruta.
     let lastInteractionAt = Date.now();
     let lastTickAt = lastInteractionAt;
     let lastSessionTouchAt = lastInteractionAt;
@@ -66,7 +67,7 @@ export function AnalyticsTracker() {
       document.removeEventListener('visibilitychange', visibilityChanged);
       window.removeEventListener('pagehide', pageHidden);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

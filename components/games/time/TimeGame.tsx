@@ -1,7 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { TIME_CHALLENGE_SECONDS, timeTokens, type TimeRuleMode } from '@/data/time-game';
-import { shuffledBlockOrder } from '@/lib/games-session';
+import type { CurriculumScope } from '@/data/types';
+import { trackAnalyticsEvent } from '@/lib/analytics/client';
+import { gameEventId, shuffledBlockOrder } from '@/lib/games-session';
 import { Hanzi } from '@/components/Hanzi';
 import { ClockVisual } from './ClockVisual';
 import { playTimeAudio, stopTimeAudio } from '@/lib/time-audio';
@@ -92,7 +94,7 @@ function createRound(difficulty: number, gameRules: TimeRuleMode, previous?: Rou
   };
 }
 
-export function TimeGame({playerName,canCompete}:{playerName:string;canCompete:boolean}) {
+export function TimeGame({scope,playerName,canCompete}:{scope:CurriculumScope;playerName:string;canCompete:boolean}) {
  const [phase,setPhase]=useState<Phase>('idle'),[mode,setMode]=useState<Mode>('practice'),[rules,setRules]=useState<TimeRuleMode>('normal');
  const [practiceLength, setPracticeLength] = useState<number>(practiceLengths[0]);
  const [round, setRound] = useState(() => createRound(0, 'normal'));
@@ -110,6 +112,20 @@ export function TimeGame({playerName,canCompete}:{playerName:string;canCompete:b
  const [challengeToken,setChallengeToken]=useState<string|null>(null),[rankingName,setRankingName]=useState(canCompete?playerName:''),[saving,setSaving]=useState(false),[saved,setSaved]=useState(false),[guestReady,setGuestReady]=useState(canCompete),[skipRanking,setSkipRanking]=useState(false);
  const phaseRef=useRef<Phase>('idle'),returnPhase=useRef<Phase>('playing'),statsRef=useRef(stats),deadline=useRef(0),transition=useRef(false),helpTrigger=useRef<HTMLButtonElement>(null),roundId=useRef(0);
  const setGamePhase=(next:Phase)=>{phaseRef.current=next;setPhase(next)};useEffect(()=>{statsRef.current=stats},[stats]);
+ // Each game starts at the first playable clock and stays active through help and corrections.
+ const gameInProgress = useRef(false);
+ useEffect(() => {
+   if (review) return;
+   const contentId = `hora:${scope}`;
+   if (phase === 'playing' && !gameInProgress.current) {
+     gameInProgress.current = true;
+     trackAnalyticsEvent('game_started', { contentId });
+   } else if (phase === 'finished' && gameInProgress.current) {
+     gameInProgress.current = false;
+     trackAnalyticsEvent('game_completed', { contentId });
+   }
+ }, [phase, review, scope]);
+
  function beginRound(next: typeof round) {
    roundId.current++;
    setRound(next);
@@ -205,6 +221,10 @@ export function TimeGame({playerName,canCompete}:{playerName:string;canCompete:b
 
    // A review never changes the original result or the score sent to the ranking.
    if (!review) {
+     trackAnalyticsEvent('exercise_completed', {
+       contentId: gameEventId('hora', scope, gameRules === 'hard' ? 2 : 1, mode, `reloj-${questionNumber}`),
+       correct: success,
+     });
      const scoringAnswer = success ? matches.reduce((best, item) =>
        !best || item!.masteryBonus > best.masteryBonus ? item : best, undefined as TimeAnswerVariant | undefined) : undefined;
      const result = scoreTimeAnswer(statsRef.current, scoringAnswer);

@@ -47,7 +47,7 @@ export function Arcade({ hanziCharacters, scope, playerName, canCompete, initial
   }, [selected, session, scope]);
   function play(item: ArcadeGame, launcher: HTMLButtonElement) {
     launcherRef.current = launcher;
-    if (item.kind !== 'mixed') trackAnalyticsEvent('game_started', { contentId: item.id + ':' + scope });
+    if (item.kind !== 'mixed' && item.kind !== 'time') trackAnalyticsEvent('game_started', { contentId: item.id + ':' + scope });
     setSelected(item.id); setSession(value => value + 1);
   }
   function close() {
@@ -75,7 +75,7 @@ export function Arcade({ hanziCharacters, scope, playerName, canCompete, initial
       {game.kind === 'hanzi' && <HanziLabGame scope={scope} characters={hanziCharacters}/>}
       {game.kind === 'hide-and-seek' && <HideAndSeekGame/>}
       {game.kind === 'birthday' && <BirthdayGame scope={scope}/>}
-      {game.kind === 'time' && <TimeGame playerName={playerName} canCompete={canCompete}/>}
+      {game.kind === 'time' && <TimeGame scope={scope} playerName={playerName} canCompete={canCompete}/>}
     </div>}</section>
   </div>;
 }
