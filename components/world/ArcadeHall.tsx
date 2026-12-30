@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { learningEvent, reviewDeck, progressLog } from './learning';
 import { makeQuestion } from './duel-bank';
 import { wordRows } from './duel-vocab';
 import type { Question } from './duel-types';
@@ -10,6 +11,10 @@ import './arcade-hall.css';
 type Mode = 0 | 1 | 2;
 type Props = {
   bests: number[];
+  cabinet?: Mode;
+  featured: Mode;
+  onChallenge: () => void;
+  onBoard: () => void;
   onFinish: (mode: Mode, score: number) => number;
   onExit: () => void;
 };
@@ -34,6 +39,7 @@ type Game = {
   score: number;
   pick: number | null;
   coins: number;
+  missed?: boolean;
 };
 function startGame(mode: Mode): Game {
   const seed = crypto.randomUUID();
@@ -61,6 +67,15 @@ function startGame(mode: Mode): Game {
     route.push(from + moves[correct]);
     const { zh, py, es, audio } = directions[correct];
     questions.push({ zh, py, es, audio, correct, format: 'listen', choices: directions });
+  }
+  if (mode === 0) {
+    const weak = progressLog().weak;
+    if (Object.keys(weak).length) {
+      const pool = Array.from({ length: 90 }, (_, k) =>
+        makeQuestion({ mode: 'race', lessons: [1, 2, 3, 4, 5, 6, 7], topic: 'all', help: true }, seed, k + 1),
+      );
+      return { mode, questions: reviewDeck(pool, weak), route, round: 0, score: 0, pick: null, coins: 0 };
+    }
   }
   return { mode, questions, route, round: 0, score: 0, pick: null, coins: 0 };
 }
@@ -152,6 +167,7 @@ function Maze({ game }: { game: Game }) {
   const route = game.route;
   const pos = (n: number) => [(n % 7) * 12 + 6, Math.floor(n / 7) * 12 + 6];
   const [x, y] = pos(route[progress]);
+  const [endX, endY] = pos(route[5]);
   const blocked = [0, 1, 4, 9, 12, 14, 18, 22, 26, 31, 34, 35, 37, 40, 44, 47, 48];
   return (
     <svg className="mah-board" viewBox="0 0 84 84" role="img" aria-label={`Laberinto. Paso ${progress} de 5`}>
@@ -179,6 +195,9 @@ function Maze({ game }: { game: Game }) {
         strokeLinejoin="round"
         fill="none"
       />
+      <g transform={'translate(' + endX + ' ' + endY + ')'}>
+        <path d="M-3 5V-5L5-2L-3 1" stroke="#923929" strokeWidth="1.2" fill="#e44b34" />
+      </g>
       <g className="mah-pawn" style={{ transform: `translate(${x}px,${y}px)` }}>
         <circle r="5.4" fill="#e15536" stroke="white" strokeWidth="1.2" />
         <path d="M-3 0Q0 4 3 0M-2-2v1m4-1v1" fill="none" stroke="#fff" strokeLinecap="round" />
@@ -187,9 +206,64 @@ function Maze({ game }: { game: Game }) {
   );
 }
 
-export function ArcadeHall({ bests, onFinish, onExit }: Props) {
+function ClockBuilder({
+  question: q,
+  done,
+  select,
+}: {
+  question: Question;
+  done: boolean;
+  select: (i: number) => void;
+}) {
+  const time = q.choices[q.correct].image;
+  const [hour, set] = useState(''),
+    [minute, pick] = useState('');
+  const minutes = ['', '一刻', '半', '四十五分'];
+  return (
+    <div className="av-clock">
+      <svg aria-label={time} viewBox="38 27 40 40">
+        <Dial time={time} />
+      </svg>
+      <b>
+        现在{hour || '__'}点{minute === '整点' ? '' : minute || '__'}
+      </b>
+      <div>
+        {['四', '五', '六'].map((t) => (
+          <button disabled={done} key={t} aria-pressed={hour === t} onClick={() => set(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div>
+        {minutes.map((t) => (
+          <button
+            disabled={done}
+            key={t}
+            aria-pressed={minute === (t || '整点')}
+            onClick={() => pick(t || '整点')}
+          >
+            {t || '00'}
+          </button>
+        ))}
+      </div>
+      {!done && (
+        <button
+          className="mah-next"
+          disabled={!hour || !minute}
+          onClick={() =>
+            select('现在' + hour + '点' + (minute === '整点' ? '' : minute) === q.zh ? q.correct : -1)
+          }
+        >
+          Comprobar
+        </button>
+      )}
+    </div>
+  );
+}
+export function ArcadeHall({ bests, onFinish, onExit, cabinet, featured, onChallenge, onBoard }: Props) {
   const player = useRef<HTMLAudioElement | null>(null);
-  const [game, setGame] = useState<Game | null>(null);
+  const [game, setGame] = useState<Game | null>(() => (cabinet === undefined ? null : startGame(cabinet)));
+  const firstCard = useRef(game?.questions[0]);
   const [translated, setTranslated] = useState(false);
   const [silent, setSilent] = useState(false);
   const [summary, setSummary] = useState(false);
@@ -201,8 +275,9 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
     [],
   );
   const all = bests.every((score) => score > 0);
-  const total = bests.reduce((a, b) => a + b, 0) + (all ? 3 : 0);
+  const total = bests[featured] + bests.reduce((a, b) => a + b, 0) + (all ? 3 : 0);
   const q = game?.questions[game.round];
+  const build = game?.mode === 1 && game.round >= 2;
   const reveal = game?.pick != null;
   function play(question: Question) {
     const audio = (player.current ??= new Audio());
@@ -212,6 +287,9 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
       if (error.name !== 'AbortError' && audio.src.endsWith(question.audio)) setSilent(true);
     });
   }
+  useEffect(() => {
+    if (firstCard.current) play(firstCard.current);
+  }, []);
   function begin(mode: Mode) {
     const next = startGame(mode);
     settled.current = false;
@@ -228,7 +306,13 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
   }
   function pick(i: number) {
     if (!game || !q || reveal || settled.current) return;
-    const score = game.score + Number(i === q.correct);
+    learningEvent(game.mode === 2 ? 'route' : build ? 'read' : 'listen', q.zh, i === q.correct, translated);
+    if (game.mode === 2 && i !== q.correct) {
+      setGame({ ...game, missed: true });
+      play(q);
+      return;
+    }
+    const score = game.score + Number(i === q.correct && !game.missed);
     settled.current = true;
     const coins = game.round + 1 === steps ? onFinish(game.mode, score) : 0;
     setGame({ ...game, pick: i, score, coins });
@@ -243,8 +327,9 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
     const round = game.round + 1;
     settled.current = false;
     setTranslated(false);
-    setGame({ ...game, round, pick: null });
-    play(game.questions[round]);
+    setGame({ ...game, round, pick: null, missed: false });
+    if (game.mode !== 1 || round < 2) play(game.questions[round]);
+    else player.current?.pause();
   }
 
   return (
@@ -262,7 +347,7 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
                 {game.score}/5
               </>
             ) : (
-              <>Hoy · ¥{total}/18</>
+              <>Hoy · ¥{total}/23</>
             )}
           </span>
         </header>
@@ -279,7 +364,10 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
                 >
                   <Cabinet mode={id} />
                   <span>
-                    <b style={{ color }}>{title}</b>
+                    <b style={{ color }}>
+                      {title}
+                      {featured === id ? ' · ×2' : ''}
+                    </b>
                     <small>{clue}</small>
                     <span className="mah-lights" aria-label={`Mejor marca de hoy, ${bests[id]} de 5`}>
                       {Array.from({ length: steps }, (_, i) => (
@@ -295,9 +383,13 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
             <div className="mah-note">
               <Icon name={all ? 'check' : 'gift'} />
               <span>
-                ¥1 por acierto al mejorar tu récord de hoy.{' '}
+                Mejora tu récord. La máquina del día paga el doble.{' '}
                 <b>{all ? '¡Bono de ¥3 ganado!' : '+¥3 al acertar en las tres máquinas.'}</b>
               </span>
+            </div>
+            <div className="av-row">
+              <button onClick={onChallenge}>Desafiar a un compañero</button>
+              <button onClick={onBoard}>Clasificación</button>
             </div>
           </>
         )}
@@ -335,9 +427,12 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
               <div className="mah-word" aria-live="polite">
                 {reveal || translated || silent || game.mode === 2 ? (
                   <b lang="zh-Hans">{q.zh}</b>
+                ) : build ? (
+                  'Forma la hora en chino'
                 ) : (
                   cabinets[game.mode].clue
                 )}
+                {game.missed && !reveal && <small>Inténtalo otra vez. Tu personaje sigue aquí.</small>}
                 {translated && (
                   <small>
                     {q.py} · {q.es}
@@ -346,58 +441,68 @@ export function ArcadeHall({ bests, onFinish, onExit }: Props) {
               </div>
             </div>
             <div className="mah-options">
-              <div className="mah-answers">
-                {q.choices.map((option, i) => (
-                  <button
-                    key={i}
-                    onClick={() => pick(i)}
-                    data-option={i}
-                    disabled={reveal}
-                    aria-label={option.es}
-                    data-state={
-                      reveal ? (i === q.correct ? 'right' : i === game.pick ? 'wrong' : undefined) : undefined
-                    }
-                  >
-                    {game.mode === 2 ? (
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 32 32"
-                        style={{ transform: `rotate(${[0, -90, 90, 180][i]}deg)` }}
-                      >
-                        <path
-                          d="M16 27V5m-9 9 9-9 9 9"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="4"
-                        />
-                      </svg>
-                    ) : game.mode === 1 ? (
-                      <>
-                        <svg aria-hidden="true" viewBox="38 27 40 40">
-                          <Dial time={option.image} />
+              {build ? (
+                <ClockBuilder key={game.round} question={q} done={reveal} select={pick} />
+              ) : (
+                <div className="mah-answers">
+                  {q.choices.map((option, i) => (
+                    <button
+                      key={i}
+                      onClick={() => pick(i)}
+                      data-option={i}
+                      disabled={reveal}
+                      aria-label={option.es}
+                      data-state={
+                        reveal
+                          ? i === q.correct
+                            ? 'right'
+                            : i === game.pick
+                              ? 'wrong'
+                              : undefined
+                          : undefined
+                      }
+                    >
+                      {game.mode === 2 ? (
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 32 32"
+                          style={{ transform: `rotate(${[0, -90, 90, 180][i]}deg)` }}
+                        >
+                          <path
+                            d="M16 27V5m-9 9 9-9 9 9"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="4"
+                          />
                         </svg>
-                        {option.image}
-                      </>
-                    ) : option.image.startsWith('/') ? (
-                      <span
-                        role="img"
-                        aria-label={option.es}
-                        className="mah-art"
-                        style={{ backgroundImage: `url("${option.image}")` }}
-                      />
-                    ) : (
-                      <b>{option.image}</b>
-                    )}
-                    {reveal && (i === q.correct || i === game.pick) && (
-                      <em>
-                        <Icon name={i === q.correct ? 'check' : 'close'} />
-                      </em>
-                    )}
-                  </button>
-                ))}
-              </div>
+                      ) : game.mode === 1 ? (
+                        <>
+                          <svg aria-hidden="true" viewBox="38 27 40 40">
+                            <Dial time={option.image} />
+                          </svg>
+                          {option.image}
+                        </>
+                      ) : option.image.startsWith('/') ? (
+                        <span
+                          role="img"
+                          aria-label={option.es}
+                          className="mah-art"
+                          style={{ backgroundImage: `url("${option.image}")` }}
+                        />
+                      ) : (
+                        <b>{option.image}</b>
+                      )}
+                      {reveal && (i === q.correct || i === game.pick) && (
+                        <em>
+                          <Icon name={i === q.correct ? 'check' : 'close'} />
+                        </em>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
               {reveal && (
                 <button className="mah-next" onClick={next}>
                   {game.round + 1 === steps ? 'Ver resultado' : 'Siguiente'} <Icon name="next" />

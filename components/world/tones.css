@@ -1,0 +1,99 @@
+.mw .mw-tones {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  color: #ffeeca;
+}
+.mw .mw-tones button {
+  border-radius: 12px;
+  min-height: 39px;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 7px;
+  padding: 6px 9px;
+  background: #ffffff0d;
+  border: 1px solid #ffffff20;
+}
+.mw .mw-tones button:disabled {
+  opacity: 0.58;
+}
+.mw .mw-tones button svg {
+  width: 19px;
+  height: 19px;
+}
+.mw .mw-tones .mt-fold {
+  justify-content: flex-start;
+  color: #ffe6a9;
+  min-height: 44px;
+}
+.mt-fold svg:last-child {
+  margin-left: auto;
+}
+.mt-fold[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+.mt-choices,
+.mt-word {
+  display: flex;
+  gap: 5px;
+}
+.mw .mw-tones .mt-choices button {
+  flex: 1;
+  font-size: 17px;
+}
+.mw .mw-tones .mt-word b {
+  font-size: 30px;
+}
+.mw .mw-tones .mt-word button:first-child {
+  flex: 1;
+}
+.mw .mw-tones .mt-word button:last-child {
+  font-size: 13px;
+}
+.mw .mw-tones strong {
+  font-size: 15px;
+}
+.mw .mw-tones .mt-graph {
+  background: #092a26c9;
+  border-radius: 12px;
+  padding: 4px 12px 10px;
+}
+.mw .mw-tones .mt-graph svg {
+  display: block;
+  width: 100%;
+  height: clamp(65px, 12vh, 104px);
+}
+.mw .mt-graph small {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.mt-graph span {
+  color: #fdd47d;
+}
+.mt-graph span + span {
+  color: #65eedc;
+}
+.mt-graph span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 3px solid;
+}
+.mt-graph span + span::before {
+  border-top-style: dotted;
+}
+.mw .mw-tones .mt-note {
+  color: #ffdd91;
+  font-size: 14px;
+}
+.mw .mw-tones .mt-mic {
+  background: #ffe094;
+  color: #183c34;
+}
+.mw .mw-tones .mt-mic[data-active='true'] {
+  background: #843d31;
+  color: #fff1dd;
+}

@@ -34,6 +34,15 @@ export type Wallet = {
   owned: string[];
   outfit: string;
   arcade: number[];
+  jobs?: string[];
+  paidToday?: string[];
+  weekly?: boolean;
+  ticket?: { seat: string; title: number; day: string; pair: boolean };
+  bike?: boolean;
+  home?: boolean;
+  decor?: number;
+  delivery?: boolean;
+  drinks?: number;
 };
 export const clubKey = 'ming-world:online:club-v1';
 // One boundary across the room, including browsers outside Peru. Lima has no DST.
@@ -45,8 +54,9 @@ export function period(now: number) {
 }
 export function renew(w: Wallet, now = Date.now()): Wallet {
   const { day, week } = period(now);
-  if (w.day !== day) w = { ...w, day, paid: 0, firstWin: false, arcade: [0, 0, 0] };
-  if (w.week !== week) w = { ...w, week, wins: 0, points: 0, board: [] };
+  if (w.day !== day)
+    w = { ...w, day, paid: 0, firstWin: false, arcade: [0, 0, 0], paidToday: [], delivery: false };
+  if (w.week !== week) w = { ...w, week, wins: 0, points: 0, board: [], weekly: false };
   return w;
 }
 export function freshWallet(now = Date.now()): Wallet {
@@ -132,4 +142,28 @@ export function recordArcade(previous: Wallet, mode: 0 | 1 | 2, score: number, n
   const bonus = w.arcade[mode] === 0 && w.arcade.filter((n) => n > 0).length === 2 ? 3 : 0;
   arcade[mode] = score;
   return { ...w, arcade, coins: w.coins + score - w.arcade[mode] + bonus };
+}
+
+export function transferJobs(w: Wallet, p: { time: boolean; directions: boolean }) {
+  const jobs = w.jobs || [];
+  const pending = (['time', 'directions'] as const).filter((k) => p[k] && !jobs.includes(k));
+  if (!pending.length) return w;
+  return {
+    ...w,
+    jobs: [...jobs, ...pending],
+    coins: w.coins + pending.reduce((n, k) => n + (k === 'time' ? 5 : 10), 0),
+  };
+}
+export function payDaily(w: Wallet, key: string, amount: number) {
+  if (w.paidToday?.includes(key) || !Number.isSafeInteger(amount) || amount < 1) return w;
+  return { ...w, coins: w.coins + amount, paidToday: [...(w.paidToday || []), key] };
+}
+export function featured(day: string) {
+  return (Math.floor(Date.parse(day) / 86400000) % 3) as 0 | 1 | 2;
+}
+export function settleCabinet(w: Wallet, mode: 0 | 1 | 2, score: number, now = Date.now()) {
+  const initial = renew(w, now),
+    next = recordArcade(initial, mode, score, now);
+  const extra = featured(next.day) === mode ? next.arcade[mode] - initial.arcade[mode] : 0;
+  return { ...next, coins: next.coins + extra };
 }

@@ -500,3 +500,39 @@
     transition: none;
   }
 }
+.mah {
+  align-items: safe center;
+}
+.av-clock {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #ffedbb;
+}
+.mw .av-clock > svg {
+  height: clamp(80px, 15dvh, 106px);
+  width: clamp(60px, 15dvh, 106px);
+}
+.av-clock > b {
+  font-size: 21px;
+}
+.av-clock > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mw .av-clock > div button {
+  padding: 6px 10px;
+  min-height: 40px;
+  min-width: 43px;
+  background: #fff1cf;
+  color: #24372a;
+  border-radius: 10px;
+  font-size: 18px;
+}
+.mw .av-clock > div button[aria-pressed='true'] {
+  background: #ffb342;
+}
+.mah-panel .av-row button {
+  font-size: 14px;
+}

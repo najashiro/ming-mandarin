@@ -227,7 +227,21 @@ function Round({
   const locked = seat === null || pick !== null || phase !== 'playing';
   const listen = q.format !== 'read';
   const phrase = q.format === 'phrase';
-  const prompt = phrase ? '¿Qué frase oyes?' : listen ? '¿Qué oyes?' : 'Elige la imagen';
+  const compose = phrase && options.topic === 'phrases' && seat !== null && !reveal;
+  const [order, assemble] = useState<number[]>([]);
+  const words = Array.from(q.zh.replace(/[\p{P}\s]/gu, ''));
+  const size = Math.max(1, Math.ceil(words.length / 5));
+  const tokens = Array.from({ length: Math.ceil(words.length / size) }, (_, i) =>
+    words.slice(i * size, (i + 1) * size).join(''),
+  ).reverse();
+  const attempt = order.map((i) => tokens[i]).join('');
+  const prompt = compose
+    ? 'Ordena la frase'
+    : phrase
+      ? '¿Qué frase oyes?'
+      : listen
+        ? '¿Qué oyes?'
+        : 'Elige la imagen';
   const word = reveal || (q.format === 'read' && options.mode !== 'hanzi');
   const showTranslation = help && options.help;
   const status = seat === null ? 'Respuesta' : pick === q.correct ? '¡Bien!' : pick === -1 ? 'Tiempo' : 'Era';
@@ -286,44 +300,71 @@ function Round({
           </button>
         )}
       </div>
-      <div className="da-answers">
-        {q.choices.map((option, i) => {
-          const correct = reveal && q.correct === i;
-          const wrong = reveal && pick === i && !correct;
-          const photo = option.image.startsWith('/');
-          const state = correct ? 'correct' : wrong ? 'wrong' : pick === i ? 'selected' : 'open';
-          return (
-            <button
-              key={i}
-              data-answer={i}
-              data-state={state}
-              data-photo={photo}
-              disabled={locked}
-              aria-pressed={pick === i}
-              aria-label={i + 1 + '. ' + (phrase ? option.zh : option.es)}
-              onClick={() => onAnswer(i)}
-            >
-              {phrase ? (
-                <strong lang="zh-Hans" data-long={option.zh.length > 9}>
-                  {option.zh}
-                </strong>
-              ) : photo ? (
-                // This view also runs as a static bundle, without Next's image service.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img alt="" src={option.image} draggable={false} />
-              ) : (
-                <span className="da-glyph" data-wide={option.image.length > 3 && /[0-9]/.test(option.image)}>
-                  {option.image}
-                </span>
-              )}
-              {showTranslation && <span className="da-gloss">{option.es}</span>}
-              <span className="da-letter">
-                {correct || wrong ? <Icon name={correct ? 'check' : 'close'} /> : 'ABCD'[i]}
-              </span>
+      {compose ? (
+        <div className="av-assemble">
+          <b lang="zh-Hans">{attempt || '…'}</b>
+          <div>
+            {tokens.map((t, i) => (
+              <button key={i} disabled={locked || order.includes(i)} onClick={() => assemble([...order, i])}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div>
+            <button disabled={locked || !order.length} onClick={() => assemble(order.slice(0, -1))}>
+              Deshacer
             </button>
-          );
-        })}
-      </div>
+            <button
+              disabled={locked || order.length < tokens.length}
+              onClick={() => onAnswer(attempt === words.join('') ? q.correct : (q.correct + 1) % 4)}
+            >
+              Enviar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="da-answers">
+          {q.choices.map((option, i) => {
+            const correct = reveal && q.correct === i;
+            const wrong = reveal && pick === i && !correct;
+            const photo = option.image.startsWith('/');
+            const state = correct ? 'correct' : wrong ? 'wrong' : pick === i ? 'selected' : 'open';
+            return (
+              <button
+                key={i}
+                data-answer={i}
+                data-state={state}
+                data-photo={photo}
+                disabled={locked}
+                aria-pressed={pick === i}
+                aria-label={i + 1 + '. ' + (phrase ? option.zh : option.es)}
+                onClick={() => onAnswer(i)}
+              >
+                {phrase ? (
+                  <strong lang="zh-Hans" data-long={option.zh.length > 9}>
+                    {option.zh}
+                  </strong>
+                ) : photo ? (
+                  // This view also runs as a static bundle, without Next's image service.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img alt="" src={option.image} draggable={false} />
+                ) : (
+                  <span
+                    className="da-glyph"
+                    data-wide={option.image.length > 3 && /[0-9]/.test(option.image)}
+                  >
+                    {option.image}
+                  </span>
+                )}
+                {showTranslation && <span className="da-gloss">{option.es}</span>}
+                <span className="da-letter">
+                  {correct || wrong ? <Icon name={correct ? 'check' : 'close'} /> : 'ABCD'[i]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {seat === null && (
         <button className="da-cheer da-gold" data-cheer onClick={onCheer}>
           <span lang="zh-Hans">加油！</span> Animar
@@ -359,6 +400,7 @@ export function DuelArena(props: ArenaProps) {
         !leaving &&
         phase === 'playing' &&
         match.picks[seat] === null &&
+        match.options.topic !== 'phrases' &&
         /^[1-4a-d]$/i.test(e.key)
       ) {
         const key = e.key.toLowerCase();

@@ -25,7 +25,8 @@ await build({
 await cp('public/audio/world', dest + '/audio/world', { recursive: true });
 await mkdir(dest + '/audio/mandarin', { recursive: true });
 const lines = await readFile('components/world/lines.ts', 'utf8');
-const recordings = new Set(lines.match(/\/audio\/mandarin\/[\w-]+\.mp3/g));
+const counter = await readFile('components/world/Checkout.tsx','utf8');
+const recordings = new Set((lines+counter).match(/\/audio\/mandarin\/[\w-]+\.mp3/g));
 if (!recordings.size) throw new Error('No se encontraron los audios de las misiones.');
 for (const src of recordings) await cp('public' + src, dest + src);
 const duelAssets = JSON.parse(await readFile('scripts/world-duel-media.json', 'utf8'));
@@ -45,3 +46,10 @@ await writeFile(dest + '/vercel.json', JSON.stringify({
     { key: 'X-Content-Type-Options', value: 'nosniff' },
   ] }],
 }, null, 2));
+
+// The serverless entry point is deliberately outside the Vite client tree.
+await mkdir(dest + '/api', { recursive: true });
+await cp('standalone/services/world.js', dest + '/api/world.js');
+await writeFile(dest + '/package.json', JSON.stringify({
+  private: true, type: 'module', dependencies: {'@vercel/blob': '3.0.1'},
+}));

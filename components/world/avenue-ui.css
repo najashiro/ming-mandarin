@@ -1,0 +1,335 @@
+.mw .av-banner,
+.mw .av-row,
+.mw .av-picks,
+.mw .av-goods,
+.mw .av-wheel button,
+.mw .av-check,
+.mw .av-ticket,
+.mw .av-themes,
+.mw .av-meter,
+.mw .av-seats > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.mw .av-banner {
+  width: 100%;
+  text-align: left;
+  padding: 13px 16px;
+  background: linear-gradient(120deg, #ffe9ac, #f9bf60);
+  box-shadow: inset 0 0 0 1px #fff6c9;
+  border-radius: 18px;
+  color: #263831;
+  justify-content: space-between;
+}
+.mw .av-banner small,
+.mw .av-check small,
+.mw .av-ticket small,
+.mw .av-themes small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+  line-height: 1.35;
+  color: inherit;
+}
+.mw .av-banner svg {
+  width: 25px;
+  height: 25px;
+}
+.mw .av-row button,
+.mw .av-picks button,
+.mw .av-goods button,
+.mw .av-themes button,
+.mw .av-seats button,
+.av-input,
+.av-code {
+  min-width: 0;
+  flex: auto;
+  gap: 6px;
+  padding: 10px;
+  min-height: 43px;
+  color: #fff6de;
+  border: 1px solid #f7ebbd47;
+  border-radius: 13px;
+  background: #072822b0;
+  line-height: 1.35;
+}
+.mw .av-picks button {
+  flex: 1;
+  align-self: stretch;
+}
+.mw .av-check {
+  flex-direction: column;
+  align-items: stretch;
+}
+.mw .av-check b,
+.mw .av-goods button {
+  font-size: 19px;
+  font-weight: 650;
+}
+.mw .av-check svg {
+  flex: none;
+  width: 20px;
+  color: #ffd689;
+}
+.mw .av-check button[aria-pressed='true'],
+.mw .av-seats button[aria-pressed='true'],
+.mw .av-themes button[aria-pressed='true'] {
+  background: #ffdc87;
+  color: #25352c;
+}
+.mw .av-check button[aria-pressed='true'] svg {
+  color: #243b30;
+}
+.mw .av-seats {
+  text-align: center;
+  padding: 9px;
+  border-top: 3px solid #ffe09b;
+  border-radius: 12px;
+}
+.mw .av-seats > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 10px repeat(3, 1fr);
+  margin-top: 10px;
+  gap: 6px;
+}
+.mw .av-seats button:nth-child(6n + 4) {
+  grid-column: 5;
+}
+.mw .av-seats button {
+  border-radius: 9px 9px 4px 4px;
+  padding: 4px;
+  font-weight: 700;
+  box-shadow: inset 0 -4px #0002;
+  background: #36675b;
+}
+.mw .av-seats button[data-neighbour='true'] {
+  box-shadow: inset 0 0 0 2px #ffe7a2;
+}
+.mw .av-themes button,
+.mw .av-goods button {
+  flex: 1;
+  flex-direction: column;
+  font-weight: 600;
+}
+.mw .av-goods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mw .av-goods button span,
+.mw .av-themes button span {
+  width: 100%;
+  height: clamp(54px, 11dvh, 116px);
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 9px;
+  background-color: #fff8e9;
+}
+.mw .av-themes button {
+  align-self: stretch;
+  font-size: 14px;
+  padding: 6px;
+}
+.mw .av-meter {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 4px;
+}
+.av-meter progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #ffd079;
+}
+.av-code,
+.av-input {
+  font: 16px/1.5 system-ui;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.av-code {
+  font-family: monospace;
+  letter-spacing: 0.1em;
+  color: #ffe298;
+}
+.av-input::placeholder {
+  color: #cfede0;
+}
+.mw .av-ticket {
+  padding: 12px;
+  border: 1px dashed #fff6c5;
+  border-radius: 14px;
+  color: #18352b;
+  background: #ffdfa2;
+  text-align: left;
+  font-size: 14px;
+  margin: 7px auto;
+}
+.av-ticket strong {
+  margin-left: auto;
+  font-size: 20px;
+}
+.mw button.av-gestures,
+.mw .av-place {
+  z-index: 2;
+  position: absolute;
+  color: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--glass);
+  width: 43px;
+  height: 43px;
+  top: calc(var(--t) + var(--r) + 58px);
+  right: var(--right);
+  box-shadow: 0 3px 12px #052d253b;
+}
+.mw .av-place {
+  top: auto;
+  bottom: calc(var(--b) + 78px);
+  width: max-content;
+  max-width: 85%;
+  border-radius: 24px;
+  right: 50%;
+  transform: translateX(50%);
+  gap: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  color: #173c34;
+  font-size: 15px;
+  font-weight: 750;
+  background: #ffda84;
+  border: 1.5px solid #fff9cb;
+}
+.mw .av-place svg {
+  width: 19px;
+}
+.av-tray,
+.av-wheel {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 0;
+}
+.av-tray {
+  z-index: 6;
+  background: #041e1c66;
+}
+.mw button.av-dismiss {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+.av-wheel {
+  width: 250px;
+  height: 250px;
+  border-radius: 100%;
+  background: #143b34d9;
+  border: 1px solid #fff5c581;
+  margin: auto;
+  z-index: 1;
+  box-shadow: 0 6px 26px #142a2a61;
+}
+.mw .av-wheel button {
+  position: absolute;
+  justify-content: center;
+  border-radius: 100%;
+  background: #2c6254;
+  width: 66px;
+  height: 66px;
+  font: 600 11px system-ui;
+  color: ivory;
+  flex-direction: column;
+  gap: 0;
+}
+.mw .av-wheel button span {
+  font-size: 25px;
+}
+.mw .av-wheel button:last-child {
+  background: #ffdd8b;
+  color: #133f32;
+}
+.av-snap {
+  width: 100%;
+  object-fit: contain;
+  max-height: 60dvh;
+}
+.av-save {
+  color: #ffda84;
+  text-align: center;
+}
+.av-prize {
+  color: #ffda84;
+}
+@media (max-height: 415px) {
+  .mw .av-place {
+    bottom: calc(var(--b) + 6px);
+    right: var(--right);
+    transform: none;
+  }
+  .mw button.av-gestures {
+    width: 38px;
+    height: 38px;
+    top: calc(var(--t) + var(--r) + 49px);
+  }
+  .mw .av-wheel {
+    transform: scale(0.86);
+  }
+}
+
+.mw .cl-card[data-view='hall'] .cl-shortcuts {
+  grid-template-columns: 1fr 1fr;
+}
+.mw .cl-card[data-view='hall'] .cl-shortcuts button {
+  gap: 6px;
+  padding: 7px 9px;
+  font-size: 14px;
+  line-height: 1.18;
+}
+.mw .cl-card[data-view='hall'] .cl-shortcuts button svg:last-child {
+  display: none;
+}
+.mw .cl-card[data-view='hall'] .cl-shortcuts button svg:first-child {
+  flex: none;
+  width: 18px;
+}
+.mw .cl-card[data-view='hall'] {
+  gap: 10px;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mw .cl-card[data-view='hall'] .cl-shortcuts {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+.mw .av-assemble {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  overflow: auto;
+  text-align: center;
+}
+.mw .av-assemble div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mw .av-assemble b {
+  font-size: 20px;
+}
+.mw .av-assemble button {
+  color: #163a32;
+  background: #ffe7aa;
+  border-radius: 10px;
+  font-size: 17px;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+.mw .av-assemble button:disabled {
+  opacity: 0.45;
+}

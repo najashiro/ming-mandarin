@@ -123,6 +123,7 @@ export const missions = {
 
 export function Atlas({
   extraCoins = 0,
+  onAvenue,
   player,
   progress,
   canSave,
@@ -133,6 +134,7 @@ export function Atlas({
   onSelect,
 }: {
   extraCoins?: number;
+  onAvenue?: (place?: import('./avenue-layout').AvenuePlace) => void;
   player: PlayerPosition;
   progress: Progress;
   canSave: boolean;
@@ -208,7 +210,7 @@ export function Atlas({
             <Icon name="pencil" />
           </label>
           <span className="mw-wallet">
-            <Icon name="wallet" />¥{balance(progress) + extraCoins}
+            <Icon name="wallet" />¥{onAvenue ? extraCoins : balance(progress) + extraCoins}
           </span>
           <button
             className="mw-atlas-icon"
@@ -223,7 +225,14 @@ export function Atlas({
           </button>
         </header>
         <div className="mw-atlas-map">
-          <BeijingMap player={player} help={help} selected={selected} done={done} onSelect={onSelect} />
+          <BeijingMap
+            onAvenue={onAvenue}
+            player={player}
+            help={help}
+            selected={selected}
+            done={done}
+            onSelect={onSelect}
+          />
         </div>
         <div className="mw-atlas-route" lang={help ? 'es' : 'zh-Hans'}>
           <nav>

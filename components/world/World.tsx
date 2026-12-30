@@ -6,6 +6,9 @@ import { Icon, Letter, Strawberry, type IconName } from './Icons';
 import { FamilyPhoto } from './FamilyPhoto';
 import { Multiplayer, type SocialScreen } from './Multiplayer';
 import type { OnlineConfig } from './social';
+import { learningEvent } from './learning';
+import { readWallet } from './duel-wallet';
+import { films } from './city';
 import { Atlas, missions } from './Atlas';
 import type { PlayerPosition } from './location';
 import { ScreenGuide } from './ScreenGuide';
@@ -114,6 +117,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
   const [item, setItem] = useState<LineId>('gift');
   const [silent, setSilent] = useState(false);
   const [returnTo, setReturnTo] = useState<Panel>('street');
+  const ticket = online && panel === 'bag' ? readWallet().ticket : null;
   const step = completed(progress);
   const dialogue = turnAt(turn, step);
   const usedHelp = birthday.filter((id) => progress.helped.includes(id)).length;
@@ -240,6 +244,13 @@ export default function World({ online }: { online?: OnlineConfig }) {
     setReplaying(null);
     setSelected(reply);
     const next = answer[1];
+    if (online)
+      learningEvent(
+        fromVoice ? 'voice' : 'talk',
+        lines[dialogue.speaker].zh,
+        next !== 'exit' && next !== turn,
+        level > 0,
+      );
     audio.current.play(reply, 'player', () => {
       answering.current = false;
       setSelected(null);
@@ -501,6 +512,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
       )}
       {online && ready && !lost && (
         <Multiplayer
+          progress={progress}
           coins={setClubCoins}
           config={online}
           game={engine}
@@ -517,7 +529,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
               {clock[step]}
             </span>
             <span>
-              <Icon name="wallet" />¥{balance(progress) + clubCoins}
+              <Icon name="wallet" />¥{online ? clubCoins : balance(progress) + clubCoins}
             </span>
           </div>
           <div className="mw-tools">
@@ -708,6 +720,15 @@ export default function World({ online }: { online?: OnlineConfig }) {
       )}
       {ready && !lost && panel === 'map' && mapPosition && (
         <Atlas
+          onAvenue={
+            online
+              ? (place) => {
+                  setGuided(false);
+                  close();
+                  engine.current?.avenue(place);
+                }
+              : undefined
+          }
           extraCoins={clubCoins}
           player={mapPosition}
           progress={progress}
@@ -740,10 +761,19 @@ export default function World({ online }: { online?: OnlineConfig }) {
                   En computadora, usa WASD o las flechas, arrastra para girar y pulsa E para hablar.
                 </p>
                 <p>
-                  Empiezas con 30 yuanes (¥). Cada encargo paga una vez. La mochila guarda un sello con audio
-                  por misión. El reloj avanza 15 minutos por cada misión nueva. Puedes repetir las
-                  conversaciones desde el mapa.
+                  {online
+                    ? 'Hay ¥30 reservados para las fresas. El saldo de la calle está disponible para gastar.'
+                    : 'Empiezas con 30 yuanes (¥).'}{' '}
+                  Cada encargo paga una vez. La mochila guarda un sello con audio por misión. El reloj avanza
+                  15 minutos por cada misión nueva. Puedes repetir las conversaciones desde el mapa.
                 </p>
+                {online && (
+                  <p>
+                    Entra al Club para visitar la avenida, trabajar o invitar a alguien a una misión. En el
+                    mapa puedes viajar directamente. Para correr, lleva la palanca al borde o mantén pulsada
+                    Mayús al caminar. La carita abre los gestos y la cámara de fotos.
+                  </p>
+                )}
                 {steps.map((k) => (
                   <div className="mw-task" key={k}>
                     <Icon name={progress[k] ? 'check' : missions[k].icon} />
@@ -769,7 +799,9 @@ export default function World({ online }: { online?: OnlineConfig }) {
                 </p>
                 <p>
                   {canSave
-                    ? 'La partida se guarda solo en este navegador.'
+                    ? online
+                      ? 'La partida se guarda aquí. En Club puedes hacer una copia cifrada para otro dispositivo.'
+                      : 'La partida se guarda solo en este navegador.'
                     : 'El almacenamiento está bloqueado. El avance durará hasta que cierres la página.'}{' '}
                   Los audios de práctica se crearon con IA.
                 </p>
@@ -792,7 +824,10 @@ export default function World({ online }: { online?: OnlineConfig }) {
               <div lang="es" className="mw-guide">
                 <h2>¿Reiniciar la partida?</h2>
                 <p>
-                  Se reiniciarán las misiones y sus premios. Conservarás tu nombre
+                  {online
+                    ? 'Se reiniciarán las misiones. Los encargos ya cobrados no se pagarán de nuevo.'
+                    : 'Se reiniciarán las misiones y sus premios.'}{' '}
+                  Conservarás tu nombre
                   {online ? ' y los logros, las compras y los yuanes del club' : ''}.
                 </p>
                 <button
@@ -843,6 +878,18 @@ export default function World({ online }: { online?: OnlineConfig }) {
                         Mi armario <strong>¥{clubCoins}</strong>
                         <Icon name="next" />
                       </button>
+                    )}
+                    {ticket && (
+                      <div className="av-ticket">
+                        <Icon name="movie" />
+                        <span>
+                          {films[ticket.title]}
+                          <small>
+                            {ticket.day} · {ticket.pair ? 'Con compañía' : 'Individual'}
+                          </small>
+                        </span>
+                        <strong>{ticket.seat}</strong>
+                      </div>
                     )}
                     <div className="mw-inventory">
                       <button

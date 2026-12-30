@@ -1,7 +1,9 @@
+import { avenueWalkable } from './avenue-layout';
 // Walkable area in metres. Slide on each wall rather than dropping a diagonal input.
 export type Point = { x: number; z: number };
 export const home = { x: 0, z: 8 };
 export function walkable(x: number, z: number) {
+  if (z > 10.1) return avenueWalkable(x, z);
   if (z <= -20.65) {
     if (x < -8.9 || z < -36.65) return false;
     const lane = Math.abs(z + 29);
@@ -22,7 +24,7 @@ export function walkable(x: number, z: number) {
     return true;
   }
   if (x < -3.46) return x >= -13.1 && z >= -7.82 && z <= -5.18;
-  if (x > 3.43 || z > 10.1) return false;
+  if (x > 3.43) return false;
   if (x > 2.42 && z >= -10 && z <= -6.9) return false;
   return x < 1.37 || z < -0.14 || z > 4.23;
 }

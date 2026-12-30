@@ -17,6 +17,10 @@ const crossings = [
 ] as const;
 
 export function projectPlayer({ x, z }: Point) {
+  // The south gate opens a second illustrated sheet of the visitor's map.
+  // Compress indoor distances so the direction arrow stays beside the shop
+  // labels, including when the player stands at the far end of an interior.
+  if (z > 10.1) return { x: 216 + x * 5.45, y: 38 + (z - 10.1) * 9.9 };
   let row = 1;
   while (row < crossings.length - 1 && z > crossings[row][0]) row++;
   const [start, top] = crossings[row - 1];
@@ -34,6 +38,6 @@ export type PlayerPosition = Point & { heading: number };
 
 export function playerPosition({ x, z }: Point, yaw: number): PlayerPosition {
   // Three.js looks down -Z at yaw 0. Compass bearings grow clockwise.
-  const heading = (((-yaw * 180) / Math.PI) % 360 + 360) % 360;
+  const heading = ((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
   return { x, z, heading };
 }

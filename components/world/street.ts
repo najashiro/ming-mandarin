@@ -117,7 +117,7 @@ export class Masonry {
   // Signs use the Míng corpus, including the campus map in L6.1.
   // A separate basic material keeps the lettering legible in shade.
   readonly group = new T.Group();
-  sign(text: '饭馆' | '超市' | '35号' | '大学' | '食堂' | '图书馆' | '体育馆' | '电影', x: number, y: number, z: number, width: number, height: number, bg: string) {
+  sign(text: '饭馆' | '超市' | '35号' | '大学' | '食堂' | '图书馆' | '体育馆' | '电影' | '服装店' | '电影院' | '咖啡' | '游戏厅' | '我家' | '自行车' | '北京', x: number, y: number, z: number, width: number, height: number, bg: string) {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 192;
@@ -156,7 +156,7 @@ export class Masonry {
   }
 }
 
-function lantern(m: Masonry, x: number, ceiling: number, z: number, r = 0.255) {
+export function lantern(m: Masonry, x: number, ceiling: number, z: number, r = 0.255) {
   const y = ceiling - r * 1.85;
   m.post('#70412a', x, ceiling - r * 0.48, z, 0.016, r);
   m.bunch('#ff4024', x, y, z, r * 1.16, r * 1.21, r * 1.16);
@@ -168,7 +168,7 @@ function lantern(m: Masonry, x: number, ceiling: number, z: number, r = 0.255) {
   m.post('#f69721', x, y - r * 1.5, z, r * 0.17, r * 0.81);
 }
 
-function plant(m: Masonry, x: number, z: number, r: number, glaze = '#34716d') {
+export function plant(m: Masonry, x: number, z: number, r: number, glaze = '#34716d') {
   m.post(glaze, x, 0.62 * r, z, r, 1.22 * r, true);
   m.post(glaze, x, 1.18 * r, z, r * 1.08, r * 0.24);
   m.post('#4a302a', x, 1.3 * r, z, r * 0.92, r * 0.045);
@@ -178,7 +178,7 @@ function plant(m: Masonry, x: number, z: number, r: number, glaze = '#34716d') {
   }
 }
 
-function tree(m: Masonry, x: number, z: number, s: number) {
+export function tree(m: Masonry, x: number, z: number, s: number, spread = 1) {
   const bark = '#88533a', d = x < 0 ? 1 : -1;
   m.at(x, 0, z, 0, () => {
     m.post('#998f83', 0, 0.08, 0, 0.41, 0.16);
@@ -186,12 +186,12 @@ function tree(m: Masonry, x: number, z: number, s: number) {
     m.branch(bark, [0, 0.1, 0], [d * 0.09, 2.1 * s, 0], 0.17 * s);
     m.branch(bark, [d * 0.09, 2 * s, 0], [d * 0.46, 3.72 * s, -0.27], 0.14 * s);
     for (let i = 0; i < 5; i++) {
-      const dx = d * s * (i === 4 ? 0.77 : 0.49 + 1.46 * Math.cos(1.49 * i + 0.35));
-      const dz = i === 4 ? 0 : 1.27 * Math.sin(i * 1.49 + 0.35) * s;
+      const dx = d * s * spread * (i === 4 ? 0.77 : 0.49 + 1.46 * Math.cos(1.49 * i + 0.35));
+      const dz = i === 4 ? 0 : 1.27 * spread * Math.sin(i * 1.49 + 0.35) * s;
       const h = (i === 4 ? 5.24 : 3.88 + (i % 3) * 0.35) * s;
       m.branch(bark, [d * 0.28, (2.13 + 0.19 * i) * s, -0.13], [dx, h, dz], 0.09 * s);
-      m.bunch(greens[i], dx, h, dz, 1.39 * s, 1.08 * s, 1.39 * s);
-      m.bunch(greens[(i + 2) % 5], dx + d * 0.6, h - 0.38, dz - 0.7, 0.96 * s, 0.86 * s, 0.97 * s, true);
+      m.bunch(greens[i], dx, h, dz, 1.39 * s * spread, 1.08 * s, 1.39 * s * spread);
+      m.bunch(greens[(i + 2) % 5], dx + d * 0.6 * spread, h - 0.38, dz - 0.7 * spread, 0.96 * s * spread, 0.86 * s, 0.97 * s * spread, true);
     }
   });
 }
@@ -317,7 +317,7 @@ function restaurant(m: Masonry) {
   m.at(0, 0, 0.59, -0.16, () => m.sign('饭馆', 0, 2.86, 0.035, 2.60, 0.85, '#802719'));
 }
 
-function bicycle(m: Masonry) {
+export function bicycle(m: Masonry) {
   const mint = '#39b4a8', rubber = '#373a45', alloy = '#dad7c2';
   for (const x of [-0.56, 0.56]) {
     m.ring(rubber, x, 0.34, 0, 0.318);
@@ -477,10 +477,11 @@ export function buildStreet(): T.Group {
   m.at(4.3, 0, -15.15, -halfPi, () => cinema(m));
   m.at(3.42, 0, -8.42, -halfPi, () => produce(m));
 
-  m.at(0, 0, 11.05, pi, () => {
-    wall(m, 8.67, 3.04, '#d9cbb6', true, 2.2);
-    gate(m, false, '#854433');
-    for (const s of [-1, 1]) lattice(m, s * 2.65, 1.66, 0.09, 1.64, 1.17);
+  const boundary = new Masonry();
+  boundary.at(0, 0, 11.05, pi, () => {
+    wall(boundary, 8.67, 3.04, '#d9cbb6', true, 2.2);
+    gate(boundary, false, '#854433');
+    for (const s of [-1, 1]) lattice(boundary, s * 2.65, 1.66, 0.09, 1.64, 1.17);
   });
 
   // The cross street is a turn behind the restaurant, not a cut-through in the façade.
@@ -506,6 +507,9 @@ export function buildStreet(): T.Group {
     }
   }
   const street = m.finish();
+  const south = boundary.finish();
+  south.name = 'southern-wall';
+  street.add(south);
   // Give the northern square its own bounds so Three can cull it when looking south.
   const north = new Masonry();
   buildNorth(north, { tree, lantern, bicycle });

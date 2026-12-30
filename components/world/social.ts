@@ -23,6 +23,8 @@ export type Peer = PlayerPosition &
     badge?: string;
     friend?: boolean;
     outfit?: string;
+    gesture?: string;
+    riding?: boolean;
     dueling?: boolean;
   };
 export type Member = Identity & { joined: number; id: string };

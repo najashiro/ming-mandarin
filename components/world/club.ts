@@ -5,20 +5,42 @@ import {
   readWallet,
   saveWallet,
   settle,
-  recordArcade,
+  settleCabinet,
+  transferJobs,
+  payDaily,
   type Wallet,
   type RecordRow,
 } from './duel-wallet';
 import type { Peer } from './social';
 import type { Room } from './room';
 import type { GameScene } from './scene';
-import { outfits } from './outfits';
+import { validOutfit, quote } from './outfits';
+import { createCompanions } from './Companions';
+import { nearestSeat, type AvenuePlace } from './avenue-layout';
+import { ranked, ranking } from './club-cloud';
+import type { Progress } from './mission';
+import { learningEvent } from './learning';
 
-export type View = 'hall' | 'member' | 'challenge' | 'board' | 'film' | 'shop' | 'arcade';
+export type View =
+  | 'hall'
+  | 'member'
+  | 'challenge'
+  | 'board'
+  | 'film'
+  | 'shop'
+  | 'arcade'
+  | 'city'
+  | 'cafe'
+  | 'home'
+  | 'bike'
+  | 'work'
+  | 'passport'
+  | 'backup';
 type Movie = {
   id: string;
   peer: string;
   title: number;
+  seat: string;
   stage: 'request' | 'waiting' | 'screen';
   start: number;
 };
@@ -32,6 +54,8 @@ type State = {
   selected: string;
   film: Movie | null;
   online: boolean;
+  venue: AvenuePlace | null;
+  riding: boolean;
 };
 export function createClub(
   room: Room,
@@ -58,6 +82,8 @@ export function createClub(
     selected: '',
     film: null,
     online: false,
+    venue: null,
+    riding: false,
   };
   coins(state.wallet.coins);
   saveWallet(state.wallet);
@@ -86,6 +112,7 @@ export function createClub(
       week,
       points,
       outfit,
+      riding: state.riding,
       playing: !!state.duel.active && state.duel.active.phase !== 'finished',
     });
   }
@@ -128,18 +155,51 @@ export function createClub(
     };
     const unseen = !profiles.has(p.id);
     profiles.set(p.id, row);
-    p.outfit = typeof outfit === 'string' && outfits.some((o) => o.id === outfit) ? outfit : '';
+    p.outfit = validOutfit(outfit) ? outfit : '';
+    p.riding = data.riding === true;
     p.dueling = data.playing === true;
     if (row.key !== w.key)
       store({ ...w, board: [...w.board.filter((entry) => entry.key !== key).slice(-62), row] }, false);
     refresh();
     if (unseen) report();
   }
+  function earn(id: string, amount: number) {
+    const w = wallet(),
+      next = payDaily(w, id, amount);
+    if (w !== next) store(next);
+    return next.coins - w.coins;
+  }
+  const companions = createCompanions(
+    room,
+    game,
+    me,
+    earn,
+    setOpen,
+    (p) => profiles.get(p.id)?.key,
+    () =>
+      away ||
+      !!state.film ||
+      !!state.duel.active ||
+      !!state.duel.incoming ||
+      !!state.duel.outgoing ||
+      (state.view === 'arcade' && opened),
+  );
+  const timers = new Map<string, number>();
   const engine = createDuelEngine({
     me,
     send,
     update(duel) {
       const before = state.duel;
+      const match = duel.active;
+      if (match?.phase === 'reveal' && before.active?.phase !== 'reveal') {
+        const idx = match.players.findIndex((x) => x.id === me.id);
+        if (idx >= 0)
+          learningEvent(
+            match.question.format === 'read' ? 'read' : 'listen',
+            match.question.zh,
+            match.picks[idx] === match.question.correct,
+          );
+      }
       const change = duel.active?.id !== before.active?.id;
       const pop = duel.incoming && duel.incoming.id !== before.incoming?.id;
       patch({ duel, ...(change && duel.active?.phase !== 'finished' ? { prize: null } : {}) });
@@ -154,6 +214,10 @@ export function createClub(
       const result = settle(wallet(), match, seat);
       if (result.prize) {
         store(result.wallet);
+        if (ranked())
+          void ranking('join', me, result.wallet).catch(() =>
+            toast('Sin conexión con la clasificación. Se conserva tu puntuación local.'),
+          );
         patch({ prize: result.prize });
       }
     },
@@ -161,6 +225,7 @@ export function createClub(
   const opponent = () => state.people.find((p) => p.id === state.selected);
   function navigate(view: View, selected = '') {
     patch({ view, selected, message: '', wallet: wallet() });
+    room.setBusy(view === 'arcade' || !!state.film);
     setOpen(true);
   }
   function stopMovie(cancel = true) {
@@ -185,30 +250,66 @@ export function createClub(
     }, 25000);
     setOpen(true);
   }
-  function book(title: number) {
+  function book(title: number, seat = 'A1') {
     const p = opponent();
     if (state.selected && (!p || p.busy)) return toast('Tu compañero ya no está disponible.');
     const w = wallet();
     if (w.coins < (p ? 10 : 5)) return toast('Gana más yuanes en el salón de juegos.');
-    const m: Movie = { id: crypto.randomUUID(), peer: p?.id || '', start: 0, title, stage: 'waiting' };
+    const m: Movie = { id: crypto.randomUUID(), peer: p?.id || '', start: 0, title, seat, stage: 'waiting' };
     if (!p) {
-      store({ ...w, coins: w.coins - 5 });
+      store({ ...w, coins: w.coins - 5, ticket: { seat, title, pair: false, day: w.day } });
       startMovie(m, 900);
     } else {
       scheduleMovie(m);
-      send({ kind: 'film', id: m.id, title, to: p.id });
+      send({ kind: 'film', id: m.id, title, seat, to: p.id });
     }
   }
   function receive(from: Peer, input: unknown) {
     if (gone || !input || typeof input !== 'object') return;
     const data = input as Record<string, unknown>;
-    if (data.kind === 'profile') return savePeer(from, data);
+    if (data.kind === 'companion') return companions.receive(from, data);
+    if (data.kind === 'profile') {
+      savePeer(from, data);
+      companions.blocked(from);
+      return;
+    }
+    if (companions.blocked(from)) return;
+    if (data.kind === 'motion') {
+      const id = String(data.pose);
+      if (!['wave', 'bow', 'laugh', 'like', 'heart', 'pose'].includes(id)) return;
+      from.gesture = id;
+      game.peers(room.players());
+      clearTimeout(timers.get(from.id));
+      timers.set(
+        from.id,
+        window.setTimeout(() => {
+          from.gesture = undefined;
+          timers.delete(from.id);
+          game.peers(room.players());
+        }, 2150),
+      );
+      return;
+    }
+    if (
+      data.kind === 'reel' &&
+      state.film?.stage === 'screen' &&
+      state.film.id === data.id &&
+      state.film.peer === from.id &&
+      data.to === me.id &&
+      typeof data.elapsed === 'number' &&
+      Math.abs(data.elapsed) < 150000
+    ) {
+      const start = Date.now() - data.elapsed;
+      if (Math.abs(start - state.film.start) > 450) patch({ film: { ...state.film, start } });
+      return;
+    }
     if (typeof data.kind === 'string' && data.kind.startsWith('film')) {
       if (data.to !== me.id || typeof data.id !== 'string' || data.id.length !== 36) return;
       const m = state.film;
       if (data.kind === 'film') {
         if (
           away ||
+          companions.active() ||
           m ||
           state.duel.incoming ||
           state.duel.outgoing ||
@@ -221,7 +322,14 @@ export function createClub(
           send({ kind: 'film-cancel', to: from.id, id: data.id });
           return;
         }
-        scheduleMovie({ id: data.id, title: Number(data.title), peer: from.id, stage: 'request', start: 0 });
+        scheduleMovie({
+          id: data.id,
+          title: Number(data.title),
+          seat: typeof data.seat === 'string' && /^[AB][1-6]$/.test(data.seat) ? data.seat : 'A1',
+          peer: from.id,
+          stage: 'request',
+          start: 0,
+        });
         return;
       }
       if (!m || m.id !== data.id || m.peer !== from.id || m.stage === 'screen') return;
@@ -235,17 +343,39 @@ export function createClub(
           stopMovie();
           return;
         }
-        store({ ...w, coins: w.coins - 10 });
+        store({
+          ...w,
+          coins: w.coins - 10,
+          ticket: { seat: m.seat, title: m.title, pair: true, day: w.day },
+        });
         send({ kind: 'film-start', to: from.id, id: m.id });
         startMovie(m, 1800);
+        const reel = window.setInterval(() => {
+          if (state.film?.id !== m.id) {
+            clearInterval(reel);
+            timers.delete('reel');
+            return;
+          }
+          send({ kind: 'reel', id: m.id, to: m.peer, elapsed: Date.now() - state.film.start });
+        }, 4500);
+        clearInterval(timers.get('reel'));
+        timers.set('reel', reel);
       }
-      if (data.kind === 'film-start' && m.stage === 'waiting' && m.start === -1) startMovie(m, 1700);
+      if (data.kind === 'film-start' && m.stage === 'waiting' && m.start === -1) {
+        const w = wallet();
+        const seat = m.seat[0] + (Number(m.seat[1]) + (Number(m.seat[1]) % 2 ? 1 : -1));
+        store({ ...w, ticket: { seat, title: m.title, pair: true, day: w.day } }, false);
+        startMovie({ ...m, seat }, 1700);
+      }
       return;
     }
     engine.receive(
       from,
       input,
-      away || !!state.film || (opened && state.view === 'arcade' && !state.duel.active),
+      away ||
+        companions.active() ||
+        !!state.film ||
+        (opened && state.view === 'arcade' && !state.duel.active),
     );
   }
   function acceptMovie() {
@@ -255,6 +385,7 @@ export function createClub(
     send({ kind: 'film-ok', id: m.id, to: m.peer });
   }
   function done() {
+    room.setBusy(false);
     if (state.film) stopMovie();
     if (state.duel.incoming) engine.decline();
     if (state.duel.active || state.duel.outgoing) engine.leave();
@@ -282,6 +413,8 @@ export function createClub(
   const clock = window.setInterval(updateProfile, 30000);
   window.addEventListener('storage', updateProfile);
   game.appearance(me.avatar, state.wallet.outfit);
+  game.onVenue((venue) => patch({ venue }));
+  game.decorate(state.wallet.decor || 0);
   game.onProfile((id) =>
     id === 'club' ? navigate('hall') : id === 'shop' ? navigate('shop') : navigate('member', id),
   );
@@ -289,6 +422,67 @@ export function createClub(
     me,
     engine,
     receive,
+    companions,
+    earn,
+    seat() {
+      const p = game.position();
+      return nearestSeat(p.x, p.z) || 'A1';
+    },
+    position: game.position,
+    gesture(id: string) {
+      game.gesture(id);
+      send({ kind: 'motion', pose: id });
+    },
+    photo: game.photo,
+    avenue(place?: AvenuePlace) {
+      done();
+      game.avenue(place);
+    },
+    credit(progress: Progress) {
+      const w = wallet(),
+        next = transferJobs(w, progress);
+      if (next !== w) store(next);
+    },
+    spend(action: 'bike' | 'home' | 'cafe', theme = 0) {
+      const w = wallet();
+      const cost = action === 'cafe' ? 3 : action === 'bike' ? (w.bike ? 0 : 150) : w.home ? 0 : 500;
+      if (w.coins < cost)
+        return toast('Te faltan ¥' + (cost - w.coins) + '. Puedes ganar más con los encargos.');
+      const paid = { ...w, coins: w.coins - cost };
+      if (action === 'bike') {
+        store({ ...paid, bike: true }, false);
+        game.mobility(!state.riding);
+        patch({ riding: !state.riding });
+        report();
+        done();
+      } else if (action === 'home') {
+        store({ ...paid, home: true, decor: theme }, false);
+        game.decorate(theme);
+        game.avenue('home');
+        done();
+      } else {
+        store({ ...paid, drinks: (w.drinks || 0) + 1 }, false);
+        toast('Pedido servido. ¡Disfruta de tu bebida!');
+      }
+    },
+    delivery() {
+      const w = wallet();
+      if (w.paidToday?.includes('delivery')) return;
+      if (!w.delivery) {
+        store({ ...w, delivery: true }, false);
+        return;
+      }
+      const p = game.position();
+      if (p.z > -21 || p.z < -34) return toast('Lleva el pedido al estadio de la universidad.');
+      store(payDaily({ ...w, delivery: false }, 'delivery', 10));
+      toast('Pedido entregado · +¥10');
+    },
+    weekly() {
+      const w = wallet();
+      if (w.weekly) return 0;
+      store({ ...w, weekly: true, coins: w.coins + 50 });
+      return 50;
+    },
     book,
     stopMovie,
     acceptMovie,
@@ -325,7 +519,12 @@ export function createClub(
     screen(value: string) {
       away = value === 'away' || value === 'join';
       opened = value === 'club';
-      room.setBusy(away || !!state.film || (!!state.duel.active && state.duel.active.phase !== 'finished'));
+      room.setBusy(
+        away ||
+          !!state.film ||
+          (opened && state.view === 'arcade') ||
+          (!!state.duel.active && state.duel.active.phase !== 'finished'),
+      );
     },
     travel() {
       game.visitClub();
@@ -355,22 +554,22 @@ export function createClub(
     },
     wear(id: string) {
       const w = wallet();
-      const outfit = outfits.find((x) => x.id === id);
-      if (!outfit) return;
-      const owned = !id || w.owned.includes(id);
-      if (!owned && w.coins < outfit.price) return toast('Gana más yuanes en el salón de juegos.');
+      const order = quote(id, w.owned);
+      if (!order) return;
+      const owned = order.price === 0;
+      if (w.coins < order.price) return toast('Gana más yuanes en el salón de juegos.');
       store({
         ...w,
-        coins: w.coins - (owned ? 0 : outfit.price),
+        coins: w.coins - order.price,
         outfit: id,
-        owned: owned ? w.owned : [...w.owned, id],
+        owned: [...w.owned, ...order.items],
       });
       game.appearance(me.avatar, id);
       toast(owned ? 'Conjunto puesto.' : 'Lo compraste y ya lo llevas puesto.');
     },
     arcade(mode: 0 | 1 | 2, score: number) {
       const w = wallet(),
-        next = recordArcade(w, mode, score);
+        next = settleCabinet(w, mode, score);
       store(next);
       return next.coins - w.coins;
     },
@@ -380,6 +579,10 @@ export function createClub(
       clearTimeout(filmTimer);
       clearInterval(clock);
       window.removeEventListener('storage', updateProfile);
+      companions.dispose();
+      for (const t of timers.values()) clearTimeout(t);
+      game.onVenue(null);
+      game.mobility(false);
       game.onProfile(null);
       game.appearance(null, '');
       listeners.clear();

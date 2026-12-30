@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { verticalFov } from './camera';
+import { buildAvenue, avenueArrival, avenueArrivals, type AvenuePlace, venueAt } from './avenue';
 import { buildStreet } from './street';
 import { createMarket, createWalker } from './market';
 import { home, move, walkable } from './path';
 import { playerPosition, type PlayerPosition } from './location';
 import { kit } from './outfits';
 import { buildClubVenue, clubArrival, clubGate } from './club-venue';
-import { fixedPeople, moveAmongPeople, separate, trail } from './crowd';
+import { fixedPeople, moveAmongPeople, photoFrame, separate, trail } from './crowd';
 import { createPeerLayer } from './peers';
 import type { Peer } from './social';
 
@@ -40,7 +41,16 @@ export function mountStreet(
   const sun = new T.DirectionalLight(0xfff2d8, 1.9);
   sun.position.set(-6, 11, 7);
   const ambient = new T.HemisphereLight(0xfff8eb, 0xe8d3c1, 1.96);
-  scene.add(sun, ambient, buildStreet());
+  const street = buildStreet();
+  const southWall = street.getObjectByName('southern-wall')!;
+  scene.add(sun, ambient, street);
+  let avenue: ReturnType<typeof buildAvenue> | undefined;
+  let onVenue: ((place: AvenuePlace | null) => void) | null = null;
+  let venue: AvenuePlace | null = null;
+  let gesture = '',
+    gestureEnd = 0,
+    riding = false,
+    decor = 0;
   const seller = createMarket();
   seller.group.position.set(3, 0, 2);
   seller.group.rotation.y = -1.13;
@@ -141,7 +151,14 @@ export function mountStreet(
   window.addEventListener(
     'keydown',
     (e) => {
-      if (mode !== 'outside' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        mode !== 'outside' ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        (e.target instanceof HTMLElement && e.target.closest('input,textarea,[contenteditable=true]'))
+      )
+        return;
       if (
         ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)
       ) {
@@ -228,7 +245,12 @@ export function mountStreet(
       return true;
     }
     const { x, z } = player;
-    if (mode === 'outside') {
+    const nextVenue = profile ? venueAt(x, z) : null;
+    if (nextVenue !== venue) {
+      venue = nextVenue;
+      onVenue?.(venue);
+    }
+    if (mode === 'outside' && z <= 10.1) {
       const onLane = Math.abs(z + 6.5) < 1.95 && x < -4.1;
       function person(id: Neighbour) {
         const [px, pz] = residents[id];
@@ -294,30 +316,48 @@ export function mountStreet(
       angle += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.95;
       const forward = -stick.y + key('KeyW') + key('ArrowUp') - key('KeyS') - key('ArrowDown');
       const right = stick.x + key('KeyD') - key('KeyA');
-      const speed = Math.hypot(forward, right),
-        step = (dt * 3.05) / Math.max(1, speed);
+      const speed = Math.hypot(forward, right);
+      const cycling = riding && !!actor && (player.z <= 10.1 || Math.abs(player.x) < 4.1);
+      const running =
+        !!actor &&
+        !cycling &&
+        (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x, stick.y) >= 0.89);
+      const pace = cycling ? 5.85 : running ? 4.32 : 3.05;
+      const step = (dt * pace) / Math.max(1, speed);
       const cos = Math.cos(angle),
         sin = Math.sin(angle);
       const dx = step * (right * cos - forward * sin),
         dz = step * (-forward * cos - right * sin);
       const travelled = actor ? moveAmongPeople(player, dx, dz, others) : (move(player, dx, dz), 0);
-      gait += dt * speed * 10;
+      // The original single-player street still ends at the old south wall.
+      if (!actor && player.z > 10.1) player.z = 10.1;
+      gait += dt * speed * (running ? 13 : 10);
       bob = T.MathUtils.damp(bob, reduced ? 0 : Math.min(1, speed) * 0.025, 10, dt);
-      camera.position.set(player.x, 1.54 + Math.sin(gait) * bob, player.z);
+      camera.position.set(player.x, (cycling ? 1.77 : 1.54) + Math.sin(gait) * bob, player.z);
       // Leave room for the HUD above the restaurant sign when the tab bar is open.
       const headroom = T.MathUtils.clamp((camera.aspect - 2.15) * 0.125, 0, 0.1);
       camera.rotation.set(pitch + headroom, angle, 0, 'YXZ');
       if (third && actor) {
-        const available = trail(player, sin, cos, camera.aspect > 1.65 ? 3.65 : 2.96);
+        const boulevard = T.MathUtils.smoothstep(player.z, 9.8, 12.2);
+        const wide = T.MathUtils.smoothstep(camera.aspect, 1.68, 3.08);
+        const baseReach = camera.aspect > 1.65 ? 3.65 : 2.96;
+        // Pull back for the shopfront signs on short landscape displays.
+        const avenueReach = camera.aspect < 1 ? 3.11 : 3.88 + wide * 2.04;
+        const available = trail(player, sin, cos, T.MathUtils.lerp(baseReach, avenueReach, boulevard));
         boom = !dt || boom > available ? available : T.MathUtils.damp(boom, available, 10, dt);
         if (boom > 1.07) {
           const tilt = T.MathUtils.clamp(pitch * 0.5, -0.55, 0.16);
           camera.position.set(
             player.x + sin * boom,
-            1.72 + boom * (0.235 - tilt * 0.4),
+            1.72 + boom * (0.235 - tilt * 0.4 - boulevard * (0.026 + wide * 0.032)),
             player.z + cos * boom,
           );
-          camera.rotation.set(-0.385 + tilt * 0.66, angle, 0, 'YXZ');
+          camera.rotation.set(
+            -0.385 + tilt * 0.66 + boulevard * (camera.aspect >= 1 ? 0.206 + wide * 0.04 : 0.184),
+            angle,
+            0,
+            'YXZ',
+          );
           const aim = travelled > 0.0001 ? Math.atan2(dx, dz) : angle + Math.PI;
           const diff = aim - actor.group.rotation.y;
           actor.group.rotation.y +=
@@ -329,6 +369,9 @@ export function mountStreet(
             travelled > 0.001 && speed > 0.01,
             false,
             Math.min(1, Math.max(0, (waveAt + 1.65 - clock) * 4)),
+            clock < gestureEnd ? gesture : '',
+            cycling,
+            running,
           );
         }
       }
@@ -408,6 +451,12 @@ export function mountStreet(
     });
     if (mode === 'outside') multiplayer?.render(camera, dt, clock, lastWidth, lastHeight);
     placeMarker();
+    if (actor && !actor.group.visible && venue === 'shop') {
+      actor.group.position.set(player.x, 0, player.z);
+      actor.group.rotation.y = angle + Math.PI;
+      actor.update(clock * 1.6, false, false, 0, clock < gestureEnd ? gesture : '');
+    }
+    avenue?.update(player.x, player.z, clock, !!profile);
     renderer.render(scene, camera);
     if (mode !== 'pause') {
       if (!sampleStart) sampleStart = now;
@@ -439,6 +488,13 @@ export function mountStreet(
     },
     onProfile(fn: typeof profile) {
       profile = fn;
+      southWall.visible = !fn;
+      if (fn && !avenue) {
+        avenue = buildAvenue(() => actor?.group ?? null);
+        avenue.decorate(decor);
+        scene.add(avenue.group);
+      }
+      if (avenue) avenue.group.visible = !!fn;
       if (fn && !stadium) {
         buildClubVenue(scene);
         stadium = document.createElement('button');
@@ -450,6 +506,84 @@ export function mountStreet(
         stadium.addEventListener('click', () => profile?.('club'), options);
         canvas.after(stadium);
       }
+    },
+    onVenue(fn: typeof onVenue) {
+      onVenue = fn;
+      fn?.(venue);
+    },
+    avenue(place?: AvenuePlace) {
+      if (!profile) return;
+      this.meet(place ? avenueArrivals[place] : avenueArrival);
+    },
+    mobility(ride: boolean) {
+      riding = ride;
+      last = 0;
+    },
+    decorate(style: number) {
+      decor = style;
+      avenue?.decorate(style);
+      last = 0;
+    },
+    gesture(id: string) {
+      gesture = id;
+      gestureEnd = clock + 2.4;
+      if (id === 'wave') waveAt = clock;
+    },
+    async photo(): Promise<Blob | null> {
+      if (!alive || !actor || renderer.getContext().isContextLost()) return null;
+      const shot = camera.clone();
+      const w = canvas.width,
+        h = canvas.height;
+      const print = document.createElement('canvas');
+      print.width = w;
+      print.height = h;
+      const ctx = print.getContext('2d');
+      if (!ctx) return null;
+      // Choose a clear space in front of the group. Render into a clean frame
+      // synchronously, without retaining the WebGL drawing buffer every tick.
+      const framing = photoFrame(player, others, angle, shot.aspect);
+      if (!framing) return null;
+      const yaw = Math.atan2(framing.x - player.x, framing.z - player.z);
+      shot.clearViewOffset();
+      shot.fov = framing.fov;
+      shot.updateProjectionMatrix();
+      shot.position.set(framing.x, 1.78, framing.z);
+      shot.lookAt(framing.center.x, 1.04, framing.center.z);
+      shot.updateMatrixWorld();
+      const oldYaw = actor.group.rotation.y;
+      const oldVisible = actor.group.visible;
+      // Bystanders otherwise cover the people posing for a photo as they walk past.
+      const pedestrians = walkers.map(({ group }) => group.visible);
+      try {
+        walkers.forEach(({ group }) => {
+          group.visible = false;
+        });
+        actor.group.position.set(player.x, 0, player.z);
+        actor.group.visible = true;
+        actor.group.rotation.y = yaw;
+        actor.update(clock, false, false, 0, clock < gestureEnd ? gesture : 'pose', riding, false);
+        multiplayer?.render(shot, 0, clock, lastWidth, lastHeight);
+        renderer.render(scene, shot);
+        ctx.drawImage(canvas, 0, 0);
+      } finally {
+        walkers.forEach(({ group }, i) => {
+          group.visible = pedestrians[i];
+        });
+        actor.group.rotation.y = oldYaw;
+        actor.group.visible = oldVisible;
+        if (mode === 'outside') multiplayer?.render(camera, 0, clock, lastWidth, lastHeight);
+        else multiplayer?.hide();
+        renderer.render(scene, camera);
+      }
+      const font = Math.max(14, Math.round(Math.min(w, h) * 0.035));
+      ctx.font = 'bold ' + font + 'px system-ui,sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#fff8df';
+      ctx.shadowColor = '#17332e';
+      ctx.shadowBlur = 4;
+      ctx.fillText('MÍNG WORLD  ·  北京', w - font, h - font);
+      return new Promise((resolve) => print.toBlob(resolve, 'image/png'));
     },
     wardrobe() {
       profile?.('shop');
@@ -567,6 +701,8 @@ export function mountStreet(
       events.abort();
       observer.disconnect();
       stadium?.remove();
+      avenue?.dispose();
+      onVenue = null;
       multiplayer?.dispose();
       multiplayer = undefined;
       actor?.dispose();

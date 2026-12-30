@@ -1,4 +1,6 @@
-import { memo, useId } from 'react';
+import { memo, useId, useState } from 'react';
+import { avenueArrivals, avenuePlaces, type AvenuePlace } from './avenue-layout';
+import './avenue-map.css';
 import { mapHeight, mapWidth, projectPlayer, type PlayerPosition } from './location';
 import { Icon } from './Icons';
 import { isJob, jobs, story, type Chapter } from './mission';
@@ -261,29 +263,86 @@ function MapPlayer({ player }: { player: PlayerPosition }) {
   );
 }
 
+const business = {
+  shop: ['服装店', 'Ropa', 'shirt', '#a33757'],
+  cafe: ['咖啡', 'Café', 'cup', '#176852'],
+  arcade: ['游戏厅', 'Juegos', 'arcade', '#4c4074'],
+  film: ['电影院', 'Cine', 'movie', '#a63828'],
+  bike: ['自行车', 'Bicis', 'bike', '#236976'],
+  home: ['我家', 'Mi casa', 'door', '#98522b'],
+} as const;
+
+function AvenueArtwork({ travel, help }: { travel: (place?: AvenuePlace) => void; help: boolean }) {
+  return (
+    <>
+      <svg viewBox="0 0 432 360" className="mw-map-streets" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0H432V360H0Z" fill="#c5d995" />
+        <path d="M154 0H278V360H154Z" fill="#ffedc4" />
+        <path d="M216 0V360" stroke="#d6aa69" strokeWidth="3" strokeDasharray="5 9" />
+        {[100,190,279].map(y => <path key={y} d={`M30 ${y}H402`} stroke="#ffedc4" strokeWidth="27" />)}
+        {[55,146,235,325].map(y => <g key={y}>
+          {[158,274].map(x => <g key={x} transform={`translate(${x} ${y})`}>
+            <ellipse rx="14" ry="11" cy="4" fill="#97a45d" />
+            <circle r="11" fill="#507e4d" /><circle r="8" cy="-3" fill="#89b759" />
+          </g>)}
+        </g>)}
+      </svg>
+      {avenuePlaces.map(place => {
+        const y = projectPlayer(avenueArrivals[place]).y;
+        const left = avenueArrivals[place].x < 0 ? 21.5 : 78.5;
+        const [zh, es, icon, color] = business[place];
+        return (
+          <button key={place} type="button" className="mw-shop-pin" aria-label={'Ir a ' + es}
+            style={{ left: left + '%', top: y / mapHeight * 100 + '%', background: color }}
+            onClick={() => travel(place)}>
+            {icon === 'cup' || icon === 'bike' ?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={icon === 'cup'
+                  ? 'M3 8h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 9h1a3 3 0 0 1 0 6h-1M7 3v2m5-2v2M3 22h15'
+                  : 'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM23 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 16l4-8h7l-5 8H5Zm6 0-3-11H6m13 11L15 4h3'} />
+              </svg> : <Icon name={icon} />}
+            {help ? es : zh}
+          </button>
+        );
+      })}
+      <button type="button" className="mw-sheet-toggle is-travel" onClick={() => travel()}
+        aria-label="Pasear por la avenida">Pasear <Icon name="next" /></button>
+    </>
+  );
+}
+
 export function BeijingMap({
   player,
   help,
   selected,
   done,
   onSelect,
+  onAvenue,
 }: {
   player: PlayerPosition;
   help: boolean;
   selected: Chapter;
   done: readonly Chapter[];
   onSelect: (id: Chapter) => void;
+  onAvenue?: (place?: AvenuePlace) => void;
 }) {
+  const south = player.z > 10.1;
+  const [avenue, setAvenue] = useState(south && !!onAvenue);
   const visible = isJob(selected) ? jobs : story;
   return (
     <div className="mw-city-map" role="group" aria-label="Mapa de Pekín">
-      <MapArtwork />
-      <MapPlayer player={player} />
-      <span className="mw-map-key" aria-hidden="true">
+      {avenue && onAvenue ? <AvenueArtwork travel={onAvenue} help={help} /> : <MapArtwork />}
+      {onAvenue && <button type="button" className={'mw-sheet-toggle' + (avenue ? ' is-back' : '')}
+        onClick={() => setAvenue(!avenue)}>
+        <Icon name={avenue ? 'back' : 'compass'} />{avenue ? 'Pekín' : 'Avenida'}
+      </button>}
+      {south === avenue && <MapPlayer player={player} />}
+      {south === avenue && <span className="mw-map-key" aria-hidden="true">
         <CompassArrow heading={0} />
         {help ? 'Tú' : '我'}
-      </span>
-      {visible.map((id, i) => {
+      </span>}
+      {!avenue && visible.map((id, i) => {
         const { x, y, name } = stops[id];
         const symbol = id === 'time' ? 'clock' : id === 'directions' ? 'map' : null;
         const prefix = id === 'time' ? 'La hora' : id === 'directions' ? 'Direcciones' : i + 1;

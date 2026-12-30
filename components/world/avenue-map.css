@@ -1,0 +1,61 @@
+.mw .mw-city-map button.mw-sheet-toggle,
+.mw .mw-city-map button.mw-shop-pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #ffedbf;
+  gap: 5px;
+  box-shadow:
+    0 3px 0 #62462480,
+    0 5px 9px #62462435;
+  color: #fff8e7;
+  font-weight: 750;
+  background: #1b4e41;
+}
+.mw .mw-city-map button.mw-sheet-toggle {
+  left: 7px;
+  bottom: 7px;
+  border-radius: 16px;
+  padding: 5px 10px;
+  font-size: clamp(12px, 4.5cqh, 15px);
+  min-height: min(36px, 14cqh);
+  z-index: 2;
+}
+.mw .mw-city-map button.mw-sheet-toggle.is-back {
+  top: 6px;
+  bottom: auto;
+}
+.mw .mw-city-map button.mw-sheet-toggle.is-travel {
+  background: #953c21;
+}
+.mw .mw-city-map button.mw-shop-pin {
+  width: 31%;
+  height: 17%;
+  translate: -50% -50%;
+  border-radius: 12px;
+  gap: clamp(3px, 1.2cqw, 7px);
+  font-size: clamp(12px, min(4.9cqw, 6.1cqh), 18px);
+  white-space: nowrap;
+}
+.mw .mw-sheet-toggle svg,
+.mw .mw-shop-pin svg {
+  flex: none;
+  width: clamp(15px, min(5.5cqw, 7cqh), 25px);
+  height: auto;
+  color: #ffdb8c;
+}
+.mw .mw-city-map button.mw-sheet-toggle:focus-visible,
+.mw .mw-city-map button.mw-shop-pin:focus-visible {
+  outline: 3px solid #157de5;
+}
+@container (max-height: 195px) {
+  .mw .mw-city-map button.mw-sheet-toggle {
+    padding: 2px 6px;
+    min-height: 22px;
+    bottom: 3px;
+  }
+  .mw .mw-city-map button.mw-sheet-toggle.is-back {
+    top: 3px;
+  }
+}

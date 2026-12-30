@@ -39,6 +39,7 @@ function makeVisitor(peer: Peer, layer: HTMLElement, scene: T.Scene, select: (id
     badge,
     outfit: peer.outfit || '',
     wave: 0,
+    speed: 0,
     left: NaN,
     top: NaN,
   };
@@ -118,7 +119,7 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene, selec
       entry.wave += (Number(peer.phrase === 'hi') - entry.wave) * ease;
 
       const distance = Math.hypot(camera.position.x - position.x, camera.position.z - position.z);
-      projected.set(position.x, 1.92, position.z).project(camera);
+      projected.set(position.x, peer.riding ? 2.1 : 2, position.z).project(camera);
       const visible =
         distance > 0.64 &&
         distance < 29 &&
@@ -131,9 +132,11 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene, selec
         distance < 15 && visible && projected.y < 1 && projected.y > -1 && Math.abs(projected.x) < 1;
       if (label.hidden === showName) label.hidden = !showName;
       if (!visible) continue;
-      walker.update(clock, walking, false, entry.wave);
+      const velocity = (Math.hypot(dx, dz) * ease) / Math.max(0.001, dt);
+      entry.speed += (velocity - entry.speed) * (1 - Math.exp(-dt * 5));
+      walker.update(clock * 1.5, walking, false, entry.wave, peer.gesture, peer.riding, entry.speed > 3.45);
       if (!showName) continue;
-      label.style.opacity = String(Math.min(1, (15 - distance) / 5));
+      label.style.opacity = String(Math.min(1, (15 - distance) / 7));
       const left = Math.round((1 + projected.x) * 0.5 * width);
       const top = Math.round((1 - projected.y) * 0.5 * height);
       if (entry.left !== left || entry.top !== top) {

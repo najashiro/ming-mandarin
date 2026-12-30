@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Companions, blockedId } from './Companions';
+import { Backup } from './CityMenu';
+import { StreetTools } from './StreetTools';
+import type { Progress } from './mission';
 import type { Club } from './club';
 import { ClubPanel, ClubButton } from './ClubPanel';
 import './club.css';
@@ -16,6 +20,7 @@ import './multiplayer.css';
 
 export type SocialScreen = 'club' | 'join' | 'company' | 'phrases';
 type Props = {
+  progress: Progress;
   coins: (value: number) => void;
   config: OnlineConfig;
   game: RefObject<GameScene | null>;
@@ -55,7 +60,8 @@ function replay(audio: HTMLAudioElement, phrase: Phrase, own: boolean) {
   void audio.play().catch(() => {}); // A tap on the line retries if autoplay is restricted.
 }
 
-export function Multiplayer({ config, game, screen, show, coins }: Props) {
+export function Multiplayer({ config, game, screen, show, coins, progress }: Props) {
+  const [recover, recovering] = useState(false);
   const [club, setClub] = useState<Club | null>(null);
   const activeClub = useRef<Club | null>(null);
   const [third, setThird] = useState(false);
@@ -89,6 +95,9 @@ export function Multiplayer({ config, game, screen, show, coins }: Props) {
   const connected = status === 'connected';
   const close = () => show('street');
 
+  useEffect(() => {
+    club?.credit(progress);
+  }, [club, progress]);
   useEffect(
     () => () => {
       attempt.current++;
@@ -173,7 +182,7 @@ export function Multiplayer({ config, game, screen, show, coins }: Props) {
           if (token === attempt.current) activeClub.current?.receive(peer, data);
         },
         hear(peer, phrase) {
-          if (token !== attempt.current || silence.current) return;
+          if (token !== attempt.current || silence.current || blockedId(peer.id)) return;
           setHeard({ name: peer.name, phrase, own: false });
           if (audio.current) replay(audio.current, phrase, false);
         },
@@ -234,6 +243,20 @@ export function Multiplayer({ config, game, screen, show, coins }: Props) {
     </button>
   );
 
+  if (screen === 'join' && recover)
+    return (
+      <div className="mw-social-shade cl-shade">
+        <section className="mw-social-card cl-card">
+          <header>
+            <h2>Mi partida</h2>
+            <button className="mw-social-close" aria-label="Cerrar" onClick={() => recovering(false)}>
+              <Icon name="close" />
+            </button>
+          </header>
+          <Backup onlyRestore />
+        </section>
+      </div>
+    );
   if (screen === 'join') {
     return (
       <div className="mw-social-shade mw-arrival" lang="es">
@@ -298,6 +321,11 @@ export function Multiplayer({ config, game, screen, show, coins }: Props) {
             {joining ? 'Conectando…' : 'Entrar a Pekín'}
             <Icon name="next" />
           </button>
+          {!joining && (
+            <button className="mw-leave" type="button" onClick={() => recovering(true)}>
+              Recuperar partida
+            </button>
+          )}
           {joining && (
             <button type="button" className="mw-leave" onClick={leave}>
               Cancelar
@@ -307,18 +335,22 @@ export function Multiplayer({ config, game, screen, show, coins }: Props) {
       </div>
     );
   }
+  const social = club ? <Companions key="companions" controller={club.companions} /> : null;
   if (screen === 'club' && club)
     return (
-      <ClubPanel
-        club={club}
-        sayHi={() => {
-          speak('hi');
-        }}
-        talk={() => {
-          setHelp(false);
-          show('phrases');
-        }}
-      />
+      <>
+        {social}
+        <ClubPanel
+          club={club}
+          sayHi={() => {
+            speak('hi');
+          }}
+          talk={() => {
+            setHelp(false);
+            show('phrases');
+          }}
+        />
+      </>
     );
   if (screen === 'company') {
     return (
@@ -463,9 +495,11 @@ export function Multiplayer({ config, game, screen, show, coins }: Props) {
       </div>
     );
   }
-  if (screen !== 'street') return null;
+  if (screen !== 'street') return social;
   return (
     <>
+      {social}
+      {club && <StreetTools club={club} />}
       <div className="mw-social-tools">
         <button
           aria-label="Compañeros en línea"

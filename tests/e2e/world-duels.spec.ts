@@ -58,7 +58,8 @@ test('dos alumnos compiten, una tercera persona anima y los premios se conservan
     await expect(guest.locator('[data-result=loss]')).toContainText('¥5', { timeout: 10000 });
     await expect(spectator.locator('[data-result=spectator]')).toBeVisible({ timeout: 10000 });
     await btn(host, 'Volver a la ciudad').click();
-    await expect(host.locator('.mw-stats')).toContainText('¥45');
+    // Only spendable cash is shown. The ¥30 story budget remains separate.
+    await expect(host.locator('.mw-stats')).toContainText('¥15');
   } finally {
     await Promise.all(pages.map((p) => p.close()));
   }

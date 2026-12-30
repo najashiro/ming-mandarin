@@ -6,12 +6,17 @@ import { Portrait } from './Portrait';
 import { ranks, rankOf } from './duel-wallet';
 import type { DuelMode, DuelOptions, Fighter } from './duel-types';
 import { topicsFor } from './duel-bank';
-import { outfits } from './outfits';
+import { Checkout } from './Checkout';
+import { Atelier } from './Atelier';
+import { films as filmNames } from './city';
+import { GlobalBoard, CityMenu } from './CityMenu';
+import { cinemaSeats } from './avenue-layout';
+import { featured } from './duel-wallet';
 
 const Arena = lazy(() => import('./DuelArena').then((m) => ({ default: m.DuelArena })));
 const Arcade = lazy(() => import('./ArcadeHall').then((m) => ({ default: m.ArcadeHall })));
 const Film = lazy(() => import('./ClubFilm').then((m) => ({ default: m.ClubFilm })));
-const Mannequin = lazy(() => import('./OutfitPreview'));
+
 type State = ReturnType<Club['get']>;
 type Props = { club: Club; state: State };
 const modes = [
@@ -34,7 +39,7 @@ const modes = [
     short: 'Dragones',
   },
 ] as const;
-const filmNames = ['Mi nuevo amigo', 'Un día en Pekín', 'Feliz cumpleaños', 'En el mercado'];
+
 const modesById = (id: DuelMode) => modes.find((m) => m.id === id)!;
 const levels = ['Principiante', 'Básico', 'Intermedio', 'Experto', 'Personalizado'];
 const presets = [
@@ -121,7 +126,7 @@ export function ClubButton({ club }: { club: Club }) {
       onClick={() => club.navigate('hall')}
     >
       <Icon name="trophy" />
-      {watching ? 'En vivo' : 'Duelos'}
+      {watching ? 'En vivo' : 'Club'}
     </button>
   );
 }
@@ -164,6 +169,13 @@ function Hall({ state, club, selectMode }: Props & { selectMode: (m: DuelMode) =
           <Icon name="next" />
         </button>
       ))}
+      <button className="av-banner" onClick={() => club.navigate('city')}>
+        <span>
+          <b>Avenida de Pekín</b>
+          <small>Tiendas · Trabajos · Casa</small>
+        </span>
+        <Icon name="next" />
+      </button>
       <div className="cl-modes">
         {modes.map((m) => (
           <button
@@ -193,6 +205,9 @@ function Hall({ state, club, selectMode }: Props & { selectMode: (m: DuelMode) =
             ['arcade', 'arcade', 'Salón de juegos'],
             ['shop', 'shirt', 'Tienda y armario'],
             ['film', 'movie', 'Cine'],
+            ['work', 'gift', 'Trabajos y retos'],
+            ['passport', 'clue', 'Mi aprendizaje'],
+            ['backup', 'bag', 'Guardar o recuperar partida'],
           ] as const
         ).map(([v, icon, name]) => (
           <button key={v} onClick={() => club.navigate(v)}>
@@ -202,6 +217,10 @@ function Hall({ state, club, selectMode }: Props & { selectMode: (m: DuelMode) =
           </button>
         ))}
       </div>
+      <button className="mw-social-primary" onClick={() => club.companions.open()}>
+        <Icon name="chat" />
+        Chat, voz y misiones en pareja
+      </button>
       <button className="cl-visit" onClick={club.travel}>
         <Icon name="compass" />
         Ir al estadio de la universidad
@@ -342,6 +361,8 @@ function Board({ state, club }: Props) {
         <b>Semana del {w.week.split('-').reverse().join('/')}</b>
         <span>Victorias · Pts</span>
       </div>
+      <GlobalBoard club={club} />
+      <strong>Compañeros conocidos</strong>
       <ol className="cl-board">
         {list.map((row, i) => (
           <li key={row.key} data-mine={row.key === w.key}>
@@ -419,6 +440,11 @@ function Member({ club, state, sayHi, talk }: Props & { sayHi: () => void; talk:
           Saludar
           <Icon name="next" />
         </button>
+        <button onClick={() => club.companions.open(p)}>
+          <Icon name="mic" />
+          Chat, voz y misiones
+          <Icon name="next" />
+        </button>
         <button disabled={p.busy} onClick={talk}>
           <Icon name="chat" />
           Conversar
@@ -448,69 +474,24 @@ function Details({ opts }: { opts: DuelOptions }) {
     </div>
   );
 }
-function Shop({ club, state }: Props) {
-  const w = state.wallet;
-  const [pick, setPick] = useState(w.outfit);
-  const [filter, setFilter] = useState('Todo');
-  const item = outfits.find((o) => o.id === pick) ?? outfits[0];
-  const mine = !item.id || w.owned.includes(item.id);
-  return (
-    <>
-      <div className="cl-choice">
-        {['Todo', 'Chica', 'Chico', 'Especial', 'Armario'].map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {f}
-          </button>
-        ))}
-      </div>
-      <div className="cl-shop">
-        <div className="cl-fitting">
-          <Suspense>
-            <Mannequin avatar={club.me.avatar} outfit={pick} />
-          </Suspense>
-          <small>Arrastra para girar</small>
-        </div>
-        <div className="cl-items">
-          {outfits
-            .filter(
-              (o) =>
-                filter === 'Todo' ||
-                filter === o.line ||
-                (filter === 'Armario' && (!o.id || w.owned.includes(o.id))),
-            )
-            .map((o) => (
-              <button key={o.id} aria-pressed={pick === o.id} onClick={() => setPick(o.id)}>
-                <i style={{ background: o.color || '#fbdd92' }} />
-                <span>
-                  {o.name}
-                  <small>
-                    {w.outfit === o.id
-                      ? 'Puesto'
-                      : w.owned.includes(o.id) || !o.id
-                        ? 'En tu armario'
-                        : '¥' + o.price}
-                  </small>
-                </span>
-              </button>
-            ))}
-        </div>
-      </div>
-      <button className="mw-social-primary" disabled={pick === w.outfit} onClick={() => club.wear(pick)}>
-        {pick === w.outfit
-          ? 'Ya lo llevas puesto'
-          : mine
-            ? 'Ponerme este conjunto'
-            : 'Comprar y vestir · ¥' + item.price}
-      </button>
-      <small>
-        Todos los conjuntos sirven para los cuatro personajes. Los yuanes de las misiones están reservados.
-      </small>
-    </>
-  );
-}
 function BoxOffice({ club, state }: Props) {
   const p = club.opponent();
-  const [title, setTitle] = useState(0);
+  const day = Math.floor(Date.parse(state.wallet.day) / 86400000);
+  const [title, setTitle] = useState(day % 4);
+  const [seat, setSeat] = useState(() => club.seat()),
+    [checkout, setCheckout] = useState(false);
+  if (checkout)
+    return (
+      <Checkout
+        kind="film"
+        price={p ? 10 : 5}
+        onClose={() => setCheckout(false)}
+        onAccept={() => {
+          setCheckout(false);
+          club.book(title, seat);
+        }}
+      />
+    );
   return (
     <>
       <div className="cl-choice">
@@ -531,10 +512,11 @@ function BoxOffice({ club, state }: Props) {
         </select>
       </div>
       <div className="cl-shortcuts">
-        {filmNames.map((film, i) => (
-          <button key={film} aria-pressed={title === i} onClick={() => setTitle(i)}>
+        {Array.from({ length: 4 }, (_, i) => (day + i) % 4).map((i) => (
+          <button key={i} aria-pressed={title === i} onClick={() => setTitle(i)}>
             <Icon name="movie" />
-            {film}
+            {filmNames[i]}
+            {i === day % 4 ? ' ★' : ''}
             <small>{['L1–2', 'L3–4', 'L5–6', 'L7'][i]}</small>
           </button>
         ))}
@@ -544,7 +526,26 @@ function BoxOffice({ club, state }: Props) {
           ? 'Invitas a ' + p.name + '. Solo pagas cuando acepte.'
           : 'Una historia breve en mandarín con subtítulos y ayuda opcional.'}
       </small>
-      <button className="mw-social-primary" onClick={() => club.book(title)}>
+      <div className="av-seats">
+        <small>★ Película del día · Pantalla</small>
+        <div>
+          {cinemaSeats.map(({ label }) => (
+            <button
+              key={label}
+              aria-pressed={label === seat}
+              data-neighbour={
+                !!p &&
+                label[0] === seat[0] &&
+                Math.ceil(Number(label[1]) / 2) === Math.ceil(Number(seat[1]) / 2)
+              }
+              onClick={() => setSeat(label)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button className="mw-social-primary" onClick={() => setCheckout(true)}>
         {p ? 'Invitar y pagar dos · ¥10' : 'Comprar entrada · ¥5'}
       </button>
     </>
@@ -563,6 +564,7 @@ export function ClubPanel({ club, sayHi, talk }: { club: Club; sayHi: () => void
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (club.companions.active()) return;
       if (
         !club.get().duel.active &&
         e.key === 'Escape' &&
@@ -621,7 +623,20 @@ export function ClubPanel({ club, sayHi, talk }: { club: Club; sayHi: () => void
   if (!film && !ask && view === 'arcade')
     return (
       <Suspense fallback={loading}>
-        <Arcade bests={state.wallet.arcade} onFinish={club.arcade} onExit={() => club.navigate('hall')} />
+        <Arcade
+          cabinet={
+            ['0', '1', '2'].includes(state.selected) ? (Number(state.selected) as 0 | 1 | 2) : undefined
+          }
+          featured={featured(state.wallet.day)}
+          onChallenge={() => {
+            setMode('race');
+            club.navigate('challenge', state.people.find((p) => !p.busy)?.id);
+          }}
+          onBoard={() => club.navigate('board')}
+          bests={state.wallet.arcade}
+          onFinish={club.arcade}
+          onExit={() => club.navigate('hall')}
+        />
       </Suspense>
     );
   const titles = {
@@ -632,6 +647,13 @@ export function ClubPanel({ club, sayHi, talk }: { club: Club; sayHi: () => void
     shop: 'Tienda y armario',
     arcade: 'Salón de juegos',
     film: 'Cine de Pekín',
+    cafe: 'Cafetería',
+    bike: 'Bicicletas',
+    home: 'Mi apartamento',
+    city: 'Avenida de Pekín',
+    work: 'Trabajos y retos',
+    passport: 'Mi aprendizaje',
+    backup: 'Mi partida',
   };
   return (
     <div className="mw-social-shade cl-shade" lang="es">
@@ -710,9 +732,11 @@ export function ClubPanel({ club, sayHi, talk }: { club: Club; sayHi: () => void
         ) : view === 'board' ? (
           <Board club={club} state={state} />
         ) : view === 'shop' ? (
-          <Shop club={club} state={state} />
-        ) : (
+          <Atelier club={club} />
+        ) : view === 'film' ? (
           <BoxOffice club={club} state={state} />
+        ) : (
+          <CityMenu club={club} view={view} />
         )}
         {state.message && (
           <p className="cl-notice" role="status">
