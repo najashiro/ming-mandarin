@@ -26,7 +26,21 @@ const random = () => base64(crypto.getRandomValues(new Uint8Array(24)));
 async function keyOf(secret: string) {
   if (!/^[A-Za-z0-9_-]{32}$/.test(secret)) throw Error('Copia el código completo de 32 caracteres.');
   const raw = bytes(secret);
-  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  // WebKit supports AES-192 but Chromium does not. Derive a portable AES-256
+  // key separately from the opaque identifier sent to the save service.
+  const material = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: new TextEncoder().encode('Ming World saves'),
+      info: new TextEncoder().encode('save:v2'),
+    },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
   const code = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
@@ -34,7 +48,7 @@ async function keyOf(secret: string) {
 }
 async function post(op: string, secret: string, value?: unknown, version?: string) {
   const { code } = await keyOf(secret);
-  const response = await fetch('/api/world', {
+  const response = await fetch('/api/world/', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ op, code, value, version }),
@@ -73,7 +87,7 @@ export async function upload() {
   const result = await post(
     'save',
     secret,
-    base64(iv) + base64(new Uint8Array(sealed)),
+    'mw2_' + base64(iv) + base64(new Uint8Array(sealed)),
     localStorage.getItem(tokenKey + '-version') || '',
   );
   localStorage.setItem(tokenKey, secret);
@@ -83,10 +97,20 @@ export async function upload() {
 export async function restore(secret: string) {
   const { key } = await keyOf(secret);
   const { value, version } = await post('restore', secret);
+  const legacy = !value.startsWith('mw2_');
+  const payload = legacy ? value : value.slice(4);
+  let decryptionKey = key;
+  if (legacy) {
+    try {
+      decryptionKey = await crypto.subtle.importKey('raw', bytes(secret), 'AES-GCM', false, ['decrypt']);
+    } catch {
+      throw Error('Para esta copia inicial, vuelve a guardarla en Safari y usa el mismo código aquí.');
+    }
+  }
   const clear = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: bytes(value.slice(0, 16)) },
-    key,
-    bytes(value.slice(16)),
+    { name: 'AES-GCM', iv: bytes(payload.slice(0, 16)) },
+    decryptionKey,
+    bytes(payload.slice(16)),
   );
   const values = JSON.parse(new TextDecoder().decode(clear));
   if (
