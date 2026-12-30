@@ -10,6 +10,7 @@ import { createPlayer } from './session.mjs';
 const scenarios = [
   ['walk', 'Paseo y primera misión', 'runWalk'],
   ['city', 'Trabajos, cine y compras', 'runCity'],
+  ['encounter', 'Encuentro en la calle y voces', 'runEncounter', true],
   ['social', 'Misión en pareja y chat', 'runSocial', true],
   ['duel', 'Duelo de escucha', 'runDuel', true],
   ['explore', 'Exploración de controles', 'runExplore'],
@@ -38,7 +39,9 @@ if (
   steps > 100
 ) {
   console.log(
-    'pnpm bot:world [--only walk,city,social,duel,explore] [--seed 0…4294967295] [--steps 1…100] [--headed]',
+    'pnpm bot:world [--only ' +
+      scenarios.map(([id]) => id).join(',') +
+      '] [--seed 0…4294967295] [--steps 1…100] [--headed]',
   );
   process.exit(args.help ? 0 : 2);
 }
@@ -162,7 +165,7 @@ async function run([id, title, fn, paired = false]) {
   try {
     const url = gameUrl();
     const scenario = await import('./' + (id === 'duel' ? 'social' : id) + '.mjs');
-    async function joinPlayer(profile, alias) {
+    async function joinPlayer(profile, alias, avatar) {
       let browser;
       try {
         browser = await (profile === 'desktop' ? chromium : webkit).launch({ headless: !args.headed });
@@ -174,7 +177,7 @@ async function run([id, title, fn, paired = false]) {
         );
       }
       browsers.push(browser);
-      const person = await createPlayer({ browser, profile, url, room, alias, observe });
+      const person = await createPlayer({ browser, profile, url, room, alias, avatar, observe });
       await person.enter();
       await count(person.page, browsers.length);
       await expect
@@ -187,13 +190,13 @@ async function run([id, title, fn, paired = false]) {
     }
     let first, second;
     await step('Entrar con un perfil nuevo en una sala temporal', async () => {
-      first = await joinPlayer(paired ? 'desktop' : 'mobile', 'MingBotA');
+      first = await joinPlayer(paired ? 'desktop' : 'mobile', 'MingBotA', id === 'encounter' ? 2 : 1);
       await expect(first.page.locator('.mw-canvas')).toBeVisible();
       if (id === 'walk') await snap(first.page, 'Punto de partida');
     });
     if (paired)
       await step('Conectar al segundo jugador y comprobar que ambos se ven en la sala', async () => {
-        second = await joinPlayer('mobile', 'MingBotB');
+        second = await joinPlayer('mobile', 'MingBotB', id === 'encounter' ? 3 : 2);
         await count(first.page, 2);
       });
     const reenter = async () => {
@@ -203,6 +206,10 @@ async function run([id, title, fn, paired = false]) {
     await scenario[fn]({
       page: first.page,
       partner: second?.page,
+      dir,
+      recordTurn(turn) {
+        (result.exchange ??= []).push(turn);
+      },
       expect,
       step,
       snap,

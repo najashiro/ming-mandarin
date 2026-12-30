@@ -32,6 +32,52 @@ async function picture(dir, shot) {
   </summary><p>${escape(shot.step)}</p></details>`;
 }
 
+async function audioClip(dir, clip, listener, phrase) {
+  if (typeof clip.file !== 'string' || !/^encounter-\d+\.mp3$/.test(clip.file)) {
+    throw Error('Nombre de audio no válido.');
+  }
+  const data = await readFile(join(dir, clip.file), 'base64');
+  const label = 'Lo que oye ' + listener;
+  return `<div><small>${escape(label)} · <b>${escape(clip.voice)}</b></small>
+    <audio controls preload="none" aria-label="${escape(label + ' · ' + phrase)}" src="data:audio/mpeg;base64,${data}"></audio></div>`;
+}
+
+function compareGreeting([first, next]) {
+  if (!next || first.speaker === next.speaker || first.avatar === next.avatar || first.zh !== next.zh)
+    return '';
+  const same = first.own.file === next.own.file;
+  const changed = [first, next].filter((line) => line.heard.file !== line.own.file).length;
+  const received = [
+    'Cada compañero oyó la misma grabación que quien habló.',
+    'En uno de los dos turnos, el compañero oyó una grabación distinta.',
+    'En ambos turnos, el compañero oyó una grabación distinta de la que oyó quien habló.',
+  ];
+  return `<aside class="comparison">
+    <strong>Los avatares ${escape(first.avatar)} y ${escape(next.avatar)} dijeron «<span lang="zh-Hans">${escape(first.zh)}</span>»
+    ${same ? 'con la misma grabación de ' + escape(first.own.voice) : 'con grabaciones distintas'}.</strong>
+    <p>${received[changed]}</p></aside>`;
+}
+
+async function conversation(dir, lines) {
+  if (!lines?.length) return '';
+  const turns = await Promise.all(
+    lines.map(async (line, i) => {
+      const { speaker, listener, avatar, zh, py, es, own, heard } = line;
+      return `<section class="turn">
+        <small>${i + 1} · <b>${escape(speaker)}</b> · Avatar ${escape(avatar)}</small>
+        <h4 lang="zh-Hans">${escape(zh)}</h4>
+        <details><summary>Pinyin y español</summary>
+          <p lang="zh-Latn">${escape(py)}</p><p>${escape(es)}</p></details>
+        <div class="clips">
+          ${await audioClip(dir, own, speaker, zh)}
+          ${await audioClip(dir, heard, listener, zh)}
+        </div></section>`;
+    }),
+  );
+  return `<h3>Conversación en la calle</h3>${compareGreeting(lines)}
+    <div class="exchange">${turns.join('')}</div><h3>Comprobaciones</h3>`;
+}
+
 async function section(dir, run, index, report) {
   const errors = run.steps.filter((s) => !s.ok && s.error).map((s) => diagnostic(s.title, s.error));
   const byStep = new Map();
@@ -61,6 +107,7 @@ async function section(dir, run, index, report) {
     <h2>${escape(run.title)}</h2><p>${escape(run.devices)}</p>
     ${hint ? `<p class="hint">${hint}</p>` : ''}
     ${errors.join('')}
+    ${run.id === 'encounter' ? await conversation(dir, run.exchange) : ''}
     ${steps ? `<ol>${steps}</ol>` : ''}
     ${shots.length ? `<h3>Capturas <small>Selecciona una para ampliarla</small></h3><div class="gallery">${shots.join('')}</div>` : ''}
     <details class="repeat" ${hint ? 'open' : ''}><summary>Repetir este recorrido</summary><pre>${escape(command)}</pre></details>
@@ -94,6 +141,13 @@ summary{cursor:pointer;font-weight:600}details{border-radius:12px}
 .issue,.repeat{padding:12px 16px;font-size:.9rem}.issue{background:#fff2e6;color:#76371d;margin:8px 0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font: .85rem/1.55 ui-monospace,monospace;margin-top:8px}
 .repeat{margin-top:20px;background:#eff3ee}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.comparison{padding:14px 16px;border-radius:12px;color:#fffefa;background:#175449}
+.comparison p{margin-top:4px;color:#e0f1e7;font-size:.93rem}
+.turn{margin:12px 0;padding:14px 16px;border-radius:14px;background:#eef5f0;break-inside:avoid}
+.turn:nth-child(even){background:#faf1df}.turn h4{margin:4px 0;font-size:1.4rem}
+.turn details{font-size:.87rem}.turn details p{margin-top:5px}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+.clips small{display:block;margin-bottom:5px;color:#294c43}.clips audio{display:block;width:100%;height:44px}
 .shot{background:#f1f2ee;overflow:hidden}.shot summary{list-style:none;cursor:zoom-in}
 .shot summary::-webkit-details-marker{display:none}.shot img{display:block;width:100%;height:238px;object-fit:contain;background:#142e29}
 .shot strong,.shot small,.shot p{display:block;padding:10px 14px 0;font-size:.88rem}
@@ -128,7 +182,7 @@ export async function saveReport(dir, report) {
   const content = await Promise.all(runs.map((r, i) => section(dir, r, i, report)));
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Míng World · Informe de pruebas</title><style>${css}</style></head>
   <body id="inicio"><header>
     <div class="row"><div class="brand"><b>明</b> MÍNG WORLD · PRUEBAS</div><small>${escape(date)} · Lima</small></div>

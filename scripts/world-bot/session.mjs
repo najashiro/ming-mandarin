@@ -5,7 +5,7 @@ export const profiles = {
   mobile: { ...devices['iPhone 13'], viewport: { width: 390, height: 710 }, deviceScaleFactor: 1 },
   desktop: { viewport: { width: 1280, height: 825 }, hasTouch: true },
 };
-export async function createPlayer({ browser, profile, url, room, alias, observe }) {
+export async function createPlayer({ browser, profile, url, room, alias, avatar = 1, observe }) {
   const context = await browser.newContext({
     ...profiles[profile],
     serviceWorkers: 'block',
@@ -84,9 +84,9 @@ export async function createPlayer({ browser, profile, url, room, alias, observe
     if (reload) await expect(input, 'El alias debe conservarse al volver a entrar').toHaveValue(alias);
     else {
       await input.fill(alias);
-      await page
-        .getByRole('button', { name: alias === 'MingBotA' ? 'Avatar 1' : 'Avatar 2', exact: true })
-        .tap();
+      const choice = page.getByRole('button', { name: 'Avatar ' + avatar, exact: true });
+      await choice.tap();
+      await expect(choice).toHaveAttribute('aria-pressed', 'true');
     }
     await page.getByRole('button', { name: 'Entrar a Pekín', exact: true }).tap();
     await page.getByRole('button', { name: 'Duelos y juegos', exact: true }).waitFor({ timeout: 32000 });

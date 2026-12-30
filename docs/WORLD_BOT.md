@@ -4,6 +4,12 @@ Abre **Probar Ming World.command** con doble clic en el Finder. El bot recorre l
 
 Cada ejecución utiliza perfiles vacíos y una sala temporal exclusiva por recorrido. Para probar una compra, el bot primero consigue el dinero jugando. Los mensajes de prueba se intercambian entre los dos bots.
 
+## Dos bots en la calle
+
+Abre **Encuentro de dos bots.command** para ejecutar solo este recorrido. También puedes usar `pnpm bot:world --only encounter --headed` para ver los dos navegadores. MingBotA usa el avatar 2 y MingBotB el 3. Se separan, se reúnen con la opción Encontrar y se turnan para conversar en mandarín. Cada respuesta espera el mensaje del otro jugador y el final del audio en ambos dispositivos.
+
+El informe permite escuchar la misma frase desde los dos puntos de vista. Los reproductores usan los MP3 del juego verificados contra los archivos de esta copia, sin grabar el micrófono. Los nombres de voz proceden de `docs/world-audio.json`. Las frases que usan el material original de clase se identifican como «Audio del curso». La comparación del saludo refleja las grabaciones que se reprodujeron durante la prueba. El pinyin y la traducción se despliegan a pedido.
+
 ## Ejecución desde una terminal
 
 Desde la raíz del repositorio, ejecuta `pnpm bot:world`. Usa `pnpm bot:world --headed` para ver las ventanas de los navegadores. Para seguir una ruta concreta puedes ejecutar `pnpm bot:world --only city` o combinar rutas con `--only social,duel`.
@@ -12,6 +18,7 @@ Desde la raíz del repositorio, ejecuta `pnpm bot:world`. Usa `pnpm bot:world --
 | --- | --- |
 | `walk` | Movimiento con la palanca, posición del mapa, cámaras, giro y presentación de las lecciones 1 y 2. Comprueba las ayudas, el historial y los archivos de audio de cada personaje. |
 | `city` | Reparto, frutería, compra cancelada y confirmada en el cine, mochila, ropa, saldo y persistencia después de recargar. |
+| `encounter` | Encuentro de dos avatares, proximidad, mensajes, reproducción de cada turno en ambos navegadores y salida del compañero. |
 | `social` | Invitación, respuesta incorrecta, ayuda individual, turnos, recompensa, chat y salida del compañero. |
 | `duel` | Carrera de escucha de cinco rondas. Verifica las preguntas, ambos marcadores y los premios del ganador y el participante. |
 | `explore` | Combina gestos, cámara y menús en distintos tamaños. Después gira la pantalla en los seis locales y comprueba qué control recibe cada toque. |
