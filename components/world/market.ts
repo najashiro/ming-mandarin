@@ -30,6 +30,7 @@ function shadow(parent: THREE.Group, x: number, z: number, w: number, d: number,
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(x, .012, z);
   parent.add(mesh);
+  return mesh;
 }
 
 // A short stack of polygon rings allows a flattened chin, swept hairline
@@ -268,10 +269,10 @@ export function createMarket() {
   return { group, update };
 }
 
-export function createWalker(index: number, resident = false) {
+export function createWalker(index: number, resident = false, jersey?: string) {
   const a = atelier(), group = new THREE.Group(), pivot = child(group), body = new THREE.Group();
   const variant = index % 4;
-  const fabric = ({ 4: '#C64736', 5: '#397EB9', 6: '#dc627b', 7: '#995a32', 10: '#8270ba' } as Record<number, string>)[index] ??
+  const fabric = jersey ?? ({ 4: '#C64736', 5: '#397EB9', 6: '#dc627b', 7: '#995a32', 10: '#8270ba' } as Record<number, string>)[index] ??
     ['#465f94', '#eb9053', '#f6c76b', '#458883'][variant];
   const trousers = ['#49364a', '#583636', '#4a566d', '#373d55'][variant];
   const features = face(a, false, variant, resident);
@@ -279,24 +280,23 @@ export function createWalker(index: number, resident = false) {
   head.position.set(0, 1.473, .019);
   head.scale.setScalar(.921);
   head.rotation.y = Math.sin(index * 4) * .14;
-  if (resident) {
-    pivot.add(head);
-    if (index === 5 || index === 7) {
-      // Round glasses and a narrow brass bridge.
-      const frames = new THREE.Group();
-      for (const side of sides) {
-        for (let i = 0; i < 12; i++) {
-          const rim = (n: number): Point => {
-            const phi = (n * Math.PI) / 6;
-            return [side * .112 + Math.sin(phi) * .081, Math.cos(phi) * .073, .225 - side * Math.sin(phi) * .028];
-          };
-          a.bar(frames, '#392930', rim(i), rim(i + 1), .007);
-        }
+  if ((resident && (index === 5 || index === 7)) || (jersey && variant === 3)) {
+    // Round glasses and a narrow brass bridge.
+    const frames = new THREE.Group();
+    for (const side of sides) {
+      for (let i = 0; i < 12; i++) {
+        const rim = (n: number): Point => {
+          const phi = (n * Math.PI) / 6;
+          return [side * .112 + Math.sin(phi) * .081, Math.cos(phi) * .073, .225 - side * Math.sin(phi) * .028];
+        };
+        a.bar(frames, '#392930', rim(i), rim(i + 1), .007);
       }
-      a.bar(frames, '#805135', [-.034, .01, .251], [.034, .01, .251], .008);
-      head.add(a.bake(frames));
     }
-  } else body.add(head);
+    a.bar(frames, '#805135', [-.034, .01, .251], [.034, .01, .251], .008);
+    head.add(a.bake(frames));
+  }
+  if (resident) pivot.add(head);
+  else body.add(head);
   a.cone(body, skin, 0, 1.227, 0, .094, .10, .182);
   a.cone(body, fabric, 0, .945, 0, .242, .205, .491, 8).scale.z = .697;
   a.oval(body, fabric, 0, 1.164, 0, .229, .064, .144);
@@ -339,12 +339,21 @@ export function createWalker(index: number, resident = false) {
     arm.add(a.bake(parts));
     return { hip, arm, side };
   });
-  shadow(group, .047, .01, .35, .242, .246);
+  const footprint = shadow(group, .047, .01, .35, .242, .246);
   pivot.scale.setScalar([.975, .94, .925, 1.013][variant]);
   a.dispose();
   return {
     group,
-    update(t: number, walking: boolean, speaking = false) {
+    // The baked Lambert material belongs to the whole street. Only the shadow
+    // material and baked geometry are specific to a departing player.
+    dispose() {
+      group.removeFromParent();
+      group.traverse((part) => {
+        if (part instanceof THREE.Mesh) part.geometry.dispose();
+      });
+      footprint.material.dispose();
+    },
+    update(t: number, walking: boolean, speaking = false, wave = 0) {
       if (resident) {
         const breath = Math.sin(t * 2.1 + index);
         head.rotation.set(.018 * breath + (speaking ? .046 * Math.sin(t * 5) : 0), .045 * Math.sin(t * 1.32), .022 * breath);
@@ -359,6 +368,10 @@ export function createWalker(index: number, resident = false) {
         hip.rotation.x = swing * side * .351;
         arm.rotation.x = -swing * side * .345 - .044 - (speaking && side === -1 ? .46 + .2 * Math.sin(t * 4) : 0);
         arm.rotation.z = side * (.02 + .026 * Math.sin(t * 1.95 + index));
+        if (wave && side === -1) {
+          arm.rotation.x -= wave * .36;
+          arm.rotation.z -= wave * (2.17 + .32 * Math.sin(t * 8.4));
+        }
       }
     },
   };

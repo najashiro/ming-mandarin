@@ -55,6 +55,7 @@
     "corpus:l7:check": "python3 scripts/export-lesson7-web.py --check"
   },
   "dependencies": {
+    "@supabase/realtime-js": "2.121.0",
     "hanzi-writer": "3.7.3",
     "hanzi-writer-data": "2.0.1",
     "next": "16.2.6",

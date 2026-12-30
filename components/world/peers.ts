@@ -1,0 +1,134 @@
+import * as T from 'three';
+import { lines } from './lines';
+import { createWalker } from './market';
+import { walkable } from './path';
+import type { Peer } from './social';
+
+const jerseys = ['#21866f', '#d45848', '#377cc3', '#df9c2e'];
+// Walkers face local +Z; the player camera faces local -Z.
+const yaw = (heading: number) => Math.PI - T.MathUtils.degToRad(heading);
+
+function makeVisitor(peer: Peer, layer: HTMLElement, scene: T.Scene) {
+  const walker = createWalker(peer.avatar, false, jerseys[peer.avatar]);
+  walker.group.position.set(peer.x, 0, peer.z);
+  walker.group.rotation.y = yaw(peer.heading);
+  walker.group.visible = false;
+  scene.add(walker.group);
+
+  const label = document.createElement('div');
+  label.className = 'mw-peer';
+  label.dataset.peerId = peer.id;
+  label.hidden = true;
+  const bubble = document.createElement('span');
+  bubble.className = 'mw-peer-phrase';
+  bubble.lang = 'zh-Hans';
+  const badge = document.createElement('span');
+  badge.className = 'mw-peer-badge';
+  const name = document.createElement('bdi');
+  badge.append(name);
+  label.append(bubble, badge);
+  layer.append(label);
+  return { peer, walker, label, bubble, name, wave: 0, left: NaN, top: NaN };
+}
+
+// The street is one large baked mesh. Sampling its path avoids a triangle
+// raycast per frame and prevents labels floating through the walls of alleys.
+function clearView(from: T.Vector3, to: T.Vector3, distance: number) {
+  const count = Math.ceil(distance / 0.5);
+  for (let i = 1; i < count; i++) {
+    const t = i / count;
+    if (!walkable(from.x + t * (to.x - from.x), from.z + t * (to.z - from.z))) return false;
+  }
+  return true;
+}
+
+export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene) {
+  const layer = document.createElement('div');
+  layer.className = 'mw-peer-layer';
+  layer.hidden = true;
+  canvas.after(layer);
+  const visitors = new Map<string, ReturnType<typeof makeVisitor>>();
+  const projected = new T.Vector3();
+
+  function remove(id: string) {
+    const entry = visitors.get(id);
+    if (!entry) return;
+    entry.label.remove();
+    entry.walker.dispose();
+    visitors.delete(id);
+  }
+
+  function sync(players: readonly Peer[]) {
+    const present = new Set<string>();
+    for (const peer of players) {
+      present.add(peer.id);
+      let entry = visitors.get(peer.id);
+      if (!entry || entry.peer.avatar !== peer.avatar) {
+        remove(peer.id);
+        entry = makeVisitor(peer, layer, scene);
+        visitors.set(peer.id, entry);
+      }
+      const { label, name, bubble, walker } = entry;
+      if (name.textContent !== peer.name) name.textContent = peer.name;
+      if (label.dataset.busy !== String(peer.busy)) label.dataset.busy = String(peer.busy);
+      const words = peer.phrase ? lines[peer.phrase].zh : '';
+      if (bubble.textContent !== words) bubble.textContent = words;
+      if (bubble.hidden !== !words) bubble.hidden = !words;
+      const { position } = walker.group;
+      // A trip from the map is a teleport, not a run through the buildings.
+      if (Math.hypot(position.x - peer.x, position.z - peer.z) > 4) {
+        position.set(peer.x, 0, peer.z);
+        walker.group.rotation.y = yaw(peer.heading);
+      }
+      entry.peer = peer;
+    }
+    for (const id of visitors.keys()) if (!present.has(id)) remove(id);
+  }
+
+  function render(camera: T.PerspectiveCamera, dt: number, clock: number, width: number, height: number) {
+    if (layer.hidden) layer.hidden = false;
+    const ease = 1 - Math.exp(-dt * 11);
+    for (const entry of visitors.values()) {
+      const { peer, label, walker } = entry;
+      const { position, rotation } = walker.group;
+      const dx = peer.x - position.x, dz = peer.z - position.z;
+      const walking = dx * dx + dz * dz > 0.0016;
+      position.x += dx * (walking ? ease : 1);
+      position.z += dz * (walking ? ease : 1);
+      const turn = yaw(peer.heading) - rotation.y;
+      rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease;
+      entry.wave += (Number(peer.phrase === 'hi') - entry.wave) * ease;
+
+      const distance = Math.hypot(camera.position.x - position.x, camera.position.z - position.z);
+      projected.set(position.x, 1.92, position.z).project(camera);
+      const visible = distance > 0.64 && distance < 29 && projected.z > -1 && projected.z < 1 &&
+        Math.abs(projected.x) < 1.13 && clearView(camera.position, position, distance);
+      walker.group.visible = visible;
+      const showName = visible && projected.y < 1 && projected.y > -1 && Math.abs(projected.x) < 1;
+      if (label.hidden === showName) label.hidden = !showName;
+      if (!visible) continue;
+      walker.update(clock, walking, false, entry.wave);
+      if (!showName) continue;
+      const left = Math.round((1 + projected.x) * 0.5 * width);
+      const top = Math.round((1 - projected.y) * 0.5 * height);
+      if (entry.left !== left || entry.top !== top) {
+        label.style.transform = `translate3d(${left}px,${top}px,0) translate(-50%,-100%)`;
+        entry.left = left;
+        entry.top = top;
+      }
+    }
+  }
+
+  return {
+    sync,
+    render,
+    hide() {
+      layer.hidden = true;
+      for (const { walker } of visitors.values()) walker.group.visible = false;
+    },
+    dispose() {
+      for (const id of visitors.keys()) remove(id);
+      layer.remove();
+    },
+  };
+}

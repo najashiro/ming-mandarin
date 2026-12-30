@@ -4,6 +4,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { Icon, Letter, Strawberry, type IconName } from './Icons';
 import { FamilyPhoto } from './FamilyPhoto';
+import { Multiplayer, type SocialScreen } from './Multiplayer';
+import type { OnlineConfig } from './social';
 import { Atlas, missions } from './Atlas';
 import type { PlayerPosition } from './location';
 import { ScreenGuide } from './ScreenGuide';
@@ -35,7 +37,7 @@ import {
 } from './mission';
 
 type Message = { id: LineId; role: Voice; index: number };
-type Panel = 'street' | 'map' | 'bag' | 'instructions' | 'dialogue' | 'complete' | 'restart';
+type Panel = SocialScreen | 'street' | 'map' | 'bag' | 'instructions' | 'dialogue' | 'complete' | 'restart';
 const markerLabel: Record<Site, string> = {
   intro: 'Conocer a Ma Dawei',
   plaza: 'Hablar con Xiaoyun',
@@ -76,7 +78,8 @@ function Translation({ id, level }: { id: LineId; level: number }) {
     </span>
   );
 }
-export default function World() {
+export default function World({ online }: { online?: OnlineConfig }) {
+  const saveKey = online ? storageKey + ':online' : storageKey;
   const canvas = useRef<HTMLCanvasElement>(null),
     marker = useRef<HTMLButtonElement>(null);
   const engine = useRef<GameScene | null>(null),
@@ -87,7 +90,7 @@ export default function World() {
     permissionShown = useRef(false);
   const [ready, setReady] = useState(false),
     [lost, setLost] = useState(false);
-  const [panel, setPanel] = useState<Panel>('street'),
+  const [panel, setPanel] = useState<Panel>(online ? 'join' : 'street'),
     [site, setSite] = useState<Site | null>(null);
   const [mapPosition, setMapPosition] = useState<PlayerPosition | null>(null);
   const [destination, setDestination] = useState<Chapter>('intro');
@@ -119,10 +122,11 @@ export default function World() {
   const offTopic =
     selected && isJob(chapter) && dialogue.replies.some(([id, next]) => id === selected && next === turn);
   const outside = panel === 'street';
+  const social = panel === 'join' || panel === 'company' || panel === 'phrases';
   function save(next: Progress) {
     setProgress(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(saveKey, JSON.stringify(next));
       setCanSave(true);
     } catch {
       setCanSave(false);
@@ -316,7 +320,7 @@ export default function World() {
   const onVisit = useEffectEvent(interact);
   const onEscape = useEffectEvent(() => {
     if (speech !== 'idle') stopVoice();
-    else if (!outside) close();
+    else if (!outside && panel !== 'join') close();
   });
   useEffect(() => {
     let mounted = true;
@@ -328,7 +332,7 @@ export default function World() {
         if (!mounted) return;
         let saved = fresh();
         try {
-          saved = loadProgress(localStorage.getItem(storageKey));
+          saved = loadProgress(localStorage.getItem(saveKey));
         } catch {
           setCanSave(false);
         }
@@ -373,7 +377,7 @@ export default function World() {
       document.removeEventListener('visibilitychange', pause);
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [saveKey]);
   useEffect(() => {
     engine.current?.mode(
       outside ? 'outside' : panel === 'dialogue' && chapter !== 'call' ? chapter : 'pause',
@@ -489,6 +493,9 @@ export default function World() {
             <div className="mw-loader" />
           )}
         </div>
+      )}
+      {online && ready && !lost && (
+        <Multiplayer config={online} game={engine} screen={social || outside ? panel : 'away'} show={open} />
       )}
       <ScreenGuide street={ready && !lost && outside} />
       {ready && !lost && outside && (
@@ -700,7 +707,7 @@ export default function World() {
           onClose={close}
         />
       )}
-      {panel !== 'dialogue' && panel !== 'map' && !outside && (
+      {!social && panel !== 'dialogue' && panel !== 'map' && !outside && (
         <div className="mw-backdrop">
           <section className={'mw-panel mw-' + panel} role="dialog" aria-modal="true" aria-label={panel}>
             {exit}

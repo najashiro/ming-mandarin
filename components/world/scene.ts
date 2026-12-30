@@ -2,8 +2,10 @@ import * as T from 'three';
 import { verticalFov } from './camera';
 import { buildStreet } from './street';
 import { createMarket, createWalker } from './market';
-import { home, move } from './path';
-import { playerPosition } from './location';
+import { home, move, walkable } from './path';
+import { playerPosition, type PlayerPosition } from './location';
+import { createPeerLayer } from './peers';
+import type { Peer } from './social';
 
 import type { Chapter, Encounter } from './mission';
 import { arrivals, neighbours, residents, type Neighbour } from './places';
@@ -54,6 +56,7 @@ export function mountStreet(
     characters.set(id, person);
     scene.add(person.group);
   }
+  let multiplayer: ReturnType<typeof createPeerLayer> | undefined;
   let destination: Chapter | null = null;
   const player = { ...home };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -312,6 +315,7 @@ export function mountStreet(
       group.rotation.y = forwards ? 0 : Math.PI;
       update(clock + i * 1.26, true);
     });
+    if (mode === 'outside') multiplayer?.render(camera, dt, clock, lastWidth, lastHeight);
     placeMarker();
     renderer.render(scene, camera);
     if (mode !== 'pause') {
@@ -342,6 +346,28 @@ export function mountStreet(
     position() {
       return playerPosition(player, angle);
     },
+    peers(players: readonly Peer[]) {
+      if (!alive) return;
+      if (!players.length) {
+        multiplayer?.dispose();
+        multiplayer = undefined;
+        return;
+      }
+      multiplayer ??= createPeerLayer(canvas, scene);
+      multiplayer.sync(players);
+    },
+    meet(pose: PlayerPosition) {
+      if (!alive || !Number.isFinite(pose.heading) || !Number.isFinite(pose.x) ||
+          !Number.isFinite(pose.z) || !walkable(pose.x, pose.z)) return;
+      clearInput();
+      releaseStick();
+      player.x = pose.x;
+      player.z = pose.z;
+      angle = -T.MathUtils.degToRad(pose.heading);
+      pitch = -0.074;
+      bob = 0;
+      last = 0;
+    },
     speaking(value: boolean) {
       talking = value;
     },
@@ -360,6 +386,7 @@ export function mountStreet(
         angle = yaw;
         pitch = -0.074;
       }
+      if (next !== 'outside') multiplayer?.hide();
       mode = next;
       sampleStart = 0;
       samples = 0;
@@ -404,6 +431,8 @@ export function mountStreet(
       cancelAnimationFrame(frame);
       events.abort();
       observer.disconnect();
+      multiplayer?.dispose();
+      multiplayer = undefined;
       const materials = new Set<T.Material>(),
         geometries = new Set<T.BufferGeometry>();
       scene.traverse((o) => {
