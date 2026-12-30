@@ -20,6 +20,16 @@ export async function obstructed(page) {
     const label = (el) =>
       el?.getAttribute('aria-label') || el?.innerText?.trim().slice(0, 60) || 'otro elemento';
     const issues = [];
+    // A tap near the edge must work even when both centres are still clear.
+    const venue = nodes.find((el) => el.matches('.av-place'));
+    const mission = nodes.find((el) => el.matches('.mw-go'));
+    if (venue && mission) {
+      const a = venue.getBoundingClientRect();
+      const b = mission.getBoundingClientRect();
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) {
+        issues.push(`«${label(venue)}» y «${label(mission)}» se superponen en ${innerWidth} × ${innerHeight}.`);
+      }
+    }
     for (const el of nodes) {
       const { width, height, x, y } = el.getBoundingClientRect();
       const cx = x + width / 2,
@@ -176,6 +186,7 @@ export async function runExplore({ page, step, snap, expect, issue, seed, steps,
       if (venue === 'Cine') await snap(page, 'Puerta del cine en vertical');
       for (const size of [
         [844, 390],
+        [568, 236],
         [667, 269],
         [852, 294],
       ]) {
@@ -202,6 +213,14 @@ export async function runExplore({ page, step, snap, expect, issue, seed, steps,
             'Se confirmó con un toque en el centro de la llamada. Se abrió la selección de butacas en lugar del diálogo.',
           );
           await snap(page, 'Resultado del toque en la llamada');
+          await close();
+        } else {
+          await snap(page, 'Cine y llamada en horizontal');
+          await tap('Contestar a Song Hua');
+          await expect(page.locator('.mw-call[data-turn="call"]')).toBeVisible();
+          await close();
+          await door.tap();
+          await expect(button('B4')).toBeVisible();
           await close();
         }
       }

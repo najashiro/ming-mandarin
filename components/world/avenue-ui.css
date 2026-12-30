@@ -264,12 +264,32 @@
 .av-prize {
   color: #ffda84;
 }
-@media (max-height: 415px) {
-  .mw .av-place {
-    bottom: calc(var(--b) + 6px);
-    right: var(--right);
-    transform: none;
+/* Keep the venue and the mission in separate columns on short screens.
+   Leave the joystick (104px plus its two 12px margins) clear on the left. */
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 415px) {
+  .mw-out:has(> .av-place) {
+    display: grid;
+    grid-template-columns: calc(var(--l) + 128px) minmax(0, 1fr) 12px auto var(--right);
+    grid-template-rows: 1fr auto var(--b);
   }
+  .mw-out > .av-place,
+  .mw-out > .av-place ~ .mw-bottom {
+    position: relative;
+    inset: auto;
+    transform: none;
+    grid-row: 2;
+    place-self: center end;
+  }
+  .mw-out > .av-place {
+    grid-column: 2;
+    max-width: 100%;
+    height: auto;
+  }
+  .mw-out > .av-place ~ .mw-bottom {
+    grid-column: 4;
+  }
+}
+@media (max-height: 415px) {
   .mw button.av-gestures {
     width: 38px;
     height: 38px;
