@@ -310,7 +310,7 @@
   padding: 0 11px;
   gap: 6px;
 }
-.mw .mw-social-tools button:last-child {
+.mw .mw-social-tools button:nth-child(2) {
   background: #206549f5;
 }
 .mw .mw-social-tools i {

@@ -15,7 +15,16 @@ export const phrases = [
 ] as const satisfies readonly LineId[];
 export type Phrase = (typeof phrases)[number];
 export type Identity = { name: string; avatar: number };
-export type Peer = PlayerPosition & Identity & { id: string; busy: boolean; phrase: Phrase | null };
+export type Peer = PlayerPosition &
+  Identity & {
+    id: string;
+    busy: boolean;
+    phrase: Phrase | null;
+    badge?: string;
+    friend?: boolean;
+    outfit?: string;
+    dueling?: boolean;
+  };
 export type Member = Identity & { joined: number; id: string };
 export type Packet = PlayerPosition & { id: string; busy: boolean; seq: number; phrase: Phrase | null };
 export const earshot = 9;
@@ -77,7 +86,8 @@ export const entrances: PlayerPosition[] = [
 // Search in front of the companion first. Check the path too, so a wall or
 // an inaccessible corner cannot separate the pair at their rendezvous.
 export function beside(peer: PlayerPosition, others: readonly Point[]) {
-  for (const reach of [2.65, 1.9, 1.25]) {
+  // Leave space for the last movement packet in flight when the companion stops.
+  for (const reach of [2.15, 1.8, 1.25]) {
     for (const offset of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
       const angle = ((peer.heading + offset) * Math.PI) / 180;
       const dx = reach * Math.sin(angle),

@@ -109,6 +109,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
   );
   const [progress, setProgress] = useState<Progress>(fresh),
     [canSave, setCanSave] = useState(true);
+  const [clubCoins, setClubCoins] = useState(0);
   const [toast, setToast] = useState<{ icon: 'check' | 'lock'; text: string } | null>(null);
   const [item, setItem] = useState<LineId>('gift');
   const [silent, setSilent] = useState(false);
@@ -122,7 +123,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
   const offTopic =
     selected && isJob(chapter) && dialogue.replies.some(([id, next]) => id === selected && next === turn);
   const outside = panel === 'street';
-  const social = panel === 'join' || panel === 'company' || panel === 'phrases';
+  const social = panel === 'club' || panel === 'join' || panel === 'company' || panel === 'phrases';
   function save(next: Progress) {
     setProgress(next);
     try {
@@ -320,7 +321,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
   const onVisit = useEffectEvent(interact);
   const onEscape = useEffectEvent(() => {
     if (speech !== 'idle') stopVoice();
-    else if (!outside && panel !== 'join') close();
+    else if (!outside && panel !== 'join' && panel !== 'club') close();
   });
   useEffect(() => {
     let mounted = true;
@@ -458,7 +459,11 @@ export default function World({ online }: { online?: OnlineConfig }) {
       data-panel={panel}
       data-stage={step}
     >
-      <canvas ref={canvas} aria-label="Calle de Pekín en primera persona" className="mw-canvas" />
+      <canvas
+        ref={canvas}
+        aria-label={online ? 'Calle de Pekín' : 'Calle de Pekín en primera persona'}
+        className="mw-canvas"
+      />
       <button
         ref={marker}
         hidden
@@ -495,7 +500,13 @@ export default function World({ online }: { online?: OnlineConfig }) {
         </div>
       )}
       {online && ready && !lost && (
-        <Multiplayer config={online} game={engine} screen={social || outside ? panel : 'away'} show={open} />
+        <Multiplayer
+          coins={setClubCoins}
+          config={online}
+          game={engine}
+          screen={social || outside ? panel : 'away'}
+          show={open}
+        />
       )}
       <ScreenGuide street={ready && !lost && outside} />
       {ready && !lost && outside && (
@@ -506,7 +517,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
               {clock[step]}
             </span>
             <span>
-              <Icon name="wallet" />¥{balance(progress)}
+              <Icon name="wallet" />¥{balance(progress) + clubCoins}
             </span>
           </div>
           <div className="mw-tools">
@@ -697,6 +708,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
       )}
       {ready && !lost && panel === 'map' && mapPosition && (
         <Atlas
+          extraCoins={clubCoins}
           player={mapPosition}
           progress={progress}
           canSave={canSave}
@@ -780,8 +792,8 @@ export default function World({ online }: { online?: OnlineConfig }) {
               <div lang="es" className="mw-guide">
                 <h2>¿Reiniciar la partida?</h2>
                 <p>
-                  Se borrarán las misiones y los premios de Míng World en este navegador. Conservarás tu
-                  nombre.
+                  Se reiniciarán las misiones y sus premios. Conservarás tu nombre
+                  {online ? ' y los logros, las compras y los yuanes del club' : ''}.
                 </p>
                 <button
                   className="mw-primary"
@@ -825,6 +837,13 @@ export default function World({ online }: { online?: OnlineConfig }) {
                         </span>
                       )}
                     </div>
+                    {online && (
+                      <button className="mw-wardrobe" onClick={() => engine.current?.wardrobe()}>
+                        <Icon name="shirt" />
+                        Mi armario <strong>¥{clubCoins}</strong>
+                        <Icon name="next" />
+                      </button>
+                    )}
                     <div className="mw-inventory">
                       <button
                         aria-label="Invitación"

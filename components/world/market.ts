@@ -269,17 +269,22 @@ export function createMarket() {
   return { group, update };
 }
 
-export function createWalker(index: number, resident = false, jersey?: string) {
+export function createWalker(index: number, resident = false, jersey?: string, costume='') {
   const a = atelier(), group = new THREE.Group(), pivot = child(group), body = new THREE.Group();
   const variant = index % 4;
   const fabric = jersey ?? ({ 4: '#C64736', 5: '#397EB9', 6: '#dc627b', 7: '#995a32', 10: '#8270ba' } as Record<number, string>)[index] ??
     ['#465f94', '#eb9053', '#f6c76b', '#458883'][variant];
-  const trousers = ['#49364a', '#583636', '#4a566d', '#373d55'][variant];
+  const trousers = (costume==='panda' ? '#292934' : costume==='jade' || costume==='night' ? '#202944' : costume==='blossom' ? '#833965' : '') || ['#49364a', '#583636', '#4a566d', '#373d55'][variant];
   const features = face(a, false, variant, resident);
   const head = features.pivot;
   head.position.set(0, 1.473, .019);
   head.scale.setScalar(.921);
   head.rotation.y = Math.sin(index * 4) * .14;
+  if (jersey && (variant===0 || variant===2)) {
+    for(const s of sides) a.cut(head, '#35202f', [s*.211, .009, -.097], [.098,.18,.12]);
+    if (variant===2) a.cut(head,'#342030',[0,-.07,-.208],[.226,.265,.113]);
+    else for(const s of sides) a.cut(head,'#452835',[s*.26,-.115,-.083],[.08,.162,.086]);
+  }
   if ((resident && (index === 5 || index === 7)) || (jersey && variant === 3)) {
     // Round glasses and a narrow brass bridge.
     const frames = new THREE.Group();
@@ -301,7 +306,27 @@ export function createWalker(index: number, resident = false, jersey?: string) {
   a.cone(body, fabric, 0, .945, 0, .242, .205, .491, 8).scale.z = .697;
   a.oval(body, fabric, 0, 1.164, 0, .229, .064, .144);
   a.cone(body, trousers, 0, .683, 0, .19, .204, .119, 8).scale.z = .67;
-  if (variant === 0 || variant === 2) {
+  if(costume==='panda'){
+    for(const s of sides) {
+      a.cut(body,'#202330',[s*.125,.985,.183],[.055,.07,.036]);
+      a.cut(body,'#fffde4',[s*.111,1.001,.215],[.012,.014,.011]);
+      a.cut(head,'#232530',[s*.202,.215,-.018],[.089,.09,.079]);
+    }
+    a.cut(body,'#202330',[0,.903,.19],[.046,.029,.026]);
+    a.cut(body,'#212335',[0,.95,-.182],[.196,.224,.088]);
+    a.cut(body,'#fcfaeb',[0,.944,-.249],[.151,.137,.037]);
+    for(const s of sides) {
+      a.cut(body,'#161725',[s*.088,1.059,-.252],[.046,.05,.036]);
+      a.cut(body,'#161725',[s*.058,.966,-.29],[.025,.032,.015]);
+    }
+    a.cut(body,'#161725',[0,.92,-.29],[.016,.011,.012]);
+  } else if(costume){
+    const trim=costume==='jade'||costume==='night'?'#f7c464':'#ffedd3';
+    a.cone(body,trim,0,1.178,0,.139,.119,.055,8);
+    a.cone(body,trim,0,.744,0,.207,.217,.043,8).scale.z=.735;
+    for(const s of sides) a.bar(body,trim,[s*.138,1.12,-.115],[s*.016,.91,-.182],.018);
+    for(let i=0;i<3;i++)a.bar(body,trim,[-.053,.91+i*.081,.168],[.053,.91+i*.081,.168],.009);
+  } else if (variant === 0 || variant === 2) {
     const backpack = '#9c4b2a';
     a.box(body, backpack, 0, .96, -.17, .351, .37, .16);
     a.box(body, '#bf6839', 0, 1.055, -.231, .362, .151, .059);

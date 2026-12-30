@@ -4,6 +4,9 @@ import { buildStreet } from './street';
 import { createMarket, createWalker } from './market';
 import { home, move, walkable } from './path';
 import { playerPosition, type PlayerPosition } from './location';
+import { kit } from './outfits';
+import { buildClubVenue, clubArrival, clubGate } from './club-venue';
+import { fixedPeople, moveAmongPeople, separate, trail } from './crowd';
 import { createPeerLayer } from './peers';
 import type { Peer } from './social';
 
@@ -57,6 +60,14 @@ export function mountStreet(
     scene.add(person.group);
   }
   let multiplayer: ReturnType<typeof createPeerLayer> | undefined;
+  let stadium: HTMLButtonElement | undefined;
+  let profile: ((id: string) => void) | null = null;
+  let others: readonly Peer[] = [];
+  let actor: ReturnType<typeof createWalker> | null = null;
+  let third = false,
+    boom = 0,
+    waveAt = -10;
+  const footTraffic = walkers.map((_, i) => ({ x: [-2.12, 0.64, -0.72][i], z: [4, -5, -14][i] }));
   let destination: Chapter | null = null;
   const player = { ...home };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -172,10 +183,11 @@ export function mountStreet(
       if (!drag || drag.id !== e.pointerId) return;
       const tap = drag.distance < 9;
       drag = null;
-      if (!near || !tap) return;
+      if (!tap) return;
       const r = canvas.getBoundingClientRect(),
         x = e.clientX - r.left,
         y = e.clientY - r.top;
+      if (multiplayer?.pick((x / r.width) * 2 - 1, 1 - (y / r.height) * 2, camera) || !near) return;
       if (near === 'market') {
         const ray = new T.Raycaster();
         ray.setFromCamera(new T.Vector2((x / r.width) * 2 - 1, 1 - (y / r.height) * 2), camera);
@@ -247,6 +259,22 @@ export function mountStreet(
         }
       }
     }
+    if (stadium) {
+      let visible =
+        mode === 'outside' &&
+        !!profile &&
+        player.z < -21 &&
+        Math.hypot(player.x - clubGate.x, player.z - clubGate.z) < 11;
+      if (visible) {
+        project.set(clubGate.x, clubGate.y, clubGate.z).project(camera);
+        visible = project.z < 1 && project.z > -1 && Math.abs(project.x) < 0.87 && Math.abs(project.y) < 0.84;
+        if (visible) {
+          stadium.style.left = (1 + project.x) * 50 + '%';
+          stadium.style.top = (1 - project.y) * 50 + '%';
+        }
+      }
+      stadium.hidden = !visible;
+    }
     if (next !== near) {
       near = next;
       marker.hidden = !next;
@@ -260,6 +288,7 @@ export function mountStreet(
     const dt = last ? Math.min(0.065, (now - last) / 1000) : 0;
     last = now;
     if (mode !== 'pause') clock += dt;
+    if (actor) actor.group.visible = false;
     if (mode === 'outside' || mode === 'pause') {
       const key = (code: string) => Number(keys.has(code));
       angle += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.95;
@@ -269,13 +298,40 @@ export function mountStreet(
         step = (dt * 3.05) / Math.max(1, speed);
       const cos = Math.cos(angle),
         sin = Math.sin(angle);
-      move(player, step * (right * cos - forward * sin), step * (-forward * cos - right * sin));
+      const dx = step * (right * cos - forward * sin),
+        dz = step * (-forward * cos - right * sin);
+      const travelled = actor ? moveAmongPeople(player, dx, dz, others) : (move(player, dx, dz), 0);
       gait += dt * speed * 10;
       bob = T.MathUtils.damp(bob, reduced ? 0 : Math.min(1, speed) * 0.025, 10, dt);
       camera.position.set(player.x, 1.54 + Math.sin(gait) * bob, player.z);
       // Leave room for the HUD above the restaurant sign when the tab bar is open.
       const headroom = T.MathUtils.clamp((camera.aspect - 2.15) * 0.125, 0, 0.1);
       camera.rotation.set(pitch + headroom, angle, 0, 'YXZ');
+      if (third && actor) {
+        const available = trail(player, sin, cos, camera.aspect > 1.65 ? 3.65 : 2.96);
+        boom = !dt || boom > available ? available : T.MathUtils.damp(boom, available, 10, dt);
+        if (boom > 1.07) {
+          const tilt = T.MathUtils.clamp(pitch * 0.5, -0.55, 0.16);
+          camera.position.set(
+            player.x + sin * boom,
+            1.72 + boom * (0.235 - tilt * 0.4),
+            player.z + cos * boom,
+          );
+          camera.rotation.set(-0.385 + tilt * 0.66, angle, 0, 'YXZ');
+          const aim = travelled > 0.0001 ? Math.atan2(dx, dz) : angle + Math.PI;
+          const diff = aim - actor.group.rotation.y;
+          actor.group.rotation.y +=
+            Math.atan2(Math.sin(diff), Math.cos(diff)) * (dt ? Math.min(1, 13 * dt) : 1);
+          actor.group.position.set(player.x, 0, player.z);
+          actor.group.visible = true;
+          actor.update(
+            clock * 1.6,
+            travelled > 0.001 && speed > 0.01,
+            false,
+            Math.min(1, Math.max(0, (waveAt + 1.65 - clock) * 4)),
+          );
+        }
+      }
     } else {
       if (mode === 'market') {
         camera.position.copy(vendorEye);
@@ -306,13 +362,48 @@ export function mountStreet(
     walkers.forEach(({ group, update }, i) => {
       const cycle = (clock * (0.76 + 0.085 * i) + [22, 13, 4][i]) % 50;
       const forwards = cycle < 25;
-      const z = -18 + (forwards ? cycle : 50 - cycle);
-      const x = [-2.12, 0.64, -0.72][i] + 0.14 * Math.sin(clock * 0.55 + i);
+      let z = -18 + (forwards ? cycle : 50 - cycle);
+      let x = [-2.12, 0.64, -0.72][i] + 0.14 * Math.sin(clock * 0.55 + i);
+      let direction = forwards ? 0 : Math.PI;
+      if (actor) {
+        const foot = footTraffic[i];
+        const beforeX = foot.x,
+          beforeZ = foot.z;
+        const goal = { x, z };
+        // Move to the side before reaching another person's feet.
+        const avoid = (p: { x: number; z: number }) => {
+          const along = (p.z - z) * (forwards ? 1 : -1),
+            gap = goal.x - p.x;
+          if (along < -0.7 || along > 1.8 || Math.abs(gap) > 0.92) return;
+          const side = gap >= 0 ? 1 : -1;
+          const pass = p.x + side * 0.92;
+          const goalX = walkable(pass, z) ? pass : p.x - side * 0.92;
+          goal.x += (goalX - goal.x) * Math.min(1, (1.8 - along) / 1.25, (along + 0.7) * 2);
+        };
+        fixedPeople.forEach(avoid);
+        others.forEach(avoid);
+        avoid(player);
+        if (!dt || Math.abs(goal.z - foot.z) > 2.2) {
+          foot.x = x;
+          foot.z = z;
+        }
+        move(
+          foot,
+          T.MathUtils.clamp(goal.x - foot.x, -dt * 1.45, dt * 1.45),
+          T.MathUtils.clamp(goal.z - foot.z, -dt * 1.1, dt * 1.1),
+        );
+        for (const p of [...fixedPeople, player, ...others, ...footTraffic.slice(0, i)])
+          separate(foot, p, 0.78, i % 2 ? 1 : -1);
+        x = foot.x;
+        z = foot.z;
+        if (dt && Math.hypot(x - beforeX, z - beforeZ) > 0.001)
+          direction = Math.atan2(x - beforeX, z - beforeZ);
+      }
       const dist = Math.hypot(x - ahead.x, z - ahead.z);
       group.visible = dist > 1.05 && dist < 24 && outside;
       if (!group.visible) return;
       group.position.set(x, 0, z);
-      group.rotation.y = forwards ? 0 : Math.PI;
+      group.rotation.y = direction;
       update(clock + i * 1.26, true);
     });
     if (mode === 'outside') multiplayer?.render(camera, dt, clock, lastWidth, lastHeight);
@@ -346,19 +437,63 @@ export function mountStreet(
     position() {
       return playerPosition(player, angle);
     },
+    onProfile(fn: typeof profile) {
+      profile = fn;
+      if (fn && !stadium) {
+        buildClubVenue(scene);
+        stadium = document.createElement('button');
+        stadium.type = 'button';
+        stadium.hidden = true;
+        stadium.className = 'mw-stadium';
+        stadium.textContent = '🏆 Duelos';
+        stadium.setAttribute('aria-label', 'Entrar al estadio');
+        stadium.addEventListener('click', () => profile?.('club'), options);
+        canvas.after(stadium);
+      }
+    },
+    wardrobe() {
+      profile?.('shop');
+    },
+    visitClub() {
+      this.meet(clubArrival);
+    },
+    appearance(index: number | null, outfit: string) {
+      actor?.dispose();
+      actor = null;
+      if (index !== null) {
+        actor = createWalker(index, false, kit(index, outfit), outfit);
+        actor.group.visible = false;
+        scene.add(actor.group);
+      }
+      last = 0;
+    },
+    wave() {
+      waveAt = clock;
+    },
+    camera(behind: boolean) {
+      third = behind;
+      last = 0;
+    },
     peers(players: readonly Peer[]) {
+      others = players;
       if (!alive) return;
       if (!players.length) {
         multiplayer?.dispose();
         multiplayer = undefined;
         return;
       }
-      multiplayer ??= createPeerLayer(canvas, scene);
+      multiplayer ??= createPeerLayer(canvas, scene, (id) => profile?.(id));
       multiplayer.sync(players);
     },
     meet(pose: PlayerPosition) {
-      if (!alive || !Number.isFinite(pose.heading) || !Number.isFinite(pose.x) ||
-          !Number.isFinite(pose.z) || !walkable(pose.x, pose.z)) return;
+      if (
+        !alive ||
+        !Number.isFinite(pose.heading) ||
+        !Number.isFinite(pose.x) ||
+        !Number.isFinite(pose.z) ||
+        !walkable(pose.x, pose.z)
+      )
+        return;
       clearInput();
       releaseStick();
       player.x = pose.x;
@@ -431,8 +566,11 @@ export function mountStreet(
       cancelAnimationFrame(frame);
       events.abort();
       observer.disconnect();
+      stadium?.remove();
       multiplayer?.dispose();
       multiplayer = undefined;
+      actor?.dispose();
+      actor = null;
       const materials = new Set<T.Material>(),
         geometries = new Set<T.BufferGeometry>();
       scene.traverse((o) => {

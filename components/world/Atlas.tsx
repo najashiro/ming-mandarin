@@ -122,6 +122,7 @@ export const missions = {
 >;
 
 export function Atlas({
+  extraCoins = 0,
   player,
   progress,
   canSave,
@@ -131,6 +132,7 @@ export function Atlas({
   selected,
   onSelect,
 }: {
+  extraCoins?: number;
   player: PlayerPosition;
   progress: Progress;
   canSave: boolean;
@@ -206,7 +208,7 @@ export function Atlas({
             <Icon name="pencil" />
           </label>
           <span className="mw-wallet">
-            <Icon name="wallet" />¥{balance(progress)}
+            <Icon name="wallet" />¥{balance(progress) + extraCoins}
           </span>
           <button
             className="mw-atlas-icon"

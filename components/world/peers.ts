@@ -4,12 +4,12 @@ import { createWalker } from './market';
 import { walkable } from './path';
 import type { Peer } from './social';
 
-const jerseys = ['#21866f', '#d45848', '#377cc3', '#df9c2e'];
+import { kit } from './outfits';
 // Walkers face local +Z; the player camera faces local -Z.
 const yaw = (heading: number) => Math.PI - T.MathUtils.degToRad(heading);
 
-function makeVisitor(peer: Peer, layer: HTMLElement, scene: T.Scene) {
-  const walker = createWalker(peer.avatar, false, jerseys[peer.avatar]);
+function makeVisitor(peer: Peer, layer: HTMLElement, scene: T.Scene, select: (id: string) => void) {
+  const walker = createWalker(peer.avatar, false, kit(peer.avatar, peer.outfit), peer.outfit);
   walker.group.position.set(peer.x, 0, peer.z);
   walker.group.rotation.y = yaw(peer.heading);
   walker.group.visible = false;
@@ -22,13 +22,26 @@ function makeVisitor(peer: Peer, layer: HTMLElement, scene: T.Scene) {
   const bubble = document.createElement('span');
   bubble.className = 'mw-peer-phrase';
   bubble.lang = 'zh-Hans';
-  const badge = document.createElement('span');
+  const badge = document.createElement('button');
+  badge.type = 'button';
+  badge.addEventListener('click', () => select(peer.id));
   badge.className = 'mw-peer-badge';
   const name = document.createElement('bdi');
   badge.append(name);
   label.append(bubble, badge);
   layer.append(label);
-  return { peer, walker, label, bubble, name, wave: 0, left: NaN, top: NaN };
+  return {
+    peer,
+    walker,
+    label,
+    bubble,
+    name,
+    badge,
+    outfit: peer.outfit || '',
+    wave: 0,
+    left: NaN,
+    top: NaN,
+  };
 }
 
 // The street is one large baked mesh. Sampling its path avoids a triangle
@@ -42,7 +55,7 @@ function clearView(from: T.Vector3, to: T.Vector3, distance: number) {
   return true;
 }
 
-export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene) {
+export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene, select: (id: string) => void) {
   const layer = document.createElement('div');
   layer.className = 'mw-peer-layer';
   layer.hidden = true;
@@ -63,13 +76,17 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene) {
     for (const peer of players) {
       present.add(peer.id);
       let entry = visitors.get(peer.id);
-      if (!entry || entry.peer.avatar !== peer.avatar) {
+      if (!entry || entry.peer.avatar !== peer.avatar || entry.outfit !== (peer.outfit || '')) {
         remove(peer.id);
-        entry = makeVisitor(peer, layer, scene);
+        entry = makeVisitor(peer, layer, scene, select);
         visitors.set(peer.id, entry);
       }
       const { label, name, bubble, walker } = entry;
-      if (name.textContent !== peer.name) name.textContent = peer.name;
+      const mark = (peer.friend ? '★ ' : '') + peer.name;
+      if (name.textContent !== mark) name.textContent = mark;
+      entry.badge.setAttribute('aria-label', 'Ver a ' + peer.name);
+      entry.badge.dataset.rank = peer.badge || 'Bronce';
+      entry.badge.dataset.playing = String(!!peer.dueling);
       if (label.dataset.busy !== String(peer.busy)) label.dataset.busy = String(peer.busy);
       const words = peer.phrase ? lines[peer.phrase].zh : '';
       if (bubble.textContent !== words) bubble.textContent = words;
@@ -91,7 +108,8 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene) {
     for (const entry of visitors.values()) {
       const { peer, label, walker } = entry;
       const { position, rotation } = walker.group;
-      const dx = peer.x - position.x, dz = peer.z - position.z;
+      const dx = peer.x - position.x,
+        dz = peer.z - position.z;
       const walking = dx * dx + dz * dz > 0.0016;
       position.x += dx * (walking ? ease : 1);
       position.z += dz * (walking ? ease : 1);
@@ -101,14 +119,21 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene) {
 
       const distance = Math.hypot(camera.position.x - position.x, camera.position.z - position.z);
       projected.set(position.x, 1.92, position.z).project(camera);
-      const visible = distance > 0.64 && distance < 29 && projected.z > -1 && projected.z < 1 &&
-        Math.abs(projected.x) < 1.13 && clearView(camera.position, position, distance);
+      const visible =
+        distance > 0.64 &&
+        distance < 29 &&
+        projected.z > -1 &&
+        projected.z < 1 &&
+        Math.abs(projected.x) < 1.13 &&
+        clearView(camera.position, position, distance);
       walker.group.visible = visible;
-      const showName = visible && projected.y < 1 && projected.y > -1 && Math.abs(projected.x) < 1;
+      const showName =
+        distance < 15 && visible && projected.y < 1 && projected.y > -1 && Math.abs(projected.x) < 1;
       if (label.hidden === showName) label.hidden = !showName;
       if (!visible) continue;
       walker.update(clock, walking, false, entry.wave);
       if (!showName) continue;
+      label.style.opacity = String(Math.min(1, (15 - distance) / 5));
       const left = Math.round((1 + projected.x) * 0.5 * width);
       const top = Math.round((1 - projected.y) * 0.5 * height);
       if (entry.left !== left || entry.top !== top) {
@@ -122,6 +147,22 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene) {
   return {
     sync,
     render,
+    pick(x: number, y: number, camera: T.Camera) {
+      const ray = new T.Raycaster();
+      ray.setFromCamera(new T.Vector2(x, y), camera);
+      let hit: string | undefined,
+        depth = Infinity;
+      for (const { peer, walker } of visitors.values()) {
+        if (!walker.group.visible) continue;
+        const obj = ray.intersectObject(walker.group, true)[0];
+        if (obj && obj.distance < depth) {
+          hit = peer.id;
+          depth = obj.distance;
+        }
+      }
+      if (hit) select(hit);
+      return !!hit;
+    },
     hide() {
       layer.hidden = true;
       for (const { walker } of visitors.values()) walker.group.visible = false;

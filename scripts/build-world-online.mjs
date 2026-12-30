@@ -28,6 +28,11 @@ const lines = await readFile('components/world/lines.ts', 'utf8');
 const recordings = new Set(lines.match(/\/audio\/mandarin\/[\w-]+\.mp3/g));
 if (!recordings.size) throw new Error('No se encontraron los audios de las misiones.');
 for (const src of recordings) await cp('public' + src, dest + src);
+const duelAssets = JSON.parse(await readFile('scripts/world-duel-media.json', 'utf8'));
+for (const src of duelAssets) {
+  if (!/^\/(audio|images)\/[a-zA-Z0-9_/-]+\.(mp3|webp|png|jpg)$/.test(src)) throw new Error('Ruta de recurso inválida');
+  await cp('public' + src, dest + src);
+}
 await cp('public/favicon.svg', dest + '/favicon.svg');
 await writeFile(dest + '/robots.txt', 'User-agent: *\nDisallow: /\n');
 await writeFile(dest + '/404.html', '<!doctype html><html lang="es"><meta name="robots" content="noindex"><title>404</title><p>Abre la invitación completa para entrar.</p></html>');

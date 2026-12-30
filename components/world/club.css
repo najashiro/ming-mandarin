@@ -1,0 +1,684 @@
+.mw button.mw-peer-badge {
+  pointer-events: auto;
+  display: inline-flex;
+  gap: 5px;
+  padding: 4px 9px;
+  min-height: 28px;
+  border-radius: 40px;
+  border: 1px solid #fff4ccae;
+  color: var(--ivory);
+  background: #0e3028f2;
+  font: 650 clamp(12px, 2vmin, 15px)/1.15 system-ui;
+}
+.mw-peer-badge:after {
+  content: '◆';
+  color: #e8996b;
+  font-size: 12px;
+}
+.mw-peer-badge[data-rank='Plata']:after {
+  color: #e1f3ff;
+}
+.mw-peer-badge[data-rank='Oro']:after {
+  color: #ffce5f;
+}
+.mw-peer-badge[data-rank='Diamante']:after {
+  color: #65e1ff;
+}
+.mw-peer-badge[data-rank='Dragón de Jade']:after {
+  color: #49ffab;
+}
+.mw-peer-badge[data-playing='true']:after {
+  content: '⚔';
+  color: #ffd476;
+  font-size: 16px;
+}
+.mw .mw-member .mw-peer-link {
+  min-height: 0;
+  justify-content: start;
+  max-width: 100%;
+  font-size: 16px;
+  color: var(--ivory);
+}
+.mw .mw-member .mw-vs {
+  min-width: 37px;
+}
+.mw .mw-social-tools button.mw-club-btn {
+  background: linear-gradient(150deg, #ffe79b, #f5b849);
+  color: #3a2d19;
+  border: 1.5px solid #fff7cf;
+  padding: 0 12px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 755;
+}
+.mw .mw-club-btn[data-live='true']:before,
+.cl-live i {
+  display: block;
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cb4433;
+}
+.mw button.mw-cam {
+  position: absolute;
+  top: calc(var(--t) + var(--r) + 8px);
+  right: var(--right);
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  background: var(--glass);
+  border: 1.4px solid var(--line);
+  box-shadow: 0 3px 9px #16343038;
+  z-index: 1;
+}
+.mw-cam small {
+  position: absolute;
+  right: -2px;
+  top: -1px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #143734;
+  background: #ffdc87;
+  border-radius: 50%;
+  padding: 1px 4px;
+}
+.mw .cl-shade {
+  z-index: 5;
+  background: linear-gradient(#142a2757, #071f1d95);
+  backdrop-filter: blur(3px);
+  align-items: safe center;
+}
+.mw .cl-card {
+  width: min(470px, 100%);
+  padding: 20px;
+  gap: 13px;
+  max-width: 100%;
+  min-width: 0;
+  box-shadow:
+    0 18px 55px #081d2066,
+    inset 0 0 0 4px #faffea09;
+  background: radial-gradient(ellipse at 0% 0%, #286452, transparent 65%), #103830;
+}
+.cl-card > header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #fff6cf29;
+  gap: 7px;
+}
+.cl-card > header h2 {
+  font-size: clamp(18px, 4vw, 25px);
+  letter-spacing: -0.03em;
+}
+.cl-card header .mw-social-close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+.cl-card .cl-back {
+  width: 30px;
+  height: 38px;
+  margin-left: -6px;
+}
+.cl-card b,
+.cl-card strong {
+  font-weight: 720;
+}
+.cl-card small {
+  display: block;
+  color: #c1ddce;
+  line-height: 1.35;
+  font-size: 13px;
+}
+.cl-money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 730;
+  color: #ffdd92;
+  border-radius: 23px;
+  padding: 6px 10px;
+  background: #08271f77;
+  font-size: 15px;
+}
+.cl-money svg {
+  width: 16px;
+  height: 16px;
+}
+.cl-me,
+.cl-tip,
+.cl-board li,
+.cl-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.cl-me > div,
+.cl-board li > div,
+.cl-tip > div {
+  min-width: 0;
+  flex: 1;
+}
+.cl-me .mw-face {
+  width: 52px;
+  flex-shrink: 0;
+}
+.cl-me b,
+.cl-board b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cl-me button {
+  color: var(--gold);
+  min-height: 40px;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cl-me button[aria-pressed='true'] svg {
+  fill: var(--gold);
+}
+.cl-me button svg {
+  width: 19px;
+  height: 19px;
+}
+.cl-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.mw .cl-modes button {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #fcedbd99;
+  background: #143c35;
+  border-radius: 16px;
+  flex-direction: column;
+  gap: 0;
+  color: #fcf5df;
+  box-shadow: 0 3px 6px #05191529;
+}
+.mw .cl-modes strong {
+  padding: 10px 2px;
+  font-size: clamp(13px, 3.6vw, 16px);
+}
+.mw .cl-modes .cl-art {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.cl-info {
+  justify-content: space-between;
+  font-size: 12px;
+  color: #d0e6d6;
+}
+.cl-info span:last-child {
+  color: var(--gold);
+  font-weight: 650;
+}
+.cl-shortcuts,
+.cl-items {
+  display: grid;
+  gap: 6px;
+}
+.mw .cl-shortcuts button,
+.mw .cl-items button,
+.mw .cl-live {
+  min-height: 46px;
+  border-radius: 13px;
+  background: #e1ffe90d;
+  border: 1px solid #f0ffe323;
+  font-weight: 640;
+  font-size: 15px;
+  padding: 8px 13px;
+  text-align: left;
+  justify-content: start;
+  gap: 11px;
+}
+.cl-shortcuts button svg:first-child,
+.cl-live svg {
+  color: var(--gold);
+  width: 21px;
+  height: 21px;
+}
+.cl-shortcuts button svg:last-child,
+.cl-shortcuts button small {
+  margin-left: auto;
+}
+.cl-shortcuts button svg:last-child {
+  width: 17px;
+  opacity: 0.7;
+}
+.mw .cl-live {
+  border-color: #ffdc7e9c;
+  background: #fcd66c16;
+}
+.cl-live b {
+  margin-left: auto;
+  color: #fed987;
+}
+.cl-live small {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+.cl-live i {
+  background: #8bffc7;
+  box-shadow: 0 0 0 4px #6effb922;
+}
+.cl-tip .cl-art {
+  width: 74px;
+  height: auto;
+  flex-shrink: 0;
+  border-radius: 11px;
+  overflow: hidden;
+}
+.cl-tip strong {
+  display: block;
+  margin-bottom: 4px;
+}
+.cl-choice,
+.cl-lessons,
+.cl-fields {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mw .cl-choice button,
+.mw .cl-lessons button {
+  flex: 1;
+  min-height: 39px;
+  font-size: 13px;
+  font-weight: 660;
+  border-radius: 11px;
+  border: 1px solid #d5f9ca40;
+}
+.cl-choice > *,
+.cl-fields > *,
+.cl-lessons > * {
+  min-width: 0;
+  flex: 1;
+}
+.mw .cl-card button[aria-pressed='true'],
+.mw .cl-card .cl-feature {
+  color: #18362b;
+  background: #ffd980;
+  border-color: #fff2c2;
+}
+.mw .cl-card button[aria-pressed='true'] svg,
+.mw .cl-card button[aria-pressed='true'] small,
+.mw .cl-card .cl-feature svg {
+  color: #18362b;
+}
+.cl-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #e9f1dc;
+  font-weight: 630;
+  font-size: 13px;
+}
+.cl-fields {
+  gap: 10px;
+  align-items: end;
+}
+.cl-card select {
+  height: 43px;
+  border-radius: 11px;
+  border: 1px solid #fff1bd55;
+  font: 550 14px system-ui;
+  color: var(--ivory);
+  background-color: #0a2824;
+  padding: 0 6px;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.cl-fields label.cl-help {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  gap: 7px;
+  cursor: pointer;
+}
+.cl-help input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+}
+.cl-card .mw-social-primary {
+  width: 100%;
+}
+.cl-board {
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 33dvh;
+  overflow: auto;
+}
+.cl-board li {
+  background: #09292270;
+  border-radius: 14px;
+  padding: 7px 14px;
+  font-size: 14px;
+}
+.cl-board li[data-mine='true'] {
+  background: #d9ffbe18;
+  border: 1px solid #fbd88488;
+}
+.cl-board li .mw-face {
+  width: 38px;
+}
+.cl-board li > strong:last-child {
+  min-width: 40px;
+  text-align: right;
+  color: #ffdc93;
+}
+.cl-ranks {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 5px;
+}
+.cl-ranks div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  gap: 3px;
+  font-size: 11px;
+}
+.cl-ranks svg {
+  width: 23px;
+  height: 23px;
+}
+.mw .cl-card p.cl-notice {
+  color: #ffe395;
+  text-align: center;
+  font-size: 14px;
+}
+.cl-shop {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 10px;
+}
+.cl-items {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: min(36dvh, 285px);
+  min-height: 160px;
+  overflow: auto;
+}
+.cl-items button i {
+  width: 16px;
+  height: 16px;
+  border-radius: 100%;
+  flex: none;
+  border: 1px solid #ffffff90;
+}
+.mw .cl-items button {
+  font-size: 13px;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 6px;
+}
+.cl-items button small {
+  font-size: 11px;
+}
+.cl-fitting {
+  position: relative;
+  background: radial-gradient(ellipse at center, #ffeab7, #dba670);
+  border-radius: 17px;
+  overflow: hidden;
+}
+.cl-fitting canvas {
+  width: 100%;
+  height: calc(100% - 20px);
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+}
+.cl-fitting small {
+  position: absolute;
+  bottom: 5px;
+  text-align: center;
+  width: 100%;
+  color: #473219;
+  font-size: 11px;
+  font-weight: 650;
+}
+@media (max-width: 480px) {
+  .mw .cl-card {
+    padding: 16px;
+    gap: 12px;
+    border-radius: 22px;
+  }
+  .cl-card header h2 {
+    font-size: 19px;
+  }
+  .mw .cl-card[data-view='shop'] .cl-choice button {
+    font-size: 11px;
+  }
+  .cl-card header {
+    gap: 6px;
+  }
+  .cl-card .cl-back {
+    width: 22px;
+  }
+  .cl-money {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  .mw .mw-company .mw-member {
+    gap: 5px;
+  }
+  .mw-member .mw-face {
+    width: 36px;
+  }
+  .mw .mw-member .mw-peer-link {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .mw .cl-card {
+    padding: 11px;
+    gap: 9px;
+  }
+  .mw .cl-card .cl-money svg {
+    display: none;
+  }
+  .mw .cl-card header h2 {
+    font-size: 17px;
+  }
+  .cl-tip small {
+    font-size: 12px;
+  }
+  .mw .cl-choice button {
+    font-size: 12px;
+  }
+  .mw .cl-modes strong {
+    font-size: 12px;
+  }
+  .cl-fields label.cl-help {
+    font-size: 12px;
+  }
+  .mw .mw-member .mw-vs {
+    min-width: 27px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mw .cl-card {
+    width: min(660px, 100%);
+    padding: 12px 17px;
+    gap: 8px;
+    border-radius: 19px;
+  }
+  .cl-card > header {
+    padding-bottom: 6px;
+  }
+  .cl-card > header h2 {
+    font-size: 21px;
+  }
+  .mw .cl-card .mw-social-primary {
+    min-height: 40px;
+    padding: 8px;
+  }
+  .mw .cl-modes button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .mw .cl-modes .cl-art {
+    width: 34%;
+    min-height: 43px;
+    flex-shrink: 0;
+  }
+  .cl-card .cl-shortcuts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cl-card[data-view='hall'] .cl-shortcuts {
+    grid-template-columns: 1.25fr 1.4fr 0.8fr;
+  }
+  .mw .cl-card .cl-shortcuts button {
+    font-size: 14px;
+    padding: 6px;
+    gap: 7px;
+    min-height: 40px;
+  }
+  .mw .cl-card .cl-shortcuts button svg:last-child {
+    display: none;
+  }
+  .cl-me .mw-face {
+    width: 38px;
+  }
+  .cl-fields label:not(.cl-help) {
+    flex-direction: row;
+    align-items: center;
+  }
+  .cl-card select {
+    height: 36px;
+    flex: 1;
+    min-width: 0;
+  }
+  .cl-tip .cl-art {
+    width: 56px;
+  }
+  .cl-tip strong {
+    font-size: 15px;
+    margin: 0;
+  }
+  .cl-fields label.cl-help {
+    min-height: 36px;
+  }
+  .cl-card small {
+    font-size: 12px;
+  }
+  .cl-shop {
+    grid-template-columns: 1fr 2fr;
+  }
+  .cl-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 119px;
+    max-height: 33dvh;
+  }
+  .cl-board {
+    max-height: 25dvh;
+  }
+  .cl-items button small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 355px) and (orientation: landscape) {
+  .mw .cl-card {
+    gap: 5px;
+    padding: 8px 13px;
+  }
+  .cl-card[data-view='challenge']:not([data-match]) .cl-tip {
+    display: none;
+  }
+  .mw .cl-choice button,
+  .mw .cl-lessons button {
+    min-height: 33px;
+  }
+  .cl-card select {
+    height: 33px;
+  }
+  .cl-card .cl-back {
+    height: 32px;
+  }
+  .mw .cl-card .mw-social-close {
+    width: 30px;
+    height: 30px;
+  }
+  .cl-card[data-view='shop'] > small {
+    display: none;
+  }
+  .mw .cl-card h2 {
+    font-size: 18px;
+  }
+  .mw button.mw-cam {
+    width: 37px;
+    height: 37px;
+  }
+}
+
+.mw button.mw-stadium {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 20px;
+  box-shadow: 0 4px 8px #16312459;
+  border: 1px solid #ffda83;
+  color: #ffe8ac;
+  background: #153a31ed;
+  padding: 10px 16px;
+  z-index: 2;
+  font-weight: 690;
+}
+.mw button.mw-stadium[hidden] {
+  display: none;
+}
+.mw button.cl-visit {
+  min-height: 32px;
+  color: #ffdc95;
+  font-size: 14px;
+  font-weight: 640;
+}
+.mw button.cl-visit svg {
+  height: 19px;
+  width: 19px;
+}
+.mw .mw-panel .mw-wardrobe {
+  width: 100%;
+  padding: 10px 15px;
+  margin: 10px 0 0;
+  border: 1px solid #9a793b40;
+  background: #e9dfbe70;
+  color: inherit;
+  min-height: 42px;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 13px;
+}
+.mw-wardrobe strong {
+  margin-left: auto;
+}
+.mw-wardrobe svg {
+  width: 19px;
+  height: 19px;
+}
+@media (max-width: 366px) {
+  .mw .cl-info {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .mw .mw-social-tools button.mw-club-btn {
+    padding: 0 10px;
+    min-width: 42px;
+  }
+}

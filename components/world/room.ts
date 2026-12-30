@@ -1,4 +1,5 @@
 import { RealtimeClient } from '@supabase/realtime-js';
+import { fixedPeople } from './crowd';
 import type { GameScene } from './scene';
 import {
   beside,
@@ -27,6 +28,7 @@ type Events = {
   status: (state: Connection) => void;
   people: (players: Peer[]) => void;
   hear: (from: Peer, phrase: Phrase) => void;
+  signal: (from: Peer, data: unknown) => void;
 };
 
 // Presence maintains a roster. Movement and preset messages are transient
@@ -201,6 +203,11 @@ export function joinRoom(config: OnlineConfig, me: Identity, game: GameScene, ev
       .on('broadcast', { event: 'player' }, ({ payload }) => {
         if (channel === room && connected) receive(payload);
       })
+      .on('broadcast', { event: 'club-v1' }, ({ payload }) => {
+        if (channel !== room || !connected || !payload || typeof payload.id !== 'string') return;
+        const peer = remotes.get(payload.id)?.peer;
+        if (peer && payload.data && typeof payload.data === 'object') events.signal(peer, payload.data);
+      })
       .subscribe(async (status) => {
         if (channel !== room) return;
         if (status === 'SUBSCRIBED') {
@@ -247,6 +254,11 @@ export function joinRoom(config: OnlineConfig, me: Identity, game: GameScene, ev
   return {
     close,
     players,
+    id,
+    signal(data: unknown) {
+      if (!connected || !client?.isConnected() || !channel || !remotes.size) return;
+      void channel.send({ type: 'broadcast', event: 'club-v1', payload: { id, data } }).catch(() => {});
+    },
     setBusy(value: boolean) {
       if (value === busy) return;
       busy = value;
@@ -255,7 +267,7 @@ export function joinRoom(config: OnlineConfig, me: Identity, game: GameScene, ev
     meet(key: string) {
       const peer = remotes.get(key)?.peer;
       if (!peer || peer.busy) return false;
-      const point = beside(peer, players());
+      const point = beside(peer, [...players(), ...fixedPeople]);
       if (!point) return false;
       game.meet(point);
       send(true);

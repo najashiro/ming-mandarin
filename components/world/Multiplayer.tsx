@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { Club } from './club';
+import { ClubPanel, ClubButton } from './ClubPanel';
+import './club.css';
 import { Icon } from './Icons';
 import { Portrait } from './Portrait';
 import { lines } from './lines';
@@ -11,8 +14,9 @@ import type { GameScene } from './scene';
 import './peers.css';
 import './multiplayer.css';
 
-export type SocialScreen = 'join' | 'company' | 'phrases';
+export type SocialScreen = 'club' | 'join' | 'company' | 'phrases';
 type Props = {
+  coins: (value: number) => void;
   config: OnlineConfig;
   game: RefObject<GameScene | null>;
   screen: SocialScreen | 'street' | 'away';
@@ -51,9 +55,25 @@ function replay(audio: HTMLAudioElement, phrase: Phrase, own: boolean) {
   void audio.play().catch(() => {}); // A tap on the line retries if autoplay is restricted.
 }
 
-export function Multiplayer({ config, game, screen, show }: Props) {
-  const [alias, setAlias] = useState('');
-  const [avatar, setAvatar] = useState(0);
+export function Multiplayer({ config, game, screen, show, coins }: Props) {
+  const [club, setClub] = useState<Club | null>(null);
+  const activeClub = useRef<Club | null>(null);
+  const [third, setThird] = useState(false);
+  const [alias, setAlias] = useState(() => {
+    try {
+      return aliasOf(localStorage.getItem('ming-world:online:alias') || '');
+    } catch {
+      return '';
+    }
+  });
+  const [avatar, setAvatar] = useState(() => {
+    try {
+      const i = Number(localStorage.getItem('ming-world:online:avatar'));
+      return [0, 1, 2, 3].includes(i) ? i : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [status, setStatus] = useState<Connection | 'idle'>('idle');
   const [count, setCount] = useState(0);
   const [people, setPeople] = useState<Neighbour[]>([]);
@@ -65,13 +85,14 @@ export function Multiplayer({ config, game, screen, show }: Props) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const attempt = useRef(0);
   const silence = useRef(false);
-  const busy = screen === 'away';
+  const busy = screen === 'away' || screen === 'club';
   const connected = status === 'connected';
   const close = () => show('street');
 
   useEffect(
     () => () => {
       attempt.current++;
+      activeClub.current?.dispose();
       room.current?.close();
       audio.current?.pause();
     },
@@ -79,9 +100,9 @@ export function Multiplayer({ config, game, screen, show }: Props) {
   );
 
   useEffect(() => {
-    room.current?.setBusy(busy);
+    club?.screen(screen);
     if (busy) audio.current?.pause();
-  }, [busy]);
+  }, [busy, club, screen]);
 
   useEffect(() => {
     if (!heard) return;
@@ -112,6 +133,8 @@ export function Multiplayer({ config, game, screen, show }: Props) {
   async function enter() {
     if (!game.current || status === 'joining') return;
     const token = ++attempt.current;
+    activeClub.current?.dispose();
+    activeClub.current = null;
     room.current?.close();
     setStatus('joining');
     const name =
@@ -121,22 +144,33 @@ export function Multiplayer({ config, game, screen, show }: Props) {
     audio.current ??= new Audio();
     if (!silence.current) replay(audio.current, 'hi', false);
     try {
-      const { joinRoom } = await import('./room');
+      const [{ joinRoom }, { createClub }] = await Promise.all([import('./room'), import('./club')]);
       if (token !== attempt.current || !game.current) return;
       let entered = false;
       room.current = joinRoom(config, { name, avatar }, game.current, {
         status(value) {
           if (token !== attempt.current) return;
           setStatus(value);
+          activeClub.current?.connect(value === 'connected');
           if (value === 'connected' && !entered) {
             entered = true;
+            try {
+              localStorage.setItem('ming-world:online:alias', name);
+              localStorage.setItem('ming-world:online:avatar', String(avatar));
+            } catch {}
             show('street');
           } else if (value === 'full' || value === 'unavailable') {
             show('join');
           }
         },
         people(players) {
-          if (token === attempt.current) setCount(players.length + 1);
+          if (token === attempt.current) {
+            setCount(players.length + 1);
+            activeClub.current?.peers(players);
+          }
+        },
+        signal(peer, data) {
+          if (token === attempt.current) activeClub.current?.receive(peer, data);
         },
         hear(peer, phrase) {
           if (token !== attempt.current || silence.current) return;
@@ -144,12 +178,33 @@ export function Multiplayer({ config, game, screen, show }: Props) {
           if (audio.current) replay(audio.current, phrase, false);
         },
       });
+      const session = createClub(
+        room.current,
+        game.current,
+        { id: room.current.id, name, avatar },
+        (active) => show(active ? 'club' : 'street'),
+        coins,
+      );
+      activeClub.current = session;
+      setClub(session);
+      let behind = true;
+      try {
+        behind = localStorage.getItem('ming-world:online:camera') !== 'first';
+      } catch {}
+      game.current.camera(behind);
+      setThird(behind);
     } catch {
-      if (token === attempt.current) setStatus('unavailable');
+      if (token === attempt.current) {
+        room.current?.close();
+        setStatus('unavailable');
+      }
     }
   }
   function leave() {
     attempt.current++;
+    activeClub.current?.dispose();
+    activeClub.current = null;
+    setClub(null);
     room.current?.close();
     room.current = null;
     audio.current?.pause();
@@ -162,9 +217,11 @@ export function Multiplayer({ config, game, screen, show }: Props) {
   }
   function speak(phrase: Phrase) {
     if (!room.current?.speak(phrase)) {
+      if (screen === 'club') club?.toast('Espera un momento o acércate a un compañero.');
       setMessage('Espera un momento o acércate a un compañero.');
       return;
     }
+    if (phrase === 'hi') game.current?.wave();
     setHeard({ name: '我', phrase, own: true });
     if (audio.current) replay(audio.current, phrase, true);
     close();
@@ -250,6 +307,19 @@ export function Multiplayer({ config, game, screen, show }: Props) {
       </div>
     );
   }
+  if (screen === 'club' && club)
+    return (
+      <ClubPanel
+        club={club}
+        sayHi={() => {
+          speak('hi');
+        }}
+        talk={() => {
+          setHelp(false);
+          show('phrases');
+        }}
+      />
+    );
   if (screen === 'company') {
     return (
       <div className="mw-social-shade" lang="es">
@@ -288,12 +358,29 @@ export function Multiplayer({ config, game, screen, show }: Props) {
               <div className="mw-member" key={p.id} data-member={p.id}>
                 <Face index={p.avatar} />
                 <div>
-                  <bdi>{p.name}</bdi>
+                  <button
+                    className="mw-peer-link"
+                    aria-label={'Perfil de ' + p.name}
+                    onClick={() => club?.navigate('member', p.id)}
+                  >
+                    <bdi>
+                      {p.friend ? '★ ' : ''}
+                      {p.name}
+                    </bdi>
+                  </button>
                   <small>
                     {p.metres.toFixed(1)} m ·{' '}
                     {p.busy ? 'Ocupado' : p.metres <= earshot ? 'Cerca' : 'En la ciudad'}
                   </small>
                 </div>
+                <button
+                  className="mw-vs"
+                  aria-label={'Desafiar a ' + p.name}
+                  disabled={p.busy}
+                  onClick={() => club?.navigate('challenge', p.id)}
+                >
+                  <Icon name="duel" />
+                </button>
                 <button
                   disabled={p.busy}
                   aria-label={'Encontrar a ' + p.name}
@@ -404,7 +491,23 @@ export function Multiplayer({ config, game, screen, show }: Props) {
         >
           <Icon name="chat" />
         </button>
+        {club && <ClubButton club={club} />}
       </div>
+      <button
+        className="mw-cam"
+        aria-pressed={third}
+        aria-label={third ? 'Cambiar a primera persona' : 'Cambiar a tercera persona'}
+        onClick={() => {
+          game.current?.camera(!third);
+          setThird(!third);
+          try {
+            localStorage.setItem('ming-world:online:camera', third ? 'first' : 'third');
+          } catch {}
+        }}
+      >
+        <Icon name="camera" />
+        <small>{third ? '3' : '1'}</small>
+      </button>
       {heard && (
         <button
           className="mw-heard"
