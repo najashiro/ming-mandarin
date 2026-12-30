@@ -57,8 +57,10 @@ function rings(a: Art, root: THREE.Group, color: string, rows: Point[], n = 12, 
   return a.shape(root, geo, color, [0, 0, 0], [1, 1, 1]);
 }
 
-function face(a: Studio, isSeller: boolean, variant: number, animated = isSeller, look: ReturnType<typeof lookFor> = {}) {
+function face(a: Studio, isSeller: boolean, variant: number, animated = isSeller, look: ReturnType<typeof lookFor> = {}, canWink = false) {
   const pivot = new THREE.Group(), sculpt = new THREE.Group(), eyes = new THREE.Group();
+  // Keep just one eye out of the static face for player-controlled avatars.
+  const eye = canWink ? new THREE.Group() : null;
   const dark = look.hair?.color || (variant === 3 ? '#645363' : hair);
   const cap = look.hat?.id === 'visor' || (!look.hat && !look.hair && variant === 0 && !isSeller);
   const wool = look.hat?.id === 'wool';
@@ -107,7 +109,7 @@ function face(a: Studio, isSeller: boolean, variant: number, animated = isSeller
     a.cut(sculpt, dark, [side * .255, .035, .075], [.04, .105, .064]);
     if (isSeller) a.cut(sculpt, gold, [side * .282, -.094, .018], [.021, .027, .021]);
     a.oval(sculpt, '#fb8568', side * .169, -.078, .166, .049, .03, .009).rotation.y = side * .66;
-    a.oval(eyes, '#341f24', side * .111, 0, .203, .025, .047, .013).rotation.y = side * .31;
+    a.oval(eye && side === -1 ? eye : eyes, '#341f24', side * .111, 0, .203, .025, .047, .013).rotation.y = side * .31;
     if (isSeller) {
       a.oval(eyes, '#fff2cc', side * .110 - .005, .019, .215, .006, .008, .004);
       a.oval(sculpt, '#583136', side * .111, .078, .196, .033, .008, .008).rotation.z = -side * .09;
@@ -132,7 +134,7 @@ function face(a: Studio, isSeller: boolean, variant: number, animated = isSeller
     lids.geometry.dispose();
     mouth.geometry.dispose();
   }
-  return { pivot, lids, mouth };
+  return { pivot, lids, mouth, wink: eye ? a.bake(eye) : null };
 }
 
 function vendor(a: Studio, main: THREE.Group) {
@@ -329,7 +331,7 @@ export function createWalker(index: number, resident = false, jersey?: string, c
           ? '#833965'
           : '') ||
     ['#49364a', '#583636', '#4a566d', '#373d55'][variant];
-  const features = face(a, false, variant, resident, look);
+  const features = face(a, false, variant, resident, look, player);
   const head = features.pivot;
   head.position.set(0, 1.473, 0.019);
   head.scale.setScalar(0.921);
@@ -454,6 +456,14 @@ export function createWalker(index: number, resident = false, jersey?: string, c
     a.box(body, gold, -0.139, 0.779, 0.243, 0.036, 0.04, 0.019);
   }
   upper.add(a.bake(body));
+  const wink = features.wink;
+  if (wink) {
+    wink.name = 'wink-eye';
+    wink.position.copy(head.position);
+    wink.rotation.copy(head.rotation);
+    wink.scale.copy(head.scale);
+    upper.add(wink);
+  }
   const limbs = sides.map((side) => {
     const hip = child(pivot, side * 0.107, 0.685, 0),
       leg = new THREE.Group();
@@ -551,6 +561,9 @@ export function createWalker(index: number, resident = false, jersey?: string, c
         features.lids.scale.y = Math.min(1, 0.06 + Math.abs(((t + index) % 4.2) - 2.2) * 13);
         features.mouth.scale.y = speaking ? 0.91 + 0.36 * Math.sin(t * 18) + 0.23 * Math.sin(t * 26) : 0.52;
       }
+      if (wink) {
+        wink.scale.y = head.scale.y * (gesture === 'wink' ? 0.12 : 1);
+      }
       const dt = Math.min(0.14, Math.max(0, t - last));
       last = t;
       momentum += (Number(walking) - momentum) * (1 - Math.exp(-dt * 17));
@@ -583,6 +596,7 @@ export function createWalker(index: number, resident = false, jersey?: string, c
         if (gesture === 'bow') torso.rotation.x = 0.49 + 0.078 * Math.sin(t * 3.41);
         if (gesture === 'laugh') torso.rotation.x = -0.14 + 0.115 * Math.sin(t * 9.4);
         if (gesture === 'pose') torso.rotation.z = -0.148;
+        if (gesture === 'wink') torso.rotation.z = 0.105;
       }
       for (const { hip, knee, arm, elbow, side } of limbs) {
         const stride = side * swing;
@@ -622,6 +636,9 @@ export function createWalker(index: number, resident = false, jersey?: string, c
         } else if (gesture === 'laugh' || gesture === 'heart') {
           arm.rotation.set(-0.75, -side * 0.36, side * 0.07);
           elbow.rotation.set(-1.39, 0, -side * 0.51);
+        } else if (gesture === 'wink' && side === -1) {
+          arm.rotation.set(-0.42, 0, -1.01);
+          elbow.rotation.set(-0.58, 0, -2.48);
         } else if (gesture === 'like' && side === -1) {
           arm.rotation.set(-1.12, 0, -0.07);
           elbow.rotation.set(-0.91, 0, 0.03);

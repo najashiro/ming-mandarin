@@ -4,14 +4,8 @@ import { Icon } from './Icons';
 import { nearestCabinet } from './avenue-layout';
 import { venueNames } from './city';
 import './avenue-ui.css';
-const gestures = [
-  ['wave', '👋', 'Saludar'],
-  ['bow', '🙇', 'Gracias'],
-  ['laugh', '😄', 'Reír'],
-  ['like', '👍', 'Aprobar'],
-  ['heart', '🫶', 'Cariño'],
-  ['pose', '✌️', 'Posar'],
-] as const;
+import { gestures } from './gestures';
+
 export function StreetTools({ club }: { club: Club }) {
   const { venue, wallet, riding } = useSyncExternalStore(club.subscribe, club.get, club.get);
   const [cabinet, setCabinet] = useState<0 | 1 | 2 | null>(null);
@@ -84,15 +78,21 @@ export function StreetTools({ club }: { club: Club }) {
             {gestures.map(([id, glyph, label], i) => (
               <button
                 key={id}
+                aria-label={label}
                 style={{
-                  transform: 'rotate(' + i * 60 + 'deg) translateY(-87px) rotate(-' + i * 60 + 'deg)',
+                  transform:
+                    'rotate(' +
+                    i * (360 / gestures.length) +
+                    'deg) translateY(-87px) rotate(-' +
+                    i * (360 / gestures.length) +
+                    'deg)',
                 }}
                 onClick={() => {
                   club.gesture(id);
                   setWheel(false);
                 }}
               >
-                <span>{glyph}</span>
+                <span aria-hidden="true">{glyph}</span>
                 {label}
               </button>
             ))}

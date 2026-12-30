@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avenueArrival,
+  avenueLanding,
   avenueArrivals,
   avenuePlaces,
   cinemaSeats,
@@ -12,10 +13,27 @@ import {
 } from '@/components/world/avenue-layout';
 import { move, walkable } from '@/components/world/path';
 import { mapHeight, mapWidth, projectPlayer } from '@/components/world/location';
-import { photoFrame } from '@/components/world/crowd';
+import { moveAmongPeople, photoFrame } from '@/components/world/crowd';
 import { readPacket } from '@/components/world/social';
 
 describe('Míng World · avenida sur', () => {
+  it('permite llegar en grupo a los seis locales sin perder el botón al separar los cuerpos', () => {
+    for (const place of avenuePlaces) {
+      const people: { x: number; z: number }[] = [];
+      for (let n = 0; n < 8; n++) {
+        const person = avenueLanding(place, people);
+        expect(walkable(person.x, person.z)).toBe(true);
+        expect(venueAt(person.x, person.z)).toBe(place);
+        for (const other of people)
+          expect(Math.hypot(other.x - person.x, other.z - person.z)).toBeGreaterThan(0.72);
+        people.push(person);
+      }
+      const simultaneous = { ...people[0] };
+      moveAmongPeople(simultaneous, 0, 0, [people[0]]);
+      expect(venueAt(simultaneous.x, simultaneous.z)).toBe(place);
+    }
+  });
+
   it('conecta los seis interiores con el barrio, conserva el pasillo de regreso y valida cada posición enviada', () => {
     for (const place of avenuePlaces) {
       const start = { x: avenueArrival.x, z: 8 };

@@ -1,3 +1,4 @@
+import type { Gesture } from './gestures';
 import type { LineId } from './lines';
 import type { PlayerPosition } from './location';
 import { walkable, type Point } from './path';
@@ -23,7 +24,7 @@ export type Peer = PlayerPosition &
     badge?: string;
     friend?: boolean;
     outfit?: string;
-    gesture?: string;
+    gesture?: Gesture;
     riding?: boolean;
     dueling?: boolean;
   };

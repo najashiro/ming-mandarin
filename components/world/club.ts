@@ -11,6 +11,7 @@ import {
   type Wallet,
   type RecordRow,
 } from './duel-wallet';
+import { gestureMs, isGesture, type Gesture } from './gestures';
 import type { Peer } from './social';
 import type { Room } from './room';
 import type { GameScene } from './scene';
@@ -275,8 +276,8 @@ export function createClub(
     }
     if (companions.blocked(from)) return;
     if (data.kind === 'motion') {
-      const id = String(data.pose);
-      if (!['wave', 'bow', 'laugh', 'like', 'heart', 'pose'].includes(id)) return;
+      const id = data.pose;
+      if (!isGesture(id)) return;
       from.gesture = id;
       game.peers(room.players());
       clearTimeout(timers.get(from.id));
@@ -286,7 +287,7 @@ export function createClub(
           from.gesture = undefined;
           timers.delete(from.id);
           game.peers(room.players());
-        }, 2150),
+        }, gestureMs),
       );
       return;
     }
@@ -429,7 +430,7 @@ export function createClub(
       return nearestSeat(p.x, p.z) || 'A1';
     },
     position: game.position,
-    gesture(id: string) {
+    gesture(id: Gesture) {
       game.gesture(id);
       send({ kind: 'motion', pose: id });
     },

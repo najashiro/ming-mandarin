@@ -94,6 +94,7 @@ export function joinRoom(config: OnlineConfig, me: Identity, game: GameScene, ev
     peer.x = msg.x;
     peer.z = msg.z;
     peer.heading = msg.heading;
+    const availabilityChanged = peer.busy !== msg.busy;
     peer.busy = msg.busy;
     if (firstContact) {
       // A presence diff can arrive after both clients have already spawned.
@@ -120,7 +121,10 @@ export function joinRoom(config: OnlineConfig, me: Identity, game: GameScene, ev
       peer.phrase = msg.phrase;
       events.hear(peer, msg.phrase);
     }
-    game.peers(players());
+    // Movement only updates the 3D layer. A change of availability must
+    // also refresh open invitations and opponent selectors in the club.
+    if (availabilityChanged) publish();
+    else game.peers(players());
   }
   function sync(state: Record<string, unknown[]>) {
     const members: Member[] = [];

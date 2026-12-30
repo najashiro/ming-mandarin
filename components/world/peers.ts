@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createReaction } from './gestures';
 import { lines } from './lines';
 import { createWalker } from './market';
 import { walkable } from './path';
@@ -28,12 +29,14 @@ function makeVisitor(peer: Peer, layer: HTMLElement, scene: T.Scene, select: (id
   badge.className = 'mw-peer-badge';
   const name = document.createElement('bdi');
   badge.append(name);
-  label.append(bubble, badge);
+  const reaction = createReaction();
+  label.append(bubble, reaction.badge, badge);
   layer.append(label);
   return {
     peer,
     walker,
     label,
+    reaction,
     bubble,
     name,
     badge,
@@ -89,6 +92,7 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene, selec
       entry.badge.dataset.rank = peer.badge || 'Bronce';
       entry.badge.dataset.playing = String(!!peer.dueling);
       if (label.dataset.busy !== String(peer.busy)) label.dataset.busy = String(peer.busy);
+      entry.reaction.show(peer.gesture, peer.name);
       const words = peer.phrase ? lines[peer.phrase].zh : '';
       if (bubble.textContent !== words) bubble.textContent = words;
       if (bubble.hidden !== !words) bubble.hidden = !words;
@@ -140,6 +144,9 @@ export function createPeerLayer(canvas: HTMLCanvasElement, scene: T.Scene, selec
       const left = Math.round((1 + projected.x) * 0.5 * width);
       const top = Math.round((1 - projected.y) * 0.5 * height);
       if (entry.left !== left || entry.top !== top) {
+        // In a short landscape viewport there may be no room over the name.
+        if (top < 98) label.dataset.dock = left < width / 2 ? 'right' : 'left';
+        else if (label.dataset.dock) delete label.dataset.dock;
         label.style.transform = `translate3d(${left}px,${top}px,0) translate(-50%,-100%)`;
         entry.left = left;
         entry.top = top;

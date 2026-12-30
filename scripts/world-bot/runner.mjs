@@ -13,7 +13,13 @@ const scenarios = [
   ['encounter', 'Encuentro en la calle y voces', 'runEncounter', true],
   ['social', 'Misión en pareja y chat', 'runSocial', true],
   ['duel', 'Duelo de escucha', 'runDuel', true],
+  ['cinema', 'Una sesión de cine para dos', 'runCinema', true],
+  ['arcade', 'Dos jugadores en el salón de juegos', 'runArcade', true],
+  ['outings', 'Paseo de dos amigos por la avenida', 'runOutings', true],
+  ['gestures', 'Gestos compartidos y cambio de cámara', 'runGestures', true],
+  ['journey', 'Las ocho misiones por los barrios de Pekín', 'runJourney', true],
   ['explore', 'Exploración de controles', 'runExplore'],
+  ['savings', 'Bicicletas y apartamentos con saldo de prueba local', 'runSavings', true],
 ];
 const expect = check.configure({ timeout: 10000 });
 const { values: args } = parseArgs({
@@ -25,7 +31,7 @@ const { values: args } = parseArgs({
     help: { type: 'boolean' },
   },
 });
-const ids = args.only?.split(',') ?? scenarios.map((s) => s[0]);
+const ids = args.only?.split(',') ?? scenarios.map((s) => s[0]).filter((id) => id !== 'savings');
 const seed = Number(args.seed ?? randomInt(0x100000000)),
   steps = Number(args.steps);
 if (
@@ -58,7 +64,7 @@ async function loadWorld(name) {
       configFile: false,
       envDir: false,
       appType: 'custom',
-      server: { middlewareMode: true, watch: null, hmr: false },
+      server: { middlewareMode: true, watch: null, hmr: false, ws: false },
       optimizeDeps: { noDiscovery: true },
     });
   }
@@ -164,6 +170,9 @@ async function run([id, title, fn, paired = false]) {
     ).toHaveAttribute('data-count', String(n), { timeout: 16000 });
   try {
     const url = gameUrl();
+    if (id === 'savings' && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+      throw new SetupError('Para probar con saldo simulado usa una compilación local de Míng World.');
+    }
     const scenario = await import('./' + (id === 'duel' ? 'social' : id) + '.mjs');
     async function joinPlayer(profile, alias, avatar) {
       let browser;
@@ -178,6 +187,7 @@ async function run([id, title, fn, paired = false]) {
       }
       browsers.push(browser);
       const person = await createPlayer({ browser, profile, url, room, alias, avatar, observe });
+      if (id === 'savings') await scenario.prepareWallet(person.page, loadWorld);
       await person.enter();
       await count(person.page, browsers.length);
       await expect

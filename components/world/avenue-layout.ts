@@ -13,6 +13,24 @@ export const avenueArrivals: Record<AvenuePlace, PlayerPosition> = {
   home: { x: 3.08, z: 34.5, heading: 90 },
 };
 
+// Leave the middle of each doorway open. If two players arrive before
+// their position packets cross, a 0.72 m separation still leaves both
+// within the interaction zone, even on the west side of the avenue.
+export function avenueLanding(place: AvenuePlace, people: readonly { x: number; z: number }[]): PlayerPosition {
+  const entry = avenueArrivals[place];
+  const side = Math.sign(entry.x);
+  for (const lateral of [3.4, 4.3]) {
+    for (const offset of [0, 0.9, -0.9, 1.8, -1.8]) {
+      const x = lateral * side;
+      const z = entry.z + offset;
+      if (avenueWalkable(x, z) && people.every((p) => Math.hypot(p.x - x, p.z - z) > 0.8)) {
+        return { x, z, heading: entry.heading };
+      }
+    }
+  }
+  return entry;
+}
+
 // Dimensions shared by the world, room packets, companion finding, and map.
 // Keep imports here free of WebGL code so the invitation can start quickly.
 export function venueAt(x: number, z: number): AvenuePlace | null {

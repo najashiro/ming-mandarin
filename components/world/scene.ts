@@ -1,7 +1,9 @@
 import * as T from 'three';
+import { createReaction, gestureMs, type Gesture } from './gestures';
 import { verticalFov } from './camera';
-import { buildAvenue, avenueArrival, avenueArrivals, type AvenuePlace, venueAt } from './avenue';
+import { buildAvenue, avenueArrival, type AvenuePlace, venueAt } from './avenue';
 import { buildStreet } from './street';
+import { avenueLanding } from './avenue-layout';
 import { createMarket, createWalker } from './market';
 import { home, move, walkable } from './path';
 import { playerPosition, type PlayerPosition } from './location';
@@ -47,7 +49,9 @@ export function mountStreet(
   let avenue: ReturnType<typeof buildAvenue> | undefined;
   let onVenue: ((place: AvenuePlace | null) => void) | null = null;
   let venue: AvenuePlace | null = null;
-  let gesture = '',
+  let reaction: ReturnType<typeof createReaction> | undefined;
+  let gesture: Gesture | undefined;
+  let headHeight = 1.85,
     gestureEnd = 0,
     riding = false,
     decor = 0;
@@ -310,6 +314,10 @@ export function mountStreet(
     const dt = last ? Math.min(0.065, (now - last) / 1000) : 0;
     last = now;
     if (mode !== 'pause') clock += dt;
+    if (gesture && now >= gestureEnd) {
+      gesture = undefined;
+      reaction?.show(undefined, '');
+    }
     if (actor) actor.group.visible = false;
     if (mode === 'outside' || mode === 'pause') {
       const key = (code: string) => Number(keys.has(code));
@@ -369,7 +377,7 @@ export function mountStreet(
             travelled > 0.001 && speed > 0.01,
             false,
             Math.min(1, Math.max(0, (waveAt + 1.65 - clock) * 4)),
-            clock < gestureEnd ? gesture : '',
+            gesture ?? '',
             cycling,
             running,
           );
@@ -450,11 +458,37 @@ export function mountStreet(
       update(clock + i * 1.26, true);
     });
     if (mode === 'outside') multiplayer?.render(camera, dt, clock, lastWidth, lastHeight);
+    if (gesture && reaction && actor) {
+      // Anchor just above the current hairstyle or hat. If a companion's
+      // face lines up with our reaction, shift it to the side of our head.
+      const badge = reaction.badge;
+      const firstPerson = !actor.group.visible;
+      badge.classList.toggle('mw-reaction-first', firstPerson);
+      if (!firstPerson) {
+        project.set(player.x, headHeight + (riding ? 0.1 : 0), player.z).project(camera);
+        const x = Math.round(((1 + project.x) * lastWidth) / 2);
+        const y = Math.round(((1 - project.y) * lastHeight) / 2);
+        const overlap = others.some((p) => {
+          project.set(p.x, p.riding ? 1.57 : 1.47, p.z).project(camera);
+          const dx = ((1 + project.x) * lastWidth) / 2 - x;
+          const dy = ((1 - project.y) * lastHeight) / 2 - y;
+          return Math.abs(project.z) < 1 && Math.abs(dx) < 47 && dy > -78 && dy < 10;
+        });
+        badge.classList.toggle('mw-reaction-side', overlap);
+        if (badge.style.left !== x + 'px') badge.style.left = x + 'px';
+        if (badge.style.top !== y + 'px') badge.style.top = y + 'px';
+      } else {
+        badge.classList.remove('mw-reaction-side');
+        if (badge.style.left) badge.style.removeProperty('left');
+        if (badge.style.top) badge.style.removeProperty('top');
+      }
+      badge.hidden = mode !== 'outside';
+    }
     placeMarker();
     if (actor && !actor.group.visible && venue === 'shop') {
       actor.group.position.set(player.x, 0, player.z);
       actor.group.rotation.y = angle + Math.PI;
-      actor.update(clock * 1.6, false, false, 0, clock < gestureEnd ? gesture : '');
+      actor.update(clock * 1.6, false, false, 0, gesture ?? '');
     }
     avenue?.update(player.x, player.z, clock, !!profile);
     renderer.render(scene, camera);
@@ -513,7 +547,7 @@ export function mountStreet(
     },
     avenue(place?: AvenuePlace) {
       if (!profile) return;
-      this.meet(place ? avenueArrivals[place] : avenueArrival);
+      this.meet(place ? avenueLanding(place, others) : avenueArrival);
     },
     mobility(ride: boolean) {
       riding = ride;
@@ -524,9 +558,16 @@ export function mountStreet(
       avenue?.decorate(style);
       last = 0;
     },
-    gesture(id: string) {
+    gesture(id: Gesture) {
+      if (!actor || !alive) return;
+      if (!reaction) {
+        reaction = createReaction();
+        reaction.badge.classList.add('mw-reaction-self');
+        canvas.after(reaction.badge);
+      }
       gesture = id;
-      gestureEnd = clock + 2.4;
+      gestureEnd = performance.now() + gestureMs;
+      reaction.show(id, 'Tú');
       if (id === 'wave') waveAt = clock;
     },
     async photo(): Promise<Blob | null> {
@@ -561,7 +602,7 @@ export function mountStreet(
         actor.group.position.set(player.x, 0, player.z);
         actor.group.visible = true;
         actor.group.rotation.y = yaw;
-        actor.update(clock, false, false, 0, clock < gestureEnd ? gesture : 'pose', riding, false);
+        actor.update(clock, false, false, 0, gesture ?? 'pose', riding, false);
         multiplayer?.render(shot, 0, clock, lastWidth, lastHeight);
         renderer.render(scene, shot);
         ctx.drawImage(canvas, 0, 0);
@@ -597,6 +638,7 @@ export function mountStreet(
       if (index !== null) {
         actor = createWalker(index, false, kit(index, outfit), outfit);
         actor.group.visible = false;
+        headHeight = new T.Box3().setFromObject(actor.group, true).max.y + 0.045;
         scene.add(actor.group);
       }
       last = 0;
@@ -655,7 +697,10 @@ export function mountStreet(
         angle = yaw;
         pitch = -0.074;
       }
-      if (next !== 'outside') multiplayer?.hide();
+      if (next !== 'outside') {
+        multiplayer?.hide();
+        if (reaction) reaction.badge.hidden = true;
+      }
       mode = next;
       sampleStart = 0;
       samples = 0;
@@ -682,6 +727,8 @@ export function mountStreet(
       destination = id;
     },
     reset() {
+      gesture = undefined;
+      reaction?.show(undefined, '');
       destination = null;
       Object.assign(player, home);
       angle = 0;
@@ -701,6 +748,7 @@ export function mountStreet(
       events.abort();
       observer.disconnect();
       stadium?.remove();
+      reaction?.badge.remove();
       avenue?.dispose();
       onVenue = null;
       multiplayer?.dispose();

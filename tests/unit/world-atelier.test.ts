@@ -1,3 +1,4 @@
+import { gestures, isGesture } from '@/components/world/gestures';
 import { describe, it, expect } from 'vitest';
 import { catalog, kit, lookFor, outfits, quote, tryOn, validOutfit } from '../../components/world/outfits';
 import { createWalker } from '../../components/world/market';
@@ -42,6 +43,22 @@ describe('Armario del multijugador', () => {
     }
     expect(new Set(catalog.map((x) => x.id)).size).toBe(catalog.length);
   });
+  it('limita la rueda a gestos conocidos y vuelve a abrir el ojo después del guiño', () => {
+    expect(new Set(gestures.map(([key]) => key)).size).toBe(gestures.length);
+    for (const [key] of gestures) expect(isGesture(key)).toBe(true);
+    for (const unknown of [null, ['wink'], {}, 'pose1', 'constructor'])
+      expect(isGesture(unknown)).toBe(false);
+    for (const i of [0, 1, 2, 3]) {
+      const avatar = createWalker(i, false, kit(i, ''));
+      const eye = avatar.group.getObjectByName('wink-eye')!;
+      const open = eye.scale.y;
+      avatar.update(0, false, false, 0, 'wink');
+      expect(eye.scale.y).toBeLessThan(open / 4);
+      avatar.update(1, false, false, 0, 'wave');
+      expect(eye.scale.y).toBe(open);
+      avatar.dispose();
+    }
+  });
   it('mantiene el avatar sobre el suelo y anima todas las combinaciones, gestos y bicicleta', () => {
     for (const [i, outfit] of [
       '',
@@ -54,7 +71,7 @@ describe('Armario del multijugador', () => {
       const size = new Box3().setFromObject(model.group);
       expect(size.min.y).toBeGreaterThan(-0.1);
       expect(size.max.y).toBeGreaterThan(1.5);
-      for (const gesture of ['wave', 'bow', 'laugh', 'like', 'pose', 'heart', '']) {
+      for (const gesture of [...gestures.map(([key]) => key), '']) {
         model.update(1, true, false, 0, gesture, false, true);
         model.update(2, true, false, 0, '', true);
         const next = new Box3().setFromObject(model.group);

@@ -2,7 +2,7 @@
 
 Abre **Probar Ming World.command** con doble clic en el Finder. El bot recorre la versión multijugador y abre el informe en el navegador al terminar. En esta copia de trabajo ya están instaladas sus dependencias.
 
-Cada ejecución utiliza perfiles vacíos y una sala temporal exclusiva por recorrido. Para probar una compra, el bot primero consigue el dinero jugando. Los mensajes de prueba se intercambian entre los dos bots.
+El recorrido normal usa perfiles vacíos y una sala temporal exclusiva por ruta. Cada bot gana dinero jugando antes de comprar. Los mensajes de prueba se intercambian entre los dos bots.
 
 ## Dos bots en la calle
 
@@ -23,9 +23,20 @@ Desde la raíz del repositorio, ejecuta `pnpm bot:world`. Usa `pnpm bot:world --
 | `encounter` | Encuentro de dos avatares, proximidad, mensajes, reproducción de cada turno en ambos navegadores y salida del compañero. |
 | `social` | Invitación, respuesta incorrecta, ayuda individual, turnos, recompensa, chat y salida del compañero. |
 | `duel` | Carrera de escucha de cinco rondas. Verifica las preguntas, ambos marcadores y los premios del ganador y el participante. |
+| `cinema` | Dos repartidores ganan ¥10 por persona. Verifican el rechazo sin cargo, la invitación aceptada, las butacas contiguas, la reproducción de un corto completo, la ayuda individual y las entradas guardadas. |
+| `arcade` | Los dos prueban las tres máquinas individuales, repiten el laberinto y compiten en caracteres, dragones y orden de frases. Verifican disponibilidad del rival, premios y clasificación. |
+| `outings` | Negociación de fresas, palabras de la semana, bebidas, armario, foto de grupo, amistad, tonos y límites de saldo de las compras grandes. |
+| `gestures` | Ambos perfiles se ven intercambiar los siete gestos, incluido el guiño. Verifican la cámara, el giro de pantalla y la desaparición de los símbolos. |
+| `journey` | Los dos completan las ocho misiones en distinto orden y verifican los sellos, el reloj, los pagos y el acceso al cumpleaños. |
 | `explore` | Combina gestos, cámara y menús en distintos tamaños. Después gira la pantalla en los seis locales y comprueba qué control recibe cada toque. |
 
 El bot busca además errores de JavaScript, fallos de recursos, pérdidas de WebGL y escenas vacías al entrar. Si una acción impide continuar, conserva la evidencia y pasa al siguiente recorrido independiente. Un fallo de preparación que impida entrar con seguridad detiene las pruebas.
+
+## Cartelera y compras locales
+
+El cine selecciona una película por ejecución. Usa `pnpm bot:world --only cinema --seed 0` para ver **Mi nuevo amigo**, `1` para **Un día en Pekín**, `2` para **Feliz cumpleaños** y `3` para **En el mercado**. El bot deja que transcurra la función entera.
+
+La prueba opcional `pnpm bot:world --only savings` requiere `WORLD_BOT_URL` con la invitación completa de una compilación local en `127.0.0.1` o `localhost`. Es independiente del recorrido normal y comienza con ¥650 simulados por perfil desechable para pagar bicicleta y apartamento. Verifica que montar de nuevo y cambiar la decoración sean gratuitos. El bot rechaza esta prueba en el sitio publicado.
 
 ## Leer y repetir una prueba
 

@@ -106,7 +106,7 @@ export function Atelier({ club }: { club: Club }) {
             </button>
           )}
           {choices.map((o) => {
-            const selected = o.slot === 'set' ? pick === o.id : preview[o.slot]?.id === o.id;
+            const selected = (preview[o.slot]?.id ?? '') === o.id;
             const owned =
               inWardrobe(o.id, wallet.owned) || !o.price || (o.id === 'bear' && preview.set?.id === 'panda');
             return (

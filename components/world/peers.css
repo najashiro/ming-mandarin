@@ -63,3 +63,77 @@
   background: inherit;
   transform: rotate(45deg);
 }
+
+/* Keep reactions separate from the clickable name and the Mandarin subtitle. */
+.mw-reaction {
+  --size: clamp(42px, 7.3vmin, 58px);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+  font: calc(var(--size) * .65)/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  border: 2px solid #fff6d6;
+  border-radius: 50%;
+  background: #103c34f7;
+  box-shadow: 0 3px 8px #09282040, inset 0 0 0 2px #3c7162;
+  transform-origin: center bottom;
+  animation: mw-reaction-pop 360ms ease-out;
+}
+.mw-reaction-self {
+  position: absolute;
+  translate: -50% -100%;
+  margin-top: -3px;
+  z-index: 1;
+  border-color: #ffe39c;
+}
+.mw-reaction-self::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  border: 7px solid transparent;
+  border-top-color: #ffe39c;
+  border-bottom: 0;
+}
+.mw-reaction-side {
+  translate: 52% -90%;
+}
+.mw-reaction-side::after {
+  left: 1px;
+  bottom: -2px;
+  transform: rotate(43deg);
+}
+.mw-peer[data-dock] .mw-reaction {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 6px);
+}
+.mw-peer[data-dock='left'] .mw-reaction {
+  right: calc(100% + 6px);
+  left: auto;
+}
+.mw-reaction-first {
+  top: calc(var(--t) + var(--r) + 55px);
+  right: calc(var(--right) + 54px);
+  margin-top: 0;
+  translate: none;
+  --size: 43px;
+}
+.mw-reaction-first::after {
+  display: none;
+}
+@keyframes mw-reaction-pop {
+  0% { opacity: 0; transform: scale(.55) rotate(-7deg); }
+  58% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+  100% { transform: scale(1); }
+}
+@media (max-height: 415px) {
+  .mw-reaction { --size: 36px; }
+  .mw-reaction-first { top: calc(var(--t) + var(--r) + 49px); right: calc(var(--right) + 46px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mw-reaction { animation: none; }
+}
