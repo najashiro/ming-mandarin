@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "build:world": "node scripts/build-world-online.mjs",
+    "bot:world": "node scripts/world-bot/runner.mjs",
     "start": "next start",
     "lint": "eslint . --ignore-pattern .next",
     "typecheck": "tsc --noEmit",
