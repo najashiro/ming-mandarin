@@ -309,6 +309,7 @@ export function CityMenu({ club, view }: { club: Club; view: View }) {
     return order ? (
       <Checkout
         kind="cafe"
+        avatar={club.me.avatar}
         price={3}
         onAccept={() => {
           setOrder(false);

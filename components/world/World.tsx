@@ -514,6 +514,7 @@ export default function World({ online }: { online?: OnlineConfig }) {
         <Multiplayer
           progress={progress}
           coins={setClubCoins}
+          onAvatar={(index) => audio.current?.setAvatar(index)}
           config={online}
           game={engine}
           screen={social || outside ? panel : 'away'}

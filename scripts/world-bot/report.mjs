@@ -32,30 +32,42 @@ async function picture(dir, shot) {
   </summary><p>${escape(shot.step)}</p></details>`;
 }
 
-async function audioClip(dir, clip, listener, phrase) {
+async function audioClip(dir, clip, label, phrase) {
   if (typeof clip.file !== 'string' || !/^encounter-\d+\.mp3$/.test(clip.file)) {
     throw Error('Nombre de audio no válido.');
   }
   const data = await readFile(join(dir, clip.file), 'base64');
-  const label = 'Lo que oye ' + listener;
   return `<div><small>${escape(label)} · <b>${escape(clip.voice)}</b></small>
-    <audio controls preload="none" aria-label="${escape(label + ' · ' + phrase)}" src="data:audio/mpeg;base64,${data}"></audio></div>`;
+    <audio controls preload="none" aria-label="${escape(label + ' · ' + clip.voice + ' · ' + phrase)}" src="data:audio/mpeg;base64,${data}"></audio></div>`;
 }
 
-function compareGreeting([first, next]) {
+function compareVoices(lines) {
+  const [first, next] = lines;
   if (!next || first.speaker === next.speaker || first.avatar === next.avatar || first.zh !== next.zh)
     return '';
   const same = first.own.file === next.own.file;
-  const changed = [first, next].filter((line) => line.heard.file !== line.own.file).length;
-  const received = [
-    'Cada compañero oyó la misma grabación que quien habló.',
-    'En uno de los dos turnos, el compañero oyó una grabación distinta.',
-    'En ambos turnos, el compañero oyó una grabación distinta de la que oyó quien habló.',
-  ];
+  const changed = lines.filter((line) => line.heard.file !== line.own.file).length;
+  const last = lines.at(-1);
+  const previous = lines.at(-2);
+  const farewell =
+    lines.length >= 4 &&
+    previous.zh === last.zh &&
+    previous.avatar === first.avatar &&
+    last.avatar === next.avatar &&
+    previous.own.file !== last.own.file &&
+    previous.own.voice === first.own.voice &&
+    last.own.voice === next.own.voice;
+  const phrase = (line) => '«<span lang="zh-Hans">' + escape(line.zh) + '</span>»';
+  const comparison = same
+    ? 'con la misma grabación de ' + escape(first.own.voice)
+    : 'con grabaciones distintas de ' + escape(first.own.voice) + ' y ' + escape(next.own.voice);
+  const received = changed
+    ? 'En ' + changed + ' de ' + lines.length + ' turnos, el compañero oyó una grabación distinta.'
+    : 'En cada turno, los dos dispositivos reprodujeron el mismo MP3 con la voz de quien habló. Cada reproductor corresponde a un turno.';
   return `<aside class="comparison">
-    <strong>Los avatares ${escape(first.avatar)} y ${escape(next.avatar)} dijeron «<span lang="zh-Hans">${escape(first.zh)}</span>»
-    ${same ? 'con la misma grabación de ' + escape(first.own.voice) : 'con grabaciones distintas'}.</strong>
-    <p>${received[changed]}</p></aside>`;
+    <strong>Los avatares ${escape(first.avatar)} y ${escape(next.avatar)} dijeron ${phrase(first)}${farewell && !same ? ' y ' + phrase(last) : ''}
+    ${comparison}.</strong>
+    <p>${received}</p></aside>`;
 }
 
 async function conversation(dir, lines) {
@@ -63,18 +75,20 @@ async function conversation(dir, lines) {
   const turns = await Promise.all(
     lines.map(async (line, i) => {
       const { speaker, listener, avatar, zh, py, es, own, heard } = line;
+      const clips =
+        own.file === heard.file
+          ? await audioClip(dir, own, 'Lo que oyeron ' + speaker + ' y ' + listener, zh)
+          : (await audioClip(dir, own, 'Lo que oyó ' + speaker, zh)) +
+            (await audioClip(dir, heard, 'Lo que oyó ' + listener, zh));
       return `<section class="turn">
         <small>${i + 1} · <b>${escape(speaker)}</b> · Avatar ${escape(avatar)}</small>
         <h4 lang="zh-Hans">${escape(zh)}</h4>
         <details><summary>Pinyin y español</summary>
           <p lang="zh-Latn">${escape(py)}</p><p>${escape(es)}</p></details>
-        <div class="clips">
-          ${await audioClip(dir, own, speaker, zh)}
-          ${await audioClip(dir, heard, listener, zh)}
-        </div></section>`;
+        <div class="clips">${clips}</div></section>`;
     }),
   );
-  return `<h3>Conversación en la calle</h3>${compareGreeting(lines)}
+  return `<h3>Conversación en la calle</h3>${compareVoices(lines)}
     <div class="exchange">${turns.join('')}</div><h3>Comprobaciones</h3>`;
 }
 

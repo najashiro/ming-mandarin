@@ -25,7 +25,7 @@ await build({
 await cp('public/audio/world', dest + '/audio/world', { recursive: true });
 await mkdir(dest + '/audio/mandarin', { recursive: true });
 const lines = await readFile('components/world/lines.ts', 'utf8');
-const counter = await readFile('components/world/Checkout.tsx','utf8');
+const counter = await readFile('components/world/checkout-lines.ts','utf8');
 const recordings = new Set((lines+counter).match(/\/audio\/mandarin\/[\w-]+\.mp3/g));
 if (!recordings.size) throw new Error('No se encontraron los audios de las misiones.');
 for (const src of recordings) await cp('public' + src, dest + src);

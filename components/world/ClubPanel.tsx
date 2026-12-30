@@ -484,6 +484,7 @@ function BoxOffice({ club, state }: Props) {
     return (
       <Checkout
         kind="film"
+        avatar={club.me.avatar}
         price={p ? 10 : 5}
         onClose={() => setCheckout(false)}
         onAccept={() => {

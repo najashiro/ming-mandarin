@@ -1,8 +1,8 @@
 import type { LineId } from './lines';
 
 // Each partner knows a different part of the exchange. The other role's clues
-// are never displayed. Seat 0 uses the existing NPC recordings and seat 1 the
-// player recordings, regardless of which student invited the other.
+// are never displayed. Seats determine the prompts. Each student speaks with
+// their avatar's voice, and the practice partner keeps the NPC recordings.
 type Prompt = [clue: string, answer: LineId, alt1: LineId, alt2: LineId];
 type Script = { title: string; level: string; roles: [string, string]; prize: number; turns: Prompt[] };
 export const missions: Record<'intro' | 'market', Script> = {

@@ -1,89 +1,51 @@
 import { useState, useEffect, useRef } from 'react';
-import { lines } from './lines';
+import { avatarLineSource } from './avatar-voice';
+import { counter, options, type Answer } from './checkout-lines';
 import { Icon } from './Icons';
 import { listen, speechEngine } from './media';
 import { learningEvent } from './learning';
 
-// Mandarin turns and glosses from L7 (DLG-L7-2, PH-L7-40e448eeb2e66320),
-// L2–3 drinks and L4 plans. All audio is from the existing Míng archive.
-const counter = {
-  ...lines,
-  fitting: {
-    zh: '您看这件怎么样？',
-    py: 'Nín kàn zhè jiàn zěnmeyàng?',
-    es: '¿Qué le parece este?',
-    src: '/audio/mandarin/l7-e772f96ac451f577.mp3',
-  },
-  fits: {
-    zh: '这件不错。',
-    py: 'Zhè jiàn búcuò.',
-    es: 'Esta está bastante bien.',
-    src: '/audio/mandarin/l7-d4074f7403c560aa.mp3',
-  },
-  expensive: {
-    zh: '太贵了！',
-    py: 'Tài guì le!',
-    es: '¡Es demasiado caro!',
-    src: '/audio/mandarin/l7-e6921dc9b41f1965.mp3',
-  },
-  drink: {
-    zh: '你要什么饮料？',
-    py: 'Nǐ yào shénme yǐnliào?',
-    es: '¿Qué bebida quieres?',
-    src: '/audio/mandarin/example-d7cf68ed3445e3d4.mp3',
-  },
-  tea: { zh: '我要茶。', py: 'Wǒ yào chá.', es: 'Quiero té.', src: '/audio/mandarin/l3-s-5cd849192f.mp3' },
-  coffee: {
-    zh: '我要咖啡。',
-    py: 'wǒ yào kāfēi.',
-    es: 'Quiero café.',
-    src: '/audio/mandarin/vocab-7ed07f99e762857a8aaa.mp3',
-  },
-};
 type Key = keyof typeof counter;
-const options = {
-  shop: ['fitting', 'fits', 'expensive'],
-  film: ['goToMovie', 'greatIdea', 'noTime'],
-  cafe: ['drink', 'tea', 'coffee'],
-} as const;
 export function Checkout({
   kind,
+  avatar,
   price,
   onAccept,
   onClose,
 }: {
   kind: keyof typeof options;
+  avatar: number;
   price: number;
   onAccept: () => void;
   onClose: () => void;
 }) {
   const [question, yes, no] = options[kind];
-  const [selection, choose] = useState<Key | null>(null),
+  const [selection, choose] = useState<Answer | null>(null),
     [help, hint] = useState(false),
     [speaking, say] = useState(false),
     [notice, tell] = useState('');
   const audio = useRef<HTMLAudioElement>(null),
     cancel = useRef<(() => void) | null>(null);
-  function play(id: Key) {
+  function play(src: string) {
     const a = audio.current;
     if (!a) return;
-    a.src = id === 'pay' ? '/audio/world/player/pay.mp3' : counter[id].src;
+    a.src = src;
     void a.play().catch(() => {});
   }
   useEffect(() => {
     const a = audio.current;
-    play(question);
+    play(counter[question].src);
     return () => {
       cancel.current?.();
       a?.pause();
     };
   }, [question]);
-  function pick(key: Key, voice = false) {
+  function pick(key: Answer, voice = false) {
     cancel.current?.();
     say(false);
     tell('');
     choose(key);
-    play(key);
+    play(avatarLineSource(key, avatar));
     learningEvent(voice ? 'voice' : 'talk', counter[question].zh, true, help);
   }
   function mic() {
@@ -128,7 +90,7 @@ export function Checkout({
     <div className="av-check">
       <audio ref={audio} />
       <div className="av-row">
-        <button aria-label="Repetir pregunta" onClick={() => play(question)}>
+        <button aria-label="Repetir pregunta" onClick={() => play(counter[question].src)}>
           <Icon name="replay" />
           {phrase(question)}
         </button>
@@ -152,7 +114,8 @@ export function Checkout({
         <button
           className="mw-social-primary"
           onClick={() => {
-            play('pay');
+            // Checkout unmounts immediately on payment. Let this last line finish.
+            void new Audio(avatarLineSource('pay', avatar)).play().catch(() => {});
             onAccept();
           }}
           aria-label={'Pagar ¥' + price}

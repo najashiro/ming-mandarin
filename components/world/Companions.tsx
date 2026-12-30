@@ -150,7 +150,7 @@ function Conversation({ controller: c, state: s }: Panel) {
           <div key={entry.at + '-' + i} data-own={entry.own}>
             <small>{entry.own ? 'Tú' : partner}</small>
             {entry.line ? (
-              <button onClick={() => c.replay(entry.line!, !!entry.player)} lang="zh-CN">
+              <button onClick={() => c.replay(entry)} lang="zh-CN">
                 <span>
                   {entry.text}
                   {help && (

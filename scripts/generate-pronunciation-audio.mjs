@@ -8,6 +8,7 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, '..');
 const manifestDefinitions = [
   { path: path.join(projectDirectory, 'docs', 'world-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'world'), scope: 'world', optIn: true },
+  { path: path.join(projectDirectory, 'docs', 'world-avatar-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'world'), scope: 'world-avatars', optIn: true },
   { path: path.join(projectDirectory, 'data', 'lesson6-dialogue-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'mandarin'), scope: 'lesson6-dialogues' },
   { path: path.join(projectDirectory, 'docs', 'lesson7-audio-carrier-plan.json'), directory: path.join(projectDirectory, 'output', 'audio', 'lesson7-carriers'), scope: 'lesson7-carriers', optIn: true },
   { path: path.join(projectDirectory, 'data', 'lesson7-audio.json'), directory: path.join(projectDirectory, 'public', 'audio', 'mandarin'), scope: 'lesson7' },
@@ -45,7 +46,7 @@ const manifests = await Promise.all(manifestDefinitions
   .filter(definition => scope ? definition.scope === scope : !definition.optIn)
   .map(async (definition) => {
     const manifest = JSON.parse(await readFile(definition.path, 'utf8'));
-    const clips = definition.scope === 'world'
+    const clips = ['world', 'world-avatars'].includes(definition.scope)
       ? manifest.clips.map(clip => ({
           ...clip,
           model: manifest.model,
@@ -72,7 +73,7 @@ if (allowedIds && (selectedClips.length !== allowedIds.length || selectedClips.s
 
 if (dryRun) {
   const existing = selectedClips.filter(clip => existsSync(path.join(clip.directory, clip.file))).length;
-  if (scope === 'world') {
+  if (scope === 'world' || scope === 'world-avatars') {
     const player = selectedClips.filter(clip => clip.role === 'player').length;
     console.log(`Dry-run: ${selectedClips.length} clips; ${existing} existentes; ${selectedClips.length - existing} faltantes; ${player} del jugador; ${selectedClips.length - player} de otros personajes.`);
     process.exit(0);
@@ -109,7 +110,7 @@ while (cursor < selectedClips.length) {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: scope === 'world' ? clip.model : process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts',
+      model: clip.standaloneInstructions ? clip.model : process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts',
       voice: clip.voice || voice,
       input: clip.speechInput || clip.input,
       instructions: clip.standaloneInstructions || `${baseInstructions} ${clip.instructions}`,
@@ -136,6 +137,6 @@ while (cursor < selectedClips.length) {
   if (generated % 25 === 0) console.log(`Generados: ${generated}/${selectedClips.length}`);
 }
 }
-await Promise.all(Array.from({ length: scope === 'lesson7-carriers' || scope === 'lesson7' || scope === 'vocabulary-examples' || scope === 'vocabulary' || scope === 'hanzi' || scope === 'hide-and-seek' || scope === 'directions' || scope === 'games' || scope === 'time' || scope === 'lesson4' || scope === 'lesson5' ? 3 : 1 }, () => generateNext()));
+await Promise.all(Array.from({ length: scope === 'world-avatars' || scope === 'lesson7-carriers' || scope === 'lesson7' || scope === 'vocabulary-examples' || scope === 'vocabulary' || scope === 'hanzi' || scope === 'hide-and-seek' || scope === 'directions' || scope === 'games' || scope === 'time' || scope === 'lesson4' || scope === 'lesson5' ? 3 : 1 }, () => generateNext()));
 
 console.log(`Listo: ${generated} clips nuevos; ${selectedClips.length - generated} ya existentes.`);

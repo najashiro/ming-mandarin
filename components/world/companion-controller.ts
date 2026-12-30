@@ -4,12 +4,13 @@ import type { Room } from './room';
 import { distance, type Peer } from './social';
 import { lines, type LineId } from './lines';
 import { lineSource } from './media';
+import { avatarLineSource } from './avatar-voice';
 import { learningEvent } from './learning';
 import { newPair, type Pair, type PrivateChannel } from './companion-channel';
 import { isActivity, isQuest, cleanChat, missions, type Activity } from './companion-missions';
 import { createVoice, initialCall, type CallState } from './companion-voice';
 
-type Message = { text: string; own: boolean; at: number; line?: LineId; player?: boolean };
+type Message = { text: string; own: boolean; at: number; line?: LineId; avatar?: number };
 type Phase = 'closed' | 'hub' | 'incoming' | 'waiting' | 'active' | 'complete' | 'ended';
 type State = CallState & {
   phase: Phase;
@@ -184,10 +185,11 @@ export function createCompanions(
         if (state.key === token && !gone) finish('Se perdió la conexión.');
       });
   }
-  function replay(line: LineId, player: boolean) {
+  function replay({ line, avatar }: Message) {
+    if (!line) return;
     audio ??= new Audio();
     audio.pause();
-    audio.src = lineSource(line, player ? 'player' : 'npc');
+    audio.src = avatar === undefined ? lineSource(line, 'npc') : avatarLineSource(line, avatar);
     void audio.play().catch(() => {});
   }
   function npc() {
@@ -216,9 +218,9 @@ export function createCompanions(
       if (own) update({ notice: 'Escucha de nuevo y prueba otra respuesta.' });
       return;
     }
-    const player = turn % 2 === 1;
-    const entry = { line, player, text: lines[line].zh, at: Date.now(), own };
-    if (own || !state.muted) replay(line, player);
+    const avatar = own ? me.avatar : state.peer?.avatar;
+    const entry = { line, avatar, text: lines[line].zh, at: Date.now(), own };
+    if (own || !state.muted) replay(entry);
     const complete = turn + 1 === script.turns.length;
     update({
       turn: turn + 1,

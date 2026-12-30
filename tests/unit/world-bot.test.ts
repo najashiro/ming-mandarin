@@ -12,8 +12,63 @@ const room = 'qa-' + randomUUID();
 const invitation = 'https://example.org/pekin-' + 'a'.repeat(32);
 afterEach(() => vi.unstubAllEnvs());
 
+function encounterReport(exchange: unknown[]) {
+  return {
+    started: new Date().toISOString(),
+    seed: 1,
+    ms: 1,
+    steps: 1,
+    runs: [
+      {
+        id: 'encounter',
+        title: 'Encuentro',
+        devices: 'Prueba',
+        ms: 1,
+        status: 'ok',
+        steps: [],
+        shots: [],
+        issues: [],
+        exchange,
+      },
+    ],
+  };
+}
+
 describe('Bot de pruebas de Míng World', () => {
-  it('compara el saludo de ambos avatares y limita las muestras a los MP3 del encuentro', async () => {
+  it('ofrece una muestra por turno si ambos oyen la voz del emisor al saludar y despedirse', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ming-bots-'));
+    try {
+      const players = ['MingBotA', 'MingBotB'];
+      const exchange = [lines.hi, lines.hi, lines.goodbye, lines.goodbye].map((line, i) => {
+        const speaker = i % 2;
+        const clip = { file: 'encounter-' + (i + 1) + '.mp3', voice: speaker ? 'Marin' : 'Cedar' };
+        return {
+          ...line,
+          speaker: players[speaker],
+          listener: players[1 - speaker],
+          avatar: speaker + 2,
+          own: clip,
+          heard: { ...clip },
+        };
+      });
+      for (const { own } of exchange) await writeFile(join(dir, own.file), own.voice);
+      await saveReport(dir, encounterReport(exchange));
+      const html = await readFile(join(dir, 'informe.html'), 'utf8');
+      const summary = html.split('<aside class="comparison">')[1].split('</aside>')[0];
+      expect(summary).toContain('con grabaciones distintas de Cedar y Marin');
+      expect(summary).toContain(lines.hi.zh);
+      expect(summary).toContain(lines.goodbye.zh);
+      expect(summary).toContain('los dos dispositivos reprodujeron el mismo MP3');
+      expect(html.match(/<audio controls/g)).toHaveLength(exchange.length);
+      for (const { speaker, listener, own, zh } of exchange) {
+        expect(html).toContain(`aria-label="Lo que oyeron ${speaker} y ${listener} · ${own.voice} · ${zh}"`);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('muestra ambos audios si hay discrepancias y limita las muestras a los MP3 del encuentro', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'ming-bots-'));
     try {
       const own = { file: 'encounter-1.mp3', voice: 'Cedar' };
@@ -26,25 +81,7 @@ describe('Bot de pruebas de Míng World', () => {
         own,
         heard,
       }));
-      const report = {
-        started: new Date().toISOString(),
-        seed: 1,
-        ms: 1,
-        steps: 1,
-        runs: [
-          {
-            id: 'encounter',
-            title: 'Encuentro',
-            devices: 'Prueba',
-            ms: 1,
-            status: 'ok',
-            steps: [],
-            shots: [],
-            issues: [],
-            exchange,
-          },
-        ],
-      };
+      const report = encounterReport(exchange);
       await writeFile(join(dir, own.file), 'emisor');
       await writeFile(join(dir, heard.file), 'receptor');
       await saveReport(dir, report);

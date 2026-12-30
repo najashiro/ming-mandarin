@@ -8,13 +8,16 @@ import {
 import { newPair } from '@/components/world/companion-channel';
 import { proximity } from '@/components/world/companion-voice';
 import { choices, cleanChat, missions } from '@/components/world/companion-missions';
+import { avatarLineSource } from '@/components/world/avatar-voice';
 import { lineSource } from '@/components/world/media';
 import type { Room } from '@/components/world/room';
 import type { Peer } from '@/components/world/social';
 import type { GameScene } from '@/components/world/scene';
 
 const active: CompanionController[] = [];
+const played: string[] = [];
 beforeEach(() => {
+  played.length = 0;
   vi.stubGlobal(
     'window',
     Object.assign(new EventTarget(), { setInterval, clearInterval, setTimeout, clearTimeout }),
@@ -23,8 +26,11 @@ beforeEach(() => {
   vi.stubGlobal(
     'Audio',
     class {
+      src = '';
       pause() {}
-      async play() {}
+      async play() {
+        played.push(this.src);
+      }
     },
   );
 });
@@ -34,19 +40,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const person = (name: string, x: number): Peer => ({
+const person = (name: string, x: number, avatar: number): Peer => ({
   id: crypto.randomUUID(),
   name,
-  avatar: 0,
+  avatar,
   busy: false,
   x,
   z: 0,
   heading: 0,
   phrase: null,
 });
-function pair() {
-  const a = person('Ana', 0),
-    b = person('Bao', 2);
+function pair(callerAvatar = 0, guestAvatar = 1) {
+  const a = person('Ana', 0, callerAvatar),
+    b = person('Bao', 2, guestAvatar);
   const players: CompanionController[] = [];
   const packets: unknown[] = [];
   const earn = vi.fn((_id: string, amount: number) => amount);
@@ -75,7 +81,11 @@ describe('Compañeros de Pekín', () => {
         const options = choices(prompt, 'abcd', turn);
         expect(options).toContain(prompt[1]);
         expect(new Set(options).size).toBe(3);
-        expect(existsSync('public' + lineSource(prompt[1], turn % 2 ? 'player' : 'npc'))).toBe(true);
+        if (turn % 2 === 0) expect(existsSync('public' + lineSource(prompt[1], 'npc'))).toBe(true);
+        const sources = [0, 1, 2, 3].map((avatar) => avatarLineSource(prompt[1], avatar));
+        expect(sources, prompt[1]).toEqual([sources[0], sources[1], sources[0], sources[1]]);
+        expect(sources[0], prompt[1]).not.toBe(sources[1]);
+        for (const src of new Set(sources)) expect(existsSync('public' + src), src).toBe(true);
       });
     }
   });
@@ -110,6 +120,30 @@ describe('Compañeros de Pekín', () => {
       expect([caller, guest].every((c) => c.get().phase === 'complete')).toBe(true);
     },
   );
+  it.each([
+    [0, 1],
+    [3, 2],
+  ])('reproduce la voz de quien habló en ambos dispositivos y en el historial (%i, %i)', async (a, b) => {
+    const { caller, guest } = pair(a, b);
+    await caller.start('intro');
+    await guest.accept();
+    await vi.waitFor(() => expect(guest.get().phase).toBe('active'));
+    guest.answer('introHello');
+    await vi.waitFor(() => expect(caller.get().turn).toBe(1));
+    caller.answer('hi');
+    await vi.waitFor(() => expect(guest.get().turn).toBe(2));
+    const greeting = avatarLineSource('introHello', b);
+    const reply = avatarLineSource('hi', a);
+    expect(played).toEqual([greeting, greeting, reply, reply]);
+
+    caller.me.avatar = b;
+    guest.me.avatar = a;
+    for (const client of [caller, guest]) {
+      played.length = 0;
+      for (const entry of client.get().log) client.replay(entry);
+      expect(played).toEqual([greeting, reply]);
+    }
+  });
   it('hace posible la misión aunque no haya nadie conectado', async () => {
     vi.useFakeTimers();
     Object.assign(window, { setInterval, clearInterval, setTimeout, clearTimeout });
@@ -119,6 +153,10 @@ describe('Compañeros de Pekín', () => {
     for (const [turn, prompt] of missions.intro.turns.entries()) {
       if (turn % 2) caller.answer(prompt[1]);
       else vi.advanceTimersByTime(2100);
+      const src = turn % 2 ? avatarLineSource(prompt[1], caller.me.avatar) : lineSource(prompt[1], 'npc');
+      expect(played.at(-1)).toBe(src);
+      caller.replay(caller.get().log[turn]);
+      expect(played.at(-1)).toBe(src);
     }
     expect(caller.get().phase).toBe('complete');
     expect(earn).toHaveBeenCalledTimes(1);

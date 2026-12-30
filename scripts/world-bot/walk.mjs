@@ -1,5 +1,6 @@
 // Walk through the public UI. Position is read from the map, never from the 3D engine.
-export async function runWalk({ page, step, snap, expect }) {
+export async function runWalk({ page, step, snap, expect, loadWorld }) {
+  const { avatarLineSource } = await loadWorld('avatar-voice');
   const button = (name) => page.getByRole('button', { name, exact: true });
   const tap = (name) => button(name).tap();
   const map = page.getByRole('dialog', { name: 'Mapa de Pekín' });
@@ -61,7 +62,7 @@ export async function runWalk({ page, step, snap, expect }) {
   const voices = new Set();
   const trackAudio = (response) => {
     const path = new URL(response.url()).pathname;
-    if (response.ok() && path.startsWith('/audio/world/')) voices.add(path);
+    if (response.ok() && path.startsWith('/audio/')) voices.add(path);
   };
   page.on('response', trackAudio);
   try {
@@ -89,7 +90,7 @@ export async function runWalk({ page, step, snap, expect }) {
       await expect(selected).toBeDisabled();
       await expect(dialogue).toHaveAttribute('data-turn', 'introName', { timeout: 16_000 });
       await expect(page.locator('.mw-warning')).toHaveCount(0);
-      expect(voices.has('/audio/world/player/hi.mp3'), 'Faltó el audio del saludo del jugador').toBe(true);
+      expect(voices.has(avatarLineSource('hi', 0)), 'Faltó el saludo de Marin para el avatar 1').toBe(true);
       const history = dialogue.locator('.mw-history li:visible');
       await expect(history).toHaveCount(2);
       await expect(history.first()).toHaveAttribute('data-role', 'npc');

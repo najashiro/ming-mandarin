@@ -10,8 +10,8 @@ import { ClubPanel, ClubButton } from './ClubPanel';
 import './club.css';
 import { Icon } from './Icons';
 import { Portrait } from './Portrait';
+import { avatarLineSource } from './avatar-voice';
 import { lines } from './lines';
-import { lineSource } from './media';
 import { aliasOf, distance, earshot, phrases, type OnlineConfig, type Peer, type Phrase } from './social';
 import type { Room, Connection } from './room';
 import type { GameScene } from './scene';
@@ -22,12 +22,13 @@ export type SocialScreen = 'club' | 'join' | 'company' | 'phrases';
 type Props = {
   progress: Progress;
   coins: (value: number) => void;
+  onAvatar: (index: number) => void;
   config: OnlineConfig;
   game: RefObject<GameScene | null>;
   screen: SocialScreen | 'street' | 'away';
   show: (next: SocialScreen | 'street') => void;
 };
-type Heard = { name: string; phrase: Phrase; own: boolean };
+type Heard = { name: string; phrase: Phrase; avatar: number };
 type Neighbour = Peer & { metres: number };
 
 function People() {
@@ -54,13 +55,13 @@ function Face({ index }: { index: number }) {
   );
 }
 
-function replay(audio: HTMLAudioElement, phrase: Phrase, own: boolean) {
+function replay(audio: HTMLAudioElement, phrase: Phrase, avatar: number) {
   audio.pause();
-  audio.src = lineSource(phrase, own && phrase !== 'glad' ? 'player' : 'npc');
+  audio.src = avatarLineSource(phrase, avatar);
   void audio.play().catch(() => {}); // A tap on the line retries if autoplay is restricted.
 }
 
-export function Multiplayer({ config, game, screen, show, coins, progress }: Props) {
+export function Multiplayer({ config, game, screen, show, coins, progress, onAvatar }: Props) {
   const [recover, recovering] = useState(false);
   const [club, setClub] = useState<Club | null>(null);
   const activeClub = useRef<Club | null>(null);
@@ -151,7 +152,7 @@ export function Multiplayer({ config, game, screen, show, coins, progress }: Pro
       'Míng ' + String(crypto.getRandomValues(new Uint16Array(1))[0] % 10000).padStart(4, '0');
     setAlias(name);
     audio.current ??= new Audio();
-    if (!silence.current) replay(audio.current, 'hi', false);
+    if (!silence.current) replay(audio.current, 'hi', avatar);
     try {
       const [{ joinRoom }, { createClub }] = await Promise.all([import('./room'), import('./club')]);
       if (token !== attempt.current || !game.current) return;
@@ -163,6 +164,7 @@ export function Multiplayer({ config, game, screen, show, coins, progress }: Pro
           activeClub.current?.connect(value === 'connected');
           if (value === 'connected' && !entered) {
             entered = true;
+            onAvatar(avatar);
             try {
               localStorage.setItem('ming-world:online:alias', name);
               localStorage.setItem('ming-world:online:avatar', String(avatar));
@@ -183,8 +185,8 @@ export function Multiplayer({ config, game, screen, show, coins, progress }: Pro
         },
         hear(peer, phrase) {
           if (token !== attempt.current || silence.current || blockedId(peer.id)) return;
-          setHeard({ name: peer.name, phrase, own: false });
-          if (audio.current) replay(audio.current, phrase, false);
+          setHeard({ name: peer.name, phrase, avatar: peer.avatar });
+          if (audio.current) replay(audio.current, phrase, peer.avatar);
         },
       });
       const session = createClub(
@@ -231,8 +233,8 @@ export function Multiplayer({ config, game, screen, show, coins, progress }: Pro
       return;
     }
     if (phrase === 'hi') game.current?.wave();
-    setHeard({ name: '我', phrase, own: true });
-    if (audio.current) replay(audio.current, phrase, true);
+    setHeard({ name: '我', phrase, avatar });
+    if (audio.current) replay(audio.current, phrase, avatar);
     close();
   }
   const nearby = people.filter((p) => p.metres <= earshot && !p.busy);
@@ -472,7 +474,7 @@ export function Multiplayer({ config, game, screen, show, coins, progress }: Pro
                 data-phrase={key}
                 onClick={() => {
                   if (nearby.length) speak(key);
-                  else if (audio.current) replay(audio.current, key, true);
+                  else if (audio.current) replay(audio.current, key, avatar);
                 }}
               >
                 <b>{lines[key].zh}</b>
@@ -546,7 +548,7 @@ export function Multiplayer({ config, game, screen, show, coins, progress }: Pro
         <button
           className="mw-heard"
           onClick={() => {
-            if (audio.current) replay(audio.current, heard.phrase, heard.own);
+            if (audio.current) replay(audio.current, heard.phrase, heard.avatar);
           }}
         >
           <bdi>{heard.name}</bdi>

@@ -34,6 +34,7 @@ export function Atelier({ club }: { club: Club }) {
     return (
       <Checkout
         kind="shop"
+        avatar={club.me.avatar}
         price={order.price}
         onAccept={() => {
           club.wear(pick);

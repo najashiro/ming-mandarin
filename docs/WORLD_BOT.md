@@ -8,7 +8,9 @@ Cada ejecución utiliza perfiles vacíos y una sala temporal exclusiva por recor
 
 Abre **Encuentro de dos bots.command** para ejecutar solo este recorrido. También puedes usar `pnpm bot:world --only encounter --headed` para ver los dos navegadores. MingBotA usa el avatar 2 y MingBotB el 3. Se separan, se reúnen con la opción Encontrar y se turnan para conversar en mandarín. Cada respuesta espera el mensaje del otro jugador y el final del audio en ambos dispositivos.
 
-El informe permite escuchar la misma frase desde los dos puntos de vista. Los reproductores usan los MP3 del juego verificados contra los archivos de esta copia, sin grabar el micrófono. Los nombres de voz proceden de `docs/world-audio.json`. Las frases que usan el material original de clase se identifican como «Audio del curso». La comparación del saludo refleja las grabaciones que se reprodujeron durante la prueba. El pinyin y la traducción se despliegan a pedido.
+El informe permite escuchar cada turno y desplegar el pinyin y la traducción. El bot espera el final del audio en ambos perfiles, compara los dos MP3 con el archivo local y comprueba que las voces de los dos avatares sean distintas al saludar y despedirse. Si la grabación coincide en ambos dispositivos, muestra un solo reproductor. El bot no graba el micrófono.
+
+Los avatares 1 y 3 usan Marin y los avatares 2 y 4 usan Cedar. La elección depende de quien habla, también en el historial. El catálogo original está en `docs/world-audio.json` y las tomas nuevas en `docs/world-avatar-audio.json`. Para comprobar qué archivos faltan sin sintetizar audio, usa `node scripts/generate-pronunciation-audio.mjs --scope=world-avatars --dry-run`.
 
 ## Ejecución desde una terminal
 

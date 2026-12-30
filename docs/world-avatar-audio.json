@@ -1,0 +1,795 @@
+{
+  "version": 1,
+  "origin": "ming_world",
+  "voiceDisclosure": "Voces de práctica de Míng World sintetizadas con IA.",
+  "model": "gpt-4o-mini-tts",
+  "instructionsByRole": {
+    "player": "Speak only in standard mainland Mandarin Chinese (普通话), like a friendly young adult university student answering a new friend. Clear, warm and conversational, slightly slower than normal for a beginner. Preserve Mandarin tones and natural light syllables. Say exactly the supplied Chinese once. No extra explanation, no leading interjection, no background sounds or music."
+  },
+  "clips": [
+    {
+      "id": "world-marin-alsoChinese",
+      "lineId": "alsoChinese",
+      "role": "player",
+      "file": "marin/alsoChinese.mp3",
+      "voice": "marin",
+      "input": "我也学习汉语。",
+      "expectedPinyin": "Wǒ yě xuéxí Hànyǔ."
+    },
+    {
+      "id": "world-marin-askBrother",
+      "lineId": "askBrother",
+      "role": "player",
+      "file": "marin/askBrother.mp3",
+      "voice": "marin",
+      "input": "这是你弟弟吗？",
+      "expectedPinyin": "Zhè shì nǐ dìdi ma?"
+    },
+    {
+      "id": "world-marin-askParents",
+      "lineId": "askParents",
+      "role": "player",
+      "file": "marin/askParents.mp3",
+      "voice": "marin",
+      "input": "你爸爸妈妈做什么工作？",
+      "expectedPinyin": "Nǐ bàba māma zuò shénme gōngzuò?"
+    },
+    {
+      "id": "world-marin-bargain",
+      "lineId": "bargain",
+      "role": "player",
+      "file": "marin/bargain.mp3",
+      "voice": "marin",
+      "input": "可以便宜一点儿吗？",
+      "expectedPinyin": "Kěyǐ piányi yìdiǎnr ma?"
+    },
+    {
+      "id": "world-marin-birthday",
+      "lineId": "birthday",
+      "role": "player",
+      "file": "marin/birthday.mp3",
+      "voice": "marin",
+      "input": "生日快乐！这是你的生日礼物。",
+      "expectedPinyin": "Shēngrì kuàilè! Zhè shì nǐ de shēngrì lǐwù."
+    },
+    {
+      "id": "world-marin-birthdayGift",
+      "lineId": "birthdayGift",
+      "role": "player",
+      "file": "marin/birthdayGift.mp3",
+      "voice": "marin",
+      "input": "这是你的生日礼物。",
+      "expectedPinyin": "Zhè shì nǐ de shēngrì lǐwù."
+    },
+    {
+      "id": "world-marin-buy",
+      "lineId": "buy",
+      "role": "player",
+      "file": "marin/buy.mp3",
+      "voice": "marin",
+      "input": "我想买点儿草莓。",
+      "expectedPinyin": "Wǒ xiǎng mǎi diǎnr cǎoméi."
+    },
+    {
+      "id": "world-marin-buyTwo",
+      "lineId": "buyTwo",
+      "role": "player",
+      "file": "marin/buyTwo.mp3",
+      "voice": "marin",
+      "input": "我要两斤草莓。",
+      "expectedPinyin": "Wǒ yào liǎng jīn cǎoméi."
+    },
+    {
+      "id": "world-marin-cheaper",
+      "lineId": "cheaper",
+      "role": "player",
+      "file": "marin/cheaper.mp3",
+      "voice": "marin",
+      "input": "便宜点儿吧。",
+      "expectedPinyin": "Piányi diǎnr ba."
+    },
+    {
+      "id": "world-marin-cheers",
+      "lineId": "cheers",
+      "role": "player",
+      "file": "marin/cheers.mp3",
+      "voice": "marin",
+      "input": "干杯！祝林强生日快乐！",
+      "expectedPinyin": "Gānbēi! Zhù Lín Qiáng shēngrì kuàilè!"
+    },
+    {
+      "id": "world-marin-dontKnow",
+      "lineId": "dontKnow",
+      "role": "player",
+      "file": "marin/dontKnow.mp3",
+      "voice": "marin",
+      "input": "我不知道。",
+      "expectedPinyin": "Wǒ bù zhīdào."
+    },
+    {
+      "id": "world-marin-gladMeet",
+      "lineId": "gladMeet",
+      "role": "player",
+      "file": "marin/gladMeet.mp3",
+      "voice": "marin",
+      "input": "我很高兴认识你。",
+      "expectedPinyin": "Wǒ hěn gāoxìng rènshi nǐ."
+    },
+    {
+      "id": "world-marin-gladToo",
+      "lineId": "gladToo",
+      "role": "player",
+      "file": "marin/gladToo.mp3",
+      "voice": "marin",
+      "input": "认识你我也很高兴。",
+      "expectedPinyin": "Rènshi nǐ wǒ yě hěn gāoxìng."
+    },
+    {
+      "id": "world-marin-goToMovie",
+      "lineId": "goToMovie",
+      "role": "player",
+      "file": "marin/goToMovie.mp3",
+      "voice": "marin",
+      "input": "我们去看电影。",
+      "expectedPinyin": "Wǒmen qù kàn diànyǐng."
+    },
+    {
+      "id": "world-marin-goodbye",
+      "lineId": "goodbye",
+      "role": "player",
+      "file": "marin/goodbye.mp3",
+      "voice": "marin",
+      "input": "再见！",
+      "expectedPinyin": "Zàijiàn!"
+    },
+    {
+      "id": "world-marin-grammarClass",
+      "lineId": "grammarClass",
+      "role": "player",
+      "file": "marin/grammarClass.mp3",
+      "voice": "marin",
+      "input": "我明天上午八点半有语法课。",
+      "expectedPinyin": "Wǒ míngtiān shàngwǔ bā diǎn bàn yǒu yǔfǎ kè."
+    },
+    {
+      "id": "world-marin-greatIdea",
+      "lineId": "greatIdea",
+      "role": "player",
+      "file": "marin/greatIdea.mp3",
+      "voice": "marin",
+      "input": "好主意！",
+      "expectedPinyin": "Hǎo zhǔyi!"
+    },
+    {
+      "id": "world-marin-hi",
+      "lineId": "hi",
+      "role": "player",
+      "file": "marin/hi.mp3",
+      "voice": "marin",
+      "input": "你好！",
+      "expectedPinyin": "Nǐ hǎo!"
+    },
+    {
+      "id": "world-marin-interestingPhoto",
+      "lineId": "interestingPhoto",
+      "role": "player",
+      "file": "marin/interestingPhoto.mp3",
+      "voice": "marin",
+      "input": "这张照片很有意思。",
+      "expectedPinyin": "Zhè zhāng zhàopiàn hěn yǒuyìsi."
+    },
+    {
+      "id": "world-marin-l6t11",
+      "lineId": "l6t11",
+      "role": "player",
+      "file": "marin/l6t11.mp3",
+      "voice": "marin",
+      "input": "对，这儿有一条胡同。",
+      "expectedPinyin": "Duì, zhèr yǒu yì tiáo hútòng."
+    },
+    {
+      "id": "world-marin-l6t13",
+      "lineId": "l6t13",
+      "role": "player",
+      "file": "marin/l6t13.mp3",
+      "voice": "marin",
+      "input": "好的，谢谢你。这条街真小。",
+      "expectedPinyin": "Hǎo de, xièxie nǐ. Zhè tiáo jiē zhēn xiǎo."
+    },
+    {
+      "id": "world-marin-l6t5",
+      "lineId": "l6t5",
+      "role": "player",
+      "file": "marin/l6t5.mp3",
+      "voice": "marin",
+      "input": "有。有一个很大的饭馆。",
+      "expectedPinyin": "Yǒu. Yǒu yí ge hěn dà de fànguǎn."
+    },
+    {
+      "id": "world-marin-l6t7",
+      "lineId": "l6t7",
+      "role": "player",
+      "file": "marin/l6t7.mp3",
+      "voice": "marin",
+      "input": "等一下，你说什么？",
+      "expectedPinyin": "Děng yíxià, nǐ shuō shénme?"
+    },
+    {
+      "id": "world-marin-l6t9",
+      "lineId": "l6t9",
+      "role": "player",
+      "file": "marin/l6t9.mp3",
+      "voice": "marin",
+      "input": "什么叫“胡同”？",
+      "expectedPinyin": "Shénme jiào “hútòng”?"
+    },
+    {
+      "id": "world-marin-l7t10",
+      "lineId": "l7t10",
+      "role": "player",
+      "file": "marin/l7t10.mp3",
+      "voice": "marin",
+      "input": "您的草莓真贵。",
+      "expectedPinyin": "Nín de cǎoméi zhēn guì."
+    },
+    {
+      "id": "world-marin-l7t12",
+      "lineId": "l7t12",
+      "role": "player",
+      "file": "marin/l7t12.mp3",
+      "voice": "marin",
+      "input": "便宜点儿吧，十四块一斤，好吗？",
+      "expectedPinyin": "Piányi diǎnr ba, shísì kuài yì jīn, hǎo ma?"
+    },
+    {
+      "id": "world-marin-l7t16",
+      "lineId": "l7t16",
+      "role": "player",
+      "file": "marin/l7t16.mp3",
+      "voice": "marin",
+      "input": "不要了，谢谢。给您钱。",
+      "expectedPinyin": "Bú yào le, xièxie. Gěi nín qián."
+    },
+    {
+      "id": "world-marin-l7t8",
+      "lineId": "l7t8",
+      "role": "player",
+      "file": "marin/l7t8.mp3",
+      "voice": "marin",
+      "input": "草莓怎么卖？",
+      "expectedPinyin": "Cǎoméi zěnme mài?"
+    },
+    {
+      "id": "world-marin-libo",
+      "lineId": "libo",
+      "role": "player",
+      "file": "marin/libo.mp3",
+      "voice": "marin",
+      "input": "我叫丁力波，我是加拿大人。",
+      "expectedPinyin": "Wǒ jiào Dīng Lìbō, wǒ shì Jiānádà rén."
+    },
+    {
+      "id": "world-marin-location",
+      "lineId": "location",
+      "role": "player",
+      "file": "marin/location.mp3",
+      "voice": "marin",
+      "input": "我在超市前边。",
+      "expectedPinyin": "Wǒ zài chāoshì qiánbian."
+    },
+    {
+      "id": "world-marin-mary",
+      "lineId": "mary",
+      "role": "player",
+      "file": "marin/mary.mp3",
+      "voice": "marin",
+      "input": "我叫马丽。",
+      "expectedPinyin": "Wǒ jiào Mǎ Lì"
+    },
+    {
+      "id": "world-marin-mexico",
+      "lineId": "mexico",
+      "role": "player",
+      "file": "marin/mexico.mp3",
+      "voice": "marin",
+      "input": "我是墨西哥人。",
+      "expectedPinyin": "Wǒ shì Mòxīgē rén."
+    },
+    {
+      "id": "world-marin-morningPlan",
+      "lineId": "morningPlan",
+      "role": "player",
+      "file": "marin/morningPlan.mp3",
+      "voice": "marin",
+      "input": "上午八点半有语法课，十一点和朋友练习口语。",
+      "expectedPinyin": "Shàngwǔ bā diǎn bàn yǒu yǔfǎ kè, shíyī diǎn hé péngyou liànxí kǒuyǔ."
+    },
+    {
+      "id": "world-marin-movieTitle",
+      "lineId": "movieTitle",
+      "role": "player",
+      "file": "marin/movieTitle.mp3",
+      "voice": "marin",
+      "input": "是不是《再见》？",
+      "expectedPinyin": "Shì bu shì 《Zàijiàn》?"
+    },
+    {
+      "id": "world-marin-noTime",
+      "lineId": "noTime",
+      "role": "player",
+      "file": "marin/noTime.mp3",
+      "voice": "marin",
+      "input": "没有时间",
+      "expectedPinyin": "Méiyǒu shíjiān"
+    },
+    {
+      "id": "world-marin-notTired",
+      "lineId": "notTired",
+      "role": "player",
+      "file": "marin/notTired.mp3",
+      "voice": "marin",
+      "input": "不累。对了，你明天晚上有没有时间？",
+      "expectedPinyin": "Bú lèi. Duìle, nǐ míngtiān wǎnshang yǒu méiyǒu shíjiān?"
+    },
+    {
+      "id": "world-marin-pay",
+      "lineId": "pay",
+      "role": "player",
+      "file": "marin/pay.mp3",
+      "voice": "marin",
+      "input": "我给您钱。",
+      "expectedPinyin": "Wǒ gěi nín qián."
+    },
+    {
+      "id": "world-marin-peru",
+      "lineId": "peru",
+      "role": "player",
+      "file": "marin/peru.mp3",
+      "voice": "marin",
+      "input": "我是秘鲁人。",
+      "expectedPinyin": "Wǒ shì Bìlǔ rén."
+    },
+    {
+      "id": "world-marin-politeHello",
+      "lineId": "politeHello",
+      "role": "player",
+      "file": "marin/politeHello.mp3",
+      "voice": "marin",
+      "input": "您好！",
+      "expectedPinyin": "Nín hǎo"
+    },
+    {
+      "id": "world-marin-practiceInstead",
+      "lineId": "practiceInstead",
+      "role": "player",
+      "file": "marin/practiceInstead.mp3",
+      "voice": "marin",
+      "input": "恐怕不行。我们一起练习口语吧。",
+      "expectedPinyin": "Kǒngpà bùxíng. Wǒmen yìqǐ liànxí kǒuyǔ ba."
+    },
+    {
+      "id": "world-marin-practiceTogether",
+      "lineId": "practiceTogether",
+      "role": "player",
+      "file": "marin/practiceTogether.mp3",
+      "voice": "marin",
+      "input": "我们一起练习口语吧。",
+      "expectedPinyin": "Wǒmen yìqǐ liànxí kǒuyǔ ba."
+    },
+    {
+      "id": "world-marin-pretty",
+      "lineId": "pretty",
+      "role": "player",
+      "file": "marin/pretty.mp3",
+      "voice": "marin",
+      "input": "真漂亮！",
+      "expectedPinyin": "Zhēn piàoliang!"
+    },
+    {
+      "id": "world-marin-prettyPhoto",
+      "lineId": "prettyPhoto",
+      "role": "player",
+      "file": "marin/prettyPhoto.mp3",
+      "voice": "marin",
+      "input": "这张照片真漂亮！",
+      "expectedPinyin": "Zhè zhāng zhàopiàn zhēn piàoliang!"
+    },
+    {
+      "id": "world-marin-price",
+      "lineId": "price",
+      "role": "player",
+      "file": "marin/price.mp3",
+      "voice": "marin",
+      "input": "苹果多少钱一斤？",
+      "expectedPinyin": "Píngguǒ duōshao qián yì jīn?"
+    },
+    {
+      "id": "world-marin-shortWish",
+      "lineId": "shortWish",
+      "role": "player",
+      "file": "marin/shortWish.mp3",
+      "voice": "marin",
+      "input": "生日快乐！",
+      "expectedPinyin": "Shēngrì kuàilè!"
+    },
+    {
+      "id": "world-marin-spain",
+      "lineId": "spain",
+      "role": "player",
+      "file": "marin/spain.mp3",
+      "voice": "marin",
+      "input": "我是西班牙人。",
+      "expectedPinyin": "Wǒ shì Xībānyá rén."
+    },
+    {
+      "id": "world-marin-studyEnglish",
+      "lineId": "studyEnglish",
+      "role": "player",
+      "file": "marin/studyEnglish.mp3",
+      "voice": "marin",
+      "input": "我学习英语。",
+      "expectedPinyin": "wǒ xuéxí Yīngyǔ."
+    },
+    {
+      "id": "world-marin-thanks",
+      "lineId": "thanks",
+      "role": "player",
+      "file": "marin/thanks.mp3",
+      "voice": "marin",
+      "input": "谢谢！",
+      "expectedPinyin": "Xièxie!"
+    },
+    {
+      "id": "world-marin-tiredToday",
+      "lineId": "tiredToday",
+      "role": "player",
+      "file": "marin/tiredToday.mp3",
+      "voice": "marin",
+      "input": "我今天特别累。",
+      "expectedPinyin": "Wǒ jīntiān tèbié lèi."
+    },
+    {
+      "id": "world-marin-whosePhoto",
+      "lineId": "whosePhoto",
+      "role": "player",
+      "file": "marin/whosePhoto.mp3",
+      "voice": "marin",
+      "input": "这是谁的照片？",
+      "expectedPinyin": "Zhè shì shéi de zhàopiàn?"
+    },
+    {
+      "id": "world-marin-wish",
+      "lineId": "wish",
+      "role": "player",
+      "file": "marin/wish.mp3",
+      "voice": "marin",
+      "input": "祝你生日快乐！",
+      "expectedPinyin": "Zhù nǐ shēngrì kuàilè!"
+    },
+    {
+      "id": "world-marin-youreWelcome",
+      "lineId": "youreWelcome",
+      "role": "player",
+      "file": "marin/youreWelcome.mp3",
+      "voice": "marin",
+      "input": "不客气。",
+      "expectedPinyin": "Bú kèqi."
+    },
+    {
+      "id": "world-marin-at415",
+      "lineId": "at415",
+      "role": "player",
+      "file": "marin/at415.mp3",
+      "voice": "marin",
+      "input": "现在四点一刻",
+      "expectedPinyin": "xiànzài sì diǎn yí kè"
+    },
+    {
+      "id": "world-marin-at430",
+      "lineId": "at430",
+      "role": "player",
+      "file": "marin/at430.mp3",
+      "voice": "marin",
+      "input": "现在四点半",
+      "expectedPinyin": "xiànzài sì diǎn bàn"
+    },
+    {
+      "id": "world-marin-at445",
+      "lineId": "at445",
+      "role": "player",
+      "file": "marin/at445.mp3",
+      "voice": "marin",
+      "input": "现在四点四十五分",
+      "expectedPinyin": "xiànzài sì diǎn sì shí wǔ fēn"
+    },
+    {
+      "id": "world-marin-at500",
+      "lineId": "at500",
+      "role": "player",
+      "file": "marin/at500.mp3",
+      "voice": "marin",
+      "input": "现在五点",
+      "expectedPinyin": "xiànzài wǔ diǎn"
+    },
+    {
+      "id": "world-marin-at515",
+      "lineId": "at515",
+      "role": "player",
+      "file": "marin/at515.mp3",
+      "voice": "marin",
+      "input": "现在五点一刻",
+      "expectedPinyin": "xiànzài wǔ diǎn yí kè"
+    },
+    {
+      "id": "world-marin-at530",
+      "lineId": "at530",
+      "role": "player",
+      "file": "marin/at530.mp3",
+      "voice": "marin",
+      "input": "现在五点半",
+      "expectedPinyin": "xiànzài wǔ diǎn bàn"
+    },
+    {
+      "id": "world-marin-at545",
+      "lineId": "at545",
+      "role": "player",
+      "file": "marin/at545.mp3",
+      "voice": "marin",
+      "input": "现在五点四十五分",
+      "expectedPinyin": "xiànzài wǔ diǎn sì shí wǔ fēn"
+    },
+    {
+      "id": "world-marin-at600",
+      "lineId": "at600",
+      "role": "player",
+      "file": "marin/at600.mp3",
+      "voice": "marin",
+      "input": "现在六点",
+      "expectedPinyin": "xiànzài liù diǎn"
+    },
+    {
+      "id": "world-marin-at615",
+      "lineId": "at615",
+      "role": "player",
+      "file": "marin/at615.mp3",
+      "voice": "marin",
+      "input": "现在六点一刻",
+      "expectedPinyin": "xiànzài liù diǎn yí kè"
+    },
+    {
+      "id": "world-marin-canteen",
+      "lineId": "canteen",
+      "role": "player",
+      "file": "marin/canteen.mp3",
+      "voice": "marin",
+      "input": "食堂在校门右边。",
+      "expectedPinyin": "Shítáng zài xiàomén yòubian."
+    },
+    {
+      "id": "world-marin-library",
+      "lineId": "library",
+      "role": "player",
+      "file": "marin/library.mp3",
+      "voice": "marin",
+      "input": "图书馆在食堂北边。",
+      "expectedPinyin": "Túshūguǎn zài shítáng běibian."
+    },
+    {
+      "id": "world-marin-gym",
+      "lineId": "gym",
+      "role": "player",
+      "file": "marin/gym.mp3",
+      "voice": "marin",
+      "input": "图书馆西边是体育馆。",
+      "expectedPinyin": "Túshūguǎn xībian shì tǐyùguǎn."
+    },
+    {
+      "id": "world-marin-office",
+      "lineId": "office",
+      "role": "player",
+      "file": "marin/office.mp3",
+      "voice": "marin",
+      "input": "食堂旁边是办公楼。",
+      "expectedPinyin": "Shítáng pángbiān shì bàngōnglóu."
+    },
+    {
+      "id": "world-marin-glad",
+      "lineId": "glad",
+      "role": "player",
+      "file": "marin/glad.mp3",
+      "voice": "marin",
+      "input": "认识你很高兴。",
+      "expectedPinyin": "Rènshi nǐ hěn gāoxìng."
+    },
+    {
+      "id": "world-marin-l7t9",
+      "lineId": "l7t9",
+      "role": "player",
+      "file": "marin/l7t9.mp3",
+      "voice": "marin",
+      "input": "十六块一斤。",
+      "expectedPinyin": "Shíliù kuài yì jīn."
+    },
+    {
+      "id": "world-marin-askName",
+      "lineId": "askName",
+      "role": "player",
+      "file": "marin/askName.mp3",
+      "voice": "marin",
+      "input": "我叫马大为。请问，你叫什么名字？",
+      "expectedPinyin": "Wǒ jiào Mǎ Dàwéi. Qǐngwèn, nǐ jiào shénme míngzi?"
+    },
+    {
+      "id": "world-marin-l7t13",
+      "lineId": "l7t13",
+      "role": "player",
+      "file": "marin/l7t13.mp3",
+      "voice": "marin",
+      "input": "三十块两斤。",
+      "expectedPinyin": "Sānshí kuài liǎng jīn."
+    },
+    {
+      "id": "world-marin-l7t1",
+      "lineId": "l7t1",
+      "role": "player",
+      "file": "marin/l7t1.mp3",
+      "voice": "marin",
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?"
+    },
+    {
+      "id": "world-marin-okay",
+      "lineId": "okay",
+      "role": "player",
+      "file": "marin/okay.mp3",
+      "voice": "marin",
+      "input": "可以。",
+      "expectedPinyin": "Kěyǐ."
+    },
+    {
+      "id": "world-marin-askCountry",
+      "lineId": "askCountry",
+      "role": "player",
+      "file": "marin/askCountry.mp3",
+      "voice": "marin",
+      "input": "你是哪国人？",
+      "expectedPinyin": "Nǐ shì nǎ guó rén?"
+    },
+    {
+      "id": "world-marin-fits",
+      "lineId": "fits",
+      "role": "player",
+      "file": "marin/fits.mp3",
+      "voice": "marin",
+      "input": "这件不错。",
+      "expectedPinyin": "Zhè jiàn búcuò."
+    },
+    {
+      "id": "world-marin-expensive",
+      "lineId": "expensive",
+      "role": "player",
+      "file": "marin/expensive.mp3",
+      "voice": "marin",
+      "input": "太贵了！",
+      "expectedPinyin": "Tài guì le!"
+    },
+    {
+      "id": "world-marin-tea",
+      "lineId": "tea",
+      "role": "player",
+      "file": "marin/tea.mp3",
+      "voice": "marin",
+      "input": "我要茶。",
+      "expectedPinyin": "Wǒ yào chá."
+    },
+    {
+      "id": "world-marin-coffee",
+      "lineId": "coffee",
+      "role": "player",
+      "file": "marin/coffee.mp3",
+      "voice": "marin",
+      "input": "我要咖啡。",
+      "expectedPinyin": "wǒ yào kāfēi."
+    },
+    {
+      "id": "world-cedar-glad",
+      "lineId": "glad",
+      "role": "player",
+      "file": "cedar/glad.mp3",
+      "voice": "cedar",
+      "input": "认识你很高兴。",
+      "expectedPinyin": "Rènshi nǐ hěn gāoxìng."
+    },
+    {
+      "id": "world-cedar-l7t9",
+      "lineId": "l7t9",
+      "role": "player",
+      "file": "cedar/l7t9.mp3",
+      "voice": "cedar",
+      "input": "十六块一斤。",
+      "expectedPinyin": "Shíliù kuài yì jīn."
+    },
+    {
+      "id": "world-cedar-askName",
+      "lineId": "askName",
+      "role": "player",
+      "file": "cedar/askName.mp3",
+      "voice": "cedar",
+      "input": "我叫马大为。请问，你叫什么名字？",
+      "expectedPinyin": "Wǒ jiào Mǎ Dàwéi. Qǐngwèn, nǐ jiào shénme míngzi?"
+    },
+    {
+      "id": "world-cedar-l7t13",
+      "lineId": "l7t13",
+      "role": "player",
+      "file": "cedar/l7t13.mp3",
+      "voice": "cedar",
+      "input": "三十块两斤。",
+      "expectedPinyin": "Sānshí kuài liǎng jīn."
+    },
+    {
+      "id": "world-cedar-l7t1",
+      "lineId": "l7t1",
+      "role": "player",
+      "file": "cedar/l7t1.mp3",
+      "voice": "cedar",
+      "input": "您好，您要什么？",
+      "expectedPinyin": "Nín hǎo, nín yào shénme?",
+      "edit": "Tras la revisión de pronunciación se usó el saludo completo 您好 de player/politeHello.mp3, con la misma voz, hasta la pausa de la coma."
+    },
+    {
+      "id": "world-cedar-okay",
+      "lineId": "okay",
+      "role": "player",
+      "file": "cedar/okay.mp3",
+      "voice": "cedar",
+      "input": "可以。",
+      "expectedPinyin": "Kěyǐ."
+    },
+    {
+      "id": "world-cedar-askCountry",
+      "lineId": "askCountry",
+      "role": "player",
+      "file": "cedar/askCountry.mp3",
+      "voice": "cedar",
+      "input": "你是哪国人？",
+      "expectedPinyin": "Nǐ shì nǎ guó rén?"
+    },
+    {
+      "id": "world-cedar-fits",
+      "lineId": "fits",
+      "role": "player",
+      "file": "cedar/fits.mp3",
+      "voice": "cedar",
+      "input": "这件不错。",
+      "expectedPinyin": "Zhè jiàn búcuò."
+    },
+    {
+      "id": "world-cedar-expensive",
+      "lineId": "expensive",
+      "role": "player",
+      "file": "cedar/expensive.mp3",
+      "voice": "cedar",
+      "input": "太贵了！",
+      "expectedPinyin": "Tài guì le!"
+    },
+    {
+      "id": "world-cedar-tea",
+      "lineId": "tea",
+      "role": "player",
+      "file": "cedar/tea.mp3",
+      "voice": "cedar",
+      "input": "我要茶。",
+      "expectedPinyin": "Wǒ yào chá."
+    },
+    {
+      "id": "world-cedar-coffee",
+      "lineId": "coffee",
+      "role": "player",
+      "file": "cedar/coffee.mp3",
+      "voice": "cedar",
+      "input": "我要咖啡。",
+      "expectedPinyin": "wǒ yào kāfēi."
+    }
+  ]
+}
